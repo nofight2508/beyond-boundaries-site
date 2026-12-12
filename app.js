@@ -875,14 +875,16 @@ function renderTeamPage() {
       (f) => `
     <article class="team-card">
       <div>
-        <div class="card-role">${f.role}</div>
+        ${f.role ? `<div class="card-role">${f.role}</div>` : ""}
         <h3>${f.name}</h3>
-        <div class="card-affil">${f.affiliation}</div>
-        <p>${f.bio}</p>
+        ${f.affiliation ? `<div class="card-affil" style="margin-bottom:${f.bio ? "10px" : "0"};">${f.affiliation}</div>` : ""}
+        ${f.bio ? `<p>${f.bio}</p>` : ""}
       </div>
-      <div style="font-size:12px; color:var(--ink-gray); border-top:1px solid var(--border-light); padding-top:10px;">
-        Focus: ${f.focus}
-      </div>
+      ${
+        f.focus
+          ? `<div style="font-size:12px; color:var(--ink-gray); border-top:1px solid var(--border-light); padding-top:10px;">Focus: ${f.focus}</div>`
+          : ""
+      }
     </article>
   `
     )

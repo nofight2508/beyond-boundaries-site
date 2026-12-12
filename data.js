@@ -310,25 +310,24 @@ export const STUDENT_PORTFOLIOS = [
 export const TEAM_DATA = {
   faculty: [
     {
-      name: "Project Principal Investigator",
-      role: "Professor of Archaeology · Department of Anthropology, CUHK",
-      affiliation: "The Chinese University of Hong Kong",
-      focus: "Bioarchaeology, Aegean & Mediterranean Archaeology, Digital Heritage Pedagogy",
-      bio: "Leads the Beyond Boundaries initiative, integrating 3D photogrammetry and interactive osteological collections into undergraduate and postgraduate archaeology seminars at CUHK."
+      name: "CUHK – Teaching Development and Language Enhancement Grant (TDLEG)",
+      role: "Funding & Pedagogical Support",
+      affiliation: "The Chinese University of Hong Kong"
     },
     {
-      name: "Bioarchaeology & Osteology Collaborators",
-      role: "Partner Faculty & Research Team",
-      affiliation: "Università di Bologna & Università degli Studi di Verona",
-      focus: "Medieval Italian Bioarchaeology, Grezzana Excavations, Palaeopathology",
-      bio: "International academic collaborators providing osteological provenance, excavation context, and joint digital heritage research for Medieval skeletal assemblages from Northern Italy."
+      name: "CUHK – Faculty of Arts, Research Institute for the Humanities (RiH)",
+      role: "Research Institute Collaborator",
+      affiliation: "The Chinese University of Hong Kong"
     },
     {
-      name: "Digital Scholarship & Medical Anatomy Partners",
-      role: "Institutional Support",
-      affiliation: "CUHK Library & Faculty of Medicine (CU Medicine)",
-      focus: "3D Archival Preservation, Anatomical Reference & Teaching Technology",
-      bio: "Supporting open digital scholarship workflows, anatomical comparative consultation, and long-term educational technology infrastructure across CUHK."
+      name: "CUHK – Department of Anthropology",
+      role: "Host Academic Department",
+      affiliation: "The Chinese University of Hong Kong"
+    },
+    {
+      name: "CUHK – Centre for Archaeology and Cultural Heritage Studies (CACHS)",
+      role: "Archaeology & Heritage Research Partner",
+      affiliation: "The Chinese University of Hong Kong"
     }
   ],
   students: [
