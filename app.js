@@ -9,6 +9,7 @@ const AUTH_SESSION_KEY = "bb_cuhk_session_v2";
 const CUSTOM_HS_KEY = "bb_cuhk_hotspots_v2";
 const DELETED_HS_KEY = "bb_cuhk_deleted_hotspots_v2";
 const PROF_NOTES_KEY = "bb_cuhk_prof_notes_v2";
+const SPECIMEN_EDITS_KEY = "bb_cuhk_specimen_edits_v1";
 const MESSAGES_KEY = "bb_cuhk_messages_v2";
 const PROFESSOR_PASSWORD = "cuhkprof2026";
 
@@ -85,6 +86,57 @@ function saveProfessorNote(specimenId, text) {
   localStorage.setItem(PROF_NOTES_KEY, JSON.stringify(saved));
 }
 
+function formatRichInline(raw) {
+  if (!raw) return "";
+  // Allow safe <em>...</em> or *...* for italicizing Latin species names
+  const withPlaceholders = String(raw)
+    .replace(/<em>(.*?)<\/em>/gi, "\u0000EM_START\u0000$1\u0000EM_END\u0000")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\u0000EM_START\u0000(.*?)\u0000EM_END\u0000/g, "<em>$1</em>")
+    .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  return withPlaceholders;
+}
+
+function htmlToEditableText(str) {
+  if (!str) return "";
+  return String(str).replace(/<em>(.*?)<\/em>/gi, "*$1*");
+}
+
+function getAllSpecimenOverrides() {
+  try {
+    return JSON.parse(localStorage.getItem(SPECIMEN_EDITS_KEY) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function getSpecimenData(baseSp) {
+  if (!baseSp) return null;
+  const overrides = getAllSpecimenOverrides()[baseSp.id];
+  if (!overrides) return baseSp;
+  return {
+    ...baseSp,
+    ...overrides,
+    titleHtml: formatRichInline(overrides.title !== undefined ? overrides.title : baseSp.titleHtml || baseSp.title),
+    summaryHtml: formatRichInline(overrides.summary !== undefined ? overrides.summary : baseSp.summaryHtml || baseSp.summary),
+    speciesHtml: overrides.species ? formatRichInline(overrides.species) : ""
+  };
+}
+
+function saveSpecimenOverride(specimenId, fields) {
+  const all = getAllSpecimenOverrides();
+  all[specimenId] = fields;
+  localStorage.setItem(SPECIMEN_EDITS_KEY, JSON.stringify(all));
+}
+
+function resetSpecimenOverride(specimenId) {
+  const all = getAllSpecimenOverrides();
+  delete all[specimenId];
+  localStorage.setItem(SPECIMEN_EDITS_KEY, JSON.stringify(all));
+}
+
 // =========================================================================
 // App State & Three.js Viewer
 // =========================================================================
@@ -148,13 +200,13 @@ function handleRoute() {
   }
 
   if (parts[0] === "specimen" && parts[1]) {
-    const sp = SPECIMENS.find((s) => s.id === parts[1]);
-    if (!sp) {
+    const baseSp = SPECIMENS.find((s) => s.id === parts[1]);
+    if (!baseSp) {
       window.location.hash = "#/models";
       return;
     }
     setActiveView("view-specimen", "models", "models");
-    openSpecimenPage(sp);
+    openSpecimenPage(getSpecimenData(baseSp));
     return;
   }
 
@@ -246,7 +298,7 @@ function renderCategoryPage(slug) {
     return;
   }
 
-  const items = SPECIMENS.filter((s) => s.categorySlug === cat.slug);
+  const items = SPECIMENS.filter((s) => s.categorySlug === cat.slug).map((s) => getSpecimenData(s));
   const sites = [...new Set(items.map((i) => i.site))];
 
   contentArea.innerHTML = `
@@ -347,14 +399,44 @@ function bindInlineGateButtons(container) {
 // =========================================================================
 // Specimen 3D Teaching Lab Page
 // =========================================================================
-async function openSpecimenPage(sp) {
-  activeSpecimen = sp;
+function renderSpecimenMetadataUI(sp) {
   document.getElementById("spec-breadcrumb").innerHTML = `
-    <a href="#/">Information</a> <span>&gt;</span>
+    <a href="#/">Home</a> <span>&gt;</span>
     <a href="#/models">Digital Archives</a> <span>&gt;</span>
     <a href="#/category/${sp.categorySlug}">${sp.category}</a> <span>&gt;</span>
     <span>${sp.sampleNo}</span>
   `;
+  document.getElementById("stage-sample-id").textContent = `${sp.category} · ${sp.sampleNo}`;
+  document.getElementById("stage-title").innerHTML = sp.titleHtml || sp.title;
+  document.getElementById("side-category").textContent = `${sp.category} · ${sp.sampleNo}`;
+  document.getElementById("side-title").innerHTML = sp.titleHtml || sp.title;
+  document.getElementById("side-summary").innerHTML = sp.summaryHtml || sp.summary;
+
+  if (sp.speciesHtml) {
+    document.getElementById("side-meta-table").innerHTML = `
+      <tr><th>Sample no</th><td>${sp.sampleNo}</td></tr>
+      <tr><th>Site</th><td>${sp.site}</td></tr>
+      <tr><th>Period</th><td>${sp.period}</td></tr>
+      <tr><th>Species</th><td>${sp.speciesHtml}</td></tr>
+      <tr><th>Element</th><td>${sp.element || sp.objectType}</td></tr>
+      ${sp.material ? `<tr><th>Material</th><td>${sp.material}</td></tr>` : ""}
+      <tr><th>Scanned By</th><td>${sp.scannedBy}</td></tr>
+    `;
+  } else {
+    document.getElementById("side-meta-table").innerHTML = `
+      <tr><th>Sample No.</th><td>${sp.sampleNo}</td></tr>
+      <tr><th>Site</th><td>${sp.site}</td></tr>
+      <tr><th>Period</th><td>${sp.period}</td></tr>
+      <tr><th>Type</th><td>${sp.element || sp.objectType}</td></tr>
+      <tr><th>Material</th><td>${sp.material}</td></tr>
+      <tr><th>Scanned By</th><td>${sp.scannedBy}</td></tr>
+    `;
+  }
+}
+
+async function openSpecimenPage(sp) {
+  activeSpecimen = sp;
+  renderSpecimenMetadataUI(sp);
 
   const gateWrap = document.getElementById("specimen-gate-container");
   const workspace = document.getElementById("specimen-workspace");
@@ -372,32 +454,6 @@ async function openSpecimenPage(sp) {
 
   gateWrap.style.display = "none";
   workspace.style.display = "grid";
-
-  document.getElementById("stage-sample-id").textContent = `${sp.category} · ${sp.sampleNo}`;
-  document.getElementById("stage-title").innerHTML = sp.titleHtml || sp.title;
-  document.getElementById("side-category").textContent = `${sp.category} · ${sp.sampleNo}`;
-  document.getElementById("side-title").innerHTML = sp.titleHtml || sp.title;
-  document.getElementById("side-summary").innerHTML = sp.summaryHtml || sp.summary;
-
-  if (sp.speciesHtml) {
-    document.getElementById("side-meta-table").innerHTML = `
-      <tr><th>Sample no</th><td>${sp.sampleNo}</td></tr>
-      <tr><th>Site</th><td>${sp.site}</td></tr>
-      <tr><th>Period</th><td>${sp.period}</td></tr>
-      <tr><th>Species</th><td>${sp.speciesHtml}</td></tr>
-      <tr><th>Element</th><td>${sp.element || sp.objectType}</td></tr>
-      <tr><th>Scanned By</th><td>${sp.scannedBy}</td></tr>
-    `;
-  } else {
-    document.getElementById("side-meta-table").innerHTML = `
-      <tr><th>Sample No.</th><td>${sp.sampleNo}</td></tr>
-      <tr><th>Site</th><td>${sp.site}</td></tr>
-      <tr><th>Period</th><td>${sp.period}</td></tr>
-      <tr><th>Type</th><td>${sp.objectType}</td></tr>
-      <tr><th>Material</th><td>${sp.material}</td></tr>
-      <tr><th>Scanned By</th><td>${sp.scannedBy}</td></tr>
-    `;
-  }
 
   renderProfessorNotesBox();
   applyDefaultViewerSettings();
@@ -482,7 +538,7 @@ function renderProfessorNotesBox() {
         <span style="color:var(--notice-orange);">Locked</span>
       </div>
       <p style="font-size:12px; color:var(--ink-gray); margin:0 0 10px;">
-        Enter the professor password to edit teaching notes and add 3D hotspots.
+        Enter the professor password to edit teaching notes, model details, and 3D hotspots.
       </p>
       <form id="prof-unlock-form" style="display:flex; gap:6px; flex-wrap:wrap;">
         <input type="password" id="prof-pass-input" class="arch-input" style="flex:1; min-width:130px; padding:6px 9px; font-size:12px;" placeholder="Professor password" required />
@@ -516,13 +572,18 @@ function renderProfessorNotesBox() {
       </div>
       <textarea id="prof-notes-textarea" class="prof-notes-textarea" placeholder="Type lecture talking points, discussion questions, or lab notes..."></textarea>
       <div class="prof-notes-actions" style="flex-wrap:wrap;">
-        <button type="button" class="btn ${isAddingHs ? "btn-primary" : ""} btn-sm" id="btn-add-hotspot" title="Click on the 3D surface to add a custom hotspot">+ Add Hotspot</button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn ${isAddingHs ? "btn-primary" : ""} btn-sm" id="btn-add-hotspot" title="Click on the 3D surface to add a custom hotspot">+ Hotspot</button>
+          <button type="button" class="btn btn-sm" id="btn-edit-model-info" title="Edit all metadata and description for this 3D model">Edit Model Info</button>
+        </div>
         <button type="button" class="btn btn-primary btn-sm" id="btn-save-prof-notes">Save Notes</button>
       </div>
       <div style="font-size:11px; color:var(--ink-gray); margin-top:6px;" id="prof-save-status">Saved locally per model</div>
     `;
     const ta = document.getElementById("prof-notes-textarea");
     ta.value = getProfessorNote(activeSpecimen);
+
+    document.getElementById("btn-edit-model-info").addEventListener("click", openEditModelModal);
 
     document.getElementById("btn-add-hotspot").addEventListener("click", () => {
       const hsToggleBtn = document.getElementById("btn-toggle-hotspots");
@@ -837,6 +898,86 @@ document.getElementById("hotspot-form").addEventListener("submit", (e) => {
   closeHotspotModal();
   setInteractionMode("orbit");
   viewer.focusHotspot(newHs.id);
+});
+
+// =========================================================================
+// Edit 3D Model Information Modal (Professor-Only)
+// =========================================================================
+function openEditModelModal() {
+  if (!profUnlocked || !activeSpecimen) return;
+  const sp = activeSpecimen;
+  document.getElementById("em-title").value = htmlToEditableText(sp.titleHtml || sp.title);
+  document.getElementById("em-sample-no").value = sp.sampleNo || "";
+  document.getElementById("em-site").value = sp.site || "";
+  document.getElementById("em-period").value = sp.period || "";
+  document.getElementById("em-species").value = htmlToEditableText(sp.speciesHtml || sp.species || "");
+  document.getElementById("em-element").value = sp.element || sp.objectType || "";
+  document.getElementById("em-material").value = sp.material || "";
+  document.getElementById("em-scanned-by").value = sp.scannedBy || "";
+  document.getElementById("em-summary").value = htmlToEditableText(sp.summaryHtml || sp.summary);
+
+  const m = document.getElementById("edit-model-modal");
+  m.classList.add("open");
+  m.setAttribute("aria-hidden", "false");
+}
+
+function closeEditModelModal() {
+  const m = document.getElementById("edit-model-modal");
+  m.classList.remove("open");
+  m.setAttribute("aria-hidden", "true");
+}
+
+document.getElementById("close-edit-model-modal").addEventListener("click", closeEditModelModal);
+document.getElementById("cancel-edit-model-btn").addEventListener("click", closeEditModelModal);
+
+document.getElementById("edit-model-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!profUnlocked || !activeSpecimen) return;
+  const rawTitle = document.getElementById("em-title").value.trim();
+  const rawSpecies = document.getElementById("em-species").value.trim();
+  const rawElement = document.getElementById("em-element").value.trim();
+  const rawSummary = document.getElementById("em-summary").value.trim();
+
+  const updatedFields = {
+    title: rawTitle.replace(/\*/g, ""),
+    titleHtml: formatRichInline(rawTitle),
+    sampleNo: document.getElementById("em-sample-no").value.trim(),
+    site: document.getElementById("em-site").value.trim(),
+    period: document.getElementById("em-period").value.trim(),
+    species: rawSpecies,
+    speciesHtml: rawSpecies ? formatRichInline(rawSpecies) : "",
+    element: rawElement,
+    objectType: rawElement,
+    material: document.getElementById("em-material").value.trim(),
+    scannedBy: document.getElementById("em-scanned-by").value.trim(),
+    summary: rawSummary.replace(/\*/g, ""),
+    summaryHtml: formatRichInline(rawSummary)
+  };
+
+  saveSpecimenOverride(activeSpecimen.id, updatedFields);
+  const baseSp = SPECIMENS.find((s) => s.id === activeSpecimen.id);
+  activeSpecimen = getSpecimenData(baseSp);
+  renderSpecimenMetadataUI(activeSpecimen);
+  closeEditModelModal();
+
+  const st = document.getElementById("prof-save-status");
+  if (st) {
+    st.style.color = "var(--key-blue)";
+    st.textContent = "Model info updated ✓";
+    setTimeout(() => {
+      st.style.color = "var(--ink-gray)";
+      st.textContent = "Saved locally per model";
+    }, 2400);
+  }
+});
+
+document.getElementById("btn-reset-model-info").addEventListener("click", () => {
+  if (!profUnlocked || !activeSpecimen) return;
+  resetSpecimenOverride(activeSpecimen.id);
+  const baseSp = SPECIMENS.find((s) => s.id === activeSpecimen.id);
+  activeSpecimen = getSpecimenData(baseSp);
+  renderSpecimenMetadataUI(activeSpecimen);
+  closeEditModelModal();
 });
 
 // =========================================================================
