@@ -530,8 +530,8 @@ function applyDefaultViewerSettings() {
   }
 
   viewer.clearMeasure();
-  viewer.setAutoSpin(false);
-  syncAutoSpinButton(false);
+  viewer.setAutoSpin(true);
+  syncAutoSpinButton(true);
   const shell = document.getElementById("viewer-stage-shell");
   if (shell) shell.classList.remove("dark-stage");
   const themeBtn = document.getElementById("btn-stage-theme");

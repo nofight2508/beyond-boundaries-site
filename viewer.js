@@ -92,9 +92,9 @@ export class ArchaeologyViewer {
     // Interaction modes: 'orbit' | 'measure' | 'add-hotspot'
     this.interactionMode = "orbit";
 
-    // Turntable auto-rotate
-    this.autoSpin = false;
-    this.controls.autoRotate = false;
+    // Turntable auto-rotate (ON by default for museum showcase)
+    this.autoSpin = true;
+    this.controls.autoRotate = true;
     this.controls.autoRotateSpeed = 1.6;
 
     // Smooth camera animation
