@@ -136,6 +136,7 @@ function handleRoute() {
 
   if (parts[0] === "models") {
     renderCategoryCards("models-hub-grid");
+    renderPortfolios("models-portfolio-grid");
     setActiveView("view-models", "models", "models");
     return;
   }
@@ -158,8 +159,8 @@ function handleRoute() {
   }
 
   if (parts[0] === "portfolios") {
-    renderPortfolios();
-    setActiveView("view-portfolios", "portfolios", "");
+    renderPortfolios("portfolio-grid");
+    setActiveView("view-portfolios", "models", "models");
     return;
   }
 
@@ -170,7 +171,7 @@ function handleRoute() {
   }
 
   if (parts[0] === "contact") {
-    setActiveView("view-contact", "", "contact");
+    setActiveView("view-contact", "contact", "contact");
     return;
   }
 
@@ -802,9 +803,10 @@ document.getElementById("hotspot-form").addEventListener("submit", (e) => {
 // =========================================================================
 // Student Portfolios & The Team Pages
 // =========================================================================
-function renderPortfolios() {
+function renderPortfolios(targetId = "portfolio-grid") {
   const user = getCurrentUser();
-  const grid = document.getElementById("portfolio-grid");
+  const grid = document.getElementById(targetId);
+  if (!grid) return;
   grid.innerHTML = STUDENT_PORTFOLIOS.map((p) => {
     const linkedSp = SPECIMENS.find((s) => s.id === p.specimenId);
     return `

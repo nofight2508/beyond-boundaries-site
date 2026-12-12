@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=hero3" />
+  <link rel="stylesheet" href="styles.css?v=nav4" />
   <script type="importmap">
     {
       "imports": {
@@ -22,27 +22,19 @@
 
   <!-- Exact 21_21 DESIGN SIGHT Dual-Tier Fixed Header -->
   <header class="site-header">
-    <!-- Top Row: Brand Logo + Utility Links + Circular Portal Button -->
+    <!-- Top Row: Centered Beyond Boundaries Logo + Right Circular Portal Button -->
     <div class="header-top">
       <a href="#/" class="brand-link" aria-label="Beyond Boundaries Home">
         <img src="assets/logos/beyond_boundaries.png" alt="Beyond Boundaries" class="brand-logo" />
       </a>
       <div class="header-right">
-        <nav class="util-nav" aria-label="Utility Navigation">
-          <a href="#/" class="util-link" data-util="home">INFORMATION</a>
-          <a href="#/models" class="util-link" data-util="models">DIGITAL ARCHIVES</a>
-          <a href="#/team" class="util-link" data-util="team">THE TEAM</a>
-          <a href="#/contact" class="util-link" data-util="contact">CONTACT</a>
-        </nav>
-        <a href="#/contact" class="mobile-contact-link">Contact</a>
-        <div class="util-divider"></div>
         <div class="auth-bar" id="auth-bar">
           <button class="auth-circle-btn" id="open-auth-btn" title="Student Sign In">SIGN<br />IN</button>
         </div>
       </div>
     </div>
 
-    <!-- Second Row: 4-Column Signature Outlined Cyan Buttons (Consolidated under 3D MODELS) -->
+    <!-- Second Row: 4-Column Signature 21_21 Primary Navigation -->
     <nav class="category-nav-bar" aria-label="Primary Sections">
       <div class="category-nav-inner">
         <div class="cat-nav-cell">
@@ -52,10 +44,10 @@
           <a href="#/models" class="cat-nav-btn" data-topcat="models">DIGITAL ARCHIVES</a>
         </div>
         <div class="cat-nav-cell">
-          <a href="#/portfolios" class="cat-nav-btn" data-topcat="portfolios">STUDENT PORTFOLIOS</a>
+          <a href="#/team" class="cat-nav-btn" data-topcat="team">THE TEAM</a>
         </div>
         <div class="cat-nav-cell">
-          <a href="#/team" class="cat-nav-btn" data-topcat="team">THE TEAM</a>
+          <a href="#/contact" class="cat-nav-btn" data-topcat="contact">CONTACT</a>
         </div>
       </div>
     </nav>
@@ -99,13 +91,13 @@
     </main>
 
     <!-- ==================================================================
-         VIEW 2: 3D MODELS HUB PAGE (#/models)
+         VIEW 2: DIGITAL ARCHIVES HUB PAGE (#/models)
          ================================================================== -->
     <section id="view-models" class="view-panel">
       <div class="main-area">
         <article class="clm-area">
           <div class="breadcrumb">
-            <a href="#/">Information</a> <span>&gt;</span> <span>Digital Archives</span>
+            <a href="#/">Home</a> <span>&gt;</span> <span>Digital Archives</span>
           </div>
           <div class="cnt-ttl">
             <h2>DIGITAL ARCHIVES</h2>
@@ -114,6 +106,14 @@
             Select a collection to browse its 3D specimens.
           </p>
           <div class="cat-bar-21" id="models-hub-grid"></div>
+
+          <div class="cnt-ttl" style="margin-top:52px; margin-bottom:24px;">
+            <h2>STUDENT PORTFOLIOS</h2>
+          </div>
+          <p style="font-size:14px; color:var(--ink-gray); margin:0 0 28px; text-align:center;">
+            3D photogrammetry and archaeological digitization portfolios authored by CUHK Anthropology students.
+          </p>
+          <div class="portfolio-grid" id="models-portfolio-grid"></div>
         </article>
       </div>
     </section>
@@ -265,7 +265,7 @@
       <div class="main-area">
         <article class="clm-area">
           <div class="breadcrumb">
-            <a href="#/">Information</a> <span>&gt;</span> <span>Student Portfolios</span>
+            <a href="#/">Home</a> <span>&gt;</span> <a href="#/models">Digital Archives</a> <span>&gt;</span> <span>Student Portfolios</span>
           </div>
           <div class="cnt-ttl">
             <h2>STUDENT PORTFOLIOS</h2>
