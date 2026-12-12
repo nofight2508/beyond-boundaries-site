@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Beyond Boundaries — CUHK Archaeological 3D Teaching Archive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=mobile2" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- Exact 21_21 DESIGN SIGHT Dual-Tier Fixed Header -->
+  <header class="site-header">
+    <!-- Top Row: Brand Logo + Utility Links + Circular Portal Button -->
+    <div class="header-top">
+      <a href="#/" class="brand-link" aria-label="Beyond Boundaries Home">
+        <img src="assets/logos/beyond_boundaries.png" alt="Beyond Boundaries" class="brand-logo" />
+      </a>
+      <div class="header-right">
+        <nav class="util-nav" aria-label="Utility Navigation">
+          <a href="#/" class="util-link" data-util="home">INFORMATION</a>
+          <a href="#/models" class="util-link" data-util="models">3D MODELS</a>
+          <a href="#/team" class="util-link" data-util="team">THE TEAM</a>
+          <a href="#/contact" class="util-link" data-util="contact">CONTACT</a>
+        </nav>
+        <a href="#/contact" class="mobile-contact-link">Contact</a>
+        <div class="util-divider"></div>
+        <div class="auth-bar" id="auth-bar">
+          <button class="auth-circle-btn" id="open-auth-btn" title="Student Sign In">SIGN<br />IN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Second Row: 4-Column Signature Outlined Cyan Buttons (Consolidated under 3D MODELS) -->
+    <nav class="category-nav-bar" aria-label="Primary Sections">
+      <div class="category-nav-inner">
+        <div class="cat-nav-cell">
+          <a href="#/" class="cat-nav-btn" data-topcat="home">BEYOND BOUNDARIES</a>
+        </div>
+        <div class="cat-nav-cell">
+          <a href="#/models" class="cat-nav-btn" data-topcat="models">3D MODELS</a>
+        </div>
+        <div class="cat-nav-cell">
+          <a href="#/portfolios" class="cat-nav-btn" data-topcat="portfolios">STUDENT PORTFOLIOS</a>
+        </div>
+        <div class="cat-nav-cell">
+          <a href="#/team" class="cat-nav-btn" data-topcat="team">THE TEAM</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <div class="page-wrapper">
+
+    <!-- ==================================================================
+         VIEW 1: HOME / INFORMATION PAGE (#/)
+         ================================================================== -->
+    <main id="view-home" class="view-panel">
+      <div class="home-viewport">
+        <div class="home-main-area">
+          <!-- Centered White Information Card (.clmArea) -->
+          <article class="home-clm-area">
+            <div class="cnt-ttl">
+              <h2>INFORMATION</h2>
+            </div>
+
+            <p class="notice-orange">
+              Notice: The <strong>Human Bones</strong> collection requires a registered student account.
+              <a href="#/category/human-bones" style="margin-left:8px;">&gt;&gt; Human Bones</a>
+            </p>
+
+            <dl class="info-dl">
+              <div class="info-dl-row">
+                <dt>Archive</dt>
+                <dd>Department of Anthropology, The Chinese University of Hong Kong</dd>
+              </div>
+              <div class="info-dl-row">
+                <dt>3D Tools</dt>
+                <dd>360° Interactive Viewer · 1:1 Metric Scale Ruler · Hotspots · All-Around Lighting · Wireframe · Teaching Notes</dd>
+              </div>
+              <div class="info-dl-row">
+                <dt>Inquiries</dt>
+                <dd><a href="#/contact">Contact the Professor</a></dd>
+              </div>
+            </dl>
+
+            <h3 class="sub-ttl">3D Models</h3>
+            <div class="cat-bar-21" id="home-category-grid"></div>
+          </article>
+        </div>
+
+        <!-- Partner Institutions Logo-Only Seamless Marquee (Immediately Visible at Bottom of Opening Screen) -->
+        <section class="partners-band" aria-label="Collaborating Institutions">
+          <span class="partners-label">Collaborating Institutions</span>
+          <div class="marquee-wrapper">
+            <div class="marquee-track" id="partner-marquee-track"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ==================================================================
+         VIEW 2: 3D MODELS HUB PAGE (#/models)
+         ================================================================== -->
+    <section id="view-models" class="view-panel">
+      <div class="main-area">
+        <article class="clm-area">
+          <div class="breadcrumb">
+            <a href="#/">Information</a> <span>&gt;</span> <span>3D Models</span>
+          </div>
+          <div class="cnt-ttl">
+            <h2>3D MODELS</h2>
+          </div>
+          <p style="font-size:14px; color:var(--ink-gray); margin:0 0 32px; text-align:center;">
+            Select a collection to browse its 3D specimens.
+          </p>
+          <div class="cat-bar-21" id="models-hub-grid"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         VIEW 3: DEDICATED CATEGORY PAGE (#/category/:slug)
+         ================================================================== -->
+    <section id="view-category" class="view-panel">
+      <div class="main-area">
+        <article class="clm-area">
+          <div class="breadcrumb" id="cat-breadcrumb"></div>
+          <div class="cat-bar-21" id="cat-subnav" style="margin-bottom:32px;"></div>
+          <div class="cnt-ttl">
+            <h2 id="cat-title">CATEGORY</h2>
+          </div>
+          <p id="cat-desc" style="font-size:14px; color:var(--ink-gray); margin:0 0 24px; text-align:center;"></p>
+          <div id="cat-content-area"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         VIEW 4: INTERACTIVE 3D SPECIMEN VIEWER (#/specimen/:id)
+         ================================================================== -->
+    <section id="view-specimen" class="view-panel">
+      <div class="main-area" style="max-width:1240px;">
+        <article class="clm-area wide-card">
+          <div class="breadcrumb" id="spec-breadcrumb"></div>
+          <div id="specimen-gate-container" style="display:none;"></div>
+
+          <div class="lab-workspace" id="specimen-workspace">
+            <!-- Left: Three.js 3D Stage -->
+            <div class="viewer-stage-shell" id="viewer-stage-shell">
+              <div class="stage-top-bar">
+                <div class="stage-badge">
+                  <div class="stage-badge-id" id="stage-sample-id">Loading...</div>
+                  <div class="stage-badge-title" id="stage-title">Specimen Viewer</div>
+                </div>
+                <div class="stage-quick-actions">
+                  <button class="stage-btn" id="btn-all-lit" title="Illuminate the entire 3D model evenly from every 360° angle">All-Lit: OFF</button>
+                  <button class="stage-btn active" id="btn-toggle-ruler">Ruler: ON</button>
+                  <button class="stage-btn" id="btn-measure-tool">Caliper</button>
+                  <button class="stage-btn active" id="btn-toggle-hotspots">Hotspots: ON</button>
+                  <button class="stage-btn" id="btn-stage-theme">Backdrop</button>
+                  <button class="stage-btn" id="btn-reset-view">Reset</button>
+                  <button class="stage-btn" id="btn-fullscreen">Fullscreen</button>
+                </div>
+              </div>
+
+              <div class="stage-mode-banner" id="stage-mode-banner">
+                <span id="stage-mode-text">Mode active</span>
+                <button class="btn btn-sm btn-primary" id="btn-cancel-mode">Done</button>
+              </div>
+
+              <div id="three-canvas-wrap">
+                <div class="viewer-loading" id="viewer-loading">
+                  <div class="spinner"></div>
+                  <div id="viewer-loading-text">Loading calibrated 3D specimen...</div>
+                </div>
+                <div id="hotspot-layer"></div>
+              </div>
+
+              <div class="hotspot-popup" id="hotspot-popup">
+                <div class="hotspot-popup-head">
+                  <span class="hotspot-tag" id="popup-tag">Detail</span>
+                  <button class="hotspot-close" id="popup-close" aria-label="Close">&times;</button>
+                </div>
+                <h4 id="popup-title">Hotspot Title</h4>
+                <p id="popup-desc"></p>
+                <div class="hotspot-popup-foot" id="hotspot-popup-foot" style="display:none;">
+                  <button type="button" class="btn-delete-hotspot" id="btn-delete-hotspot" title="Delete this hotspot">Delete Hotspot</button>
+                </div>
+              </div>
+
+              <div class="ruler-readout visible" id="ruler-readout">
+                <div id="ruler-dims-line">Scale Bar: Active</div>
+                <div id="caliper-line" style="display:none; color:#e6d5b3; margin-top:3px;"></div>
+              </div>
+
+              <!-- Bottom Classroom Controls -->
+              <div class="stage-bottom-bar">
+                <div class="toolbar-row">
+                  <div class="tool-group">
+                    <span class="tool-label">Surface</span>
+                    <button class="seg-btn active" data-surface="textured">Textured</button>
+                    <button class="seg-btn" data-surface="clay">Clay Relief</button>
+                    <button class="seg-btn" data-surface="overlay">Wire + Tex</button>
+                    <button class="seg-btn" data-surface="wireframe">Wireframe</button>
+                  </div>
+                  <div class="tool-group">
+                    <span class="tool-label">Brightness</span>
+                    <label class="slider-wrap">
+                      <input type="range" id="brightness-slider" class="arch-slider" min="40" max="220" value="100" />
+                      <span id="brightness-val">100%</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="toolbar-row">
+                  <div class="tool-group">
+                    <span class="tool-label">Lighting</span>
+                    <button class="seg-btn" data-light="all-lit">360° All-Lit</button>
+                    <button class="seg-btn active" data-light="studio">Studio</button>
+                    <button class="seg-btn" data-light="raking-left">Raking L</button>
+                    <button class="seg-btn" data-light="raking-right">Raking R</button>
+                    <button class="seg-btn" data-light="overhead">Overhead</button>
+                    <button class="seg-btn" data-light="warm">Warm</button>
+                  </div>
+                  <div class="tool-group">
+                    <span class="tool-label">Light Angle</span>
+                    <label class="slider-wrap">
+                      <input type="range" id="light-angle-slider" class="arch-slider" min="0" max="360" value="40" />
+                      <span id="light-angle-val">40°</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Sidebar -->
+            <aside class="lab-sidebar">
+              <div>
+                <div style="font-size:11px; font-weight:600; color:var(--key-blue); text-transform:uppercase;" id="side-category">Category</div>
+                <h3 style="font-size:18px; font-weight:600; margin:4px 0 8px; line-height:1.35;" id="side-title">Specimen</h3>
+                <p style="font-size:13px; color:var(--ink-nav); margin:0;" id="side-summary"></p>
+              </div>
+
+              <table class="spec-meta-table" id="side-meta-table"></table>
+
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                  <span style="font-size:12px; font-weight:600; color:var(--ink-black);">Archaeological Hotspots</span>
+                  <span style="font-size:11px; color:var(--ink-gray);">Click to focus</span>
+                </div>
+                <div class="hotspot-list" id="side-hotspot-list"></div>
+              </div>
+
+              <!-- Professor Password-Protected Editable Teaching Notes -->
+              <div class="prof-notes-box" id="prof-notes-box"></div>
+            </aside>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         VIEW 5: STUDENT PORTFOLIOS PAGE (#/portfolios)
+         ================================================================== -->
+    <section id="view-portfolios" class="view-panel">
+      <div class="main-area">
+        <article class="clm-area">
+          <div class="breadcrumb">
+            <a href="#/">Information</a> <span>&gt;</span> <span>Student Portfolios</span>
+          </div>
+          <div class="cnt-ttl">
+            <h2>STUDENT PORTFOLIOS</h2>
+          </div>
+          <p style="font-size:15px; color:var(--ink-nav); margin:0 0 28px;">
+            3D photogrammetry and archaeological digitization portfolios authored by CUHK Anthropology students. Sign in with a registered student account to read full methodology dossiers.
+          </p>
+          <div class="portfolio-grid" id="portfolio-grid"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         VIEW 6: THE TEAM PAGE (#/team)
+         ================================================================== -->
+    <section id="view-team" class="view-panel">
+      <div class="main-area">
+        <article class="clm-area">
+          <div class="breadcrumb">
+            <a href="#/">Information</a> <span>&gt;</span> <span>The Team</span>
+          </div>
+          <div class="cnt-ttl">
+            <h2>THE TEAM</h2>
+          </div>
+          <p style="font-size:15px; color:var(--ink-nav); margin:0 0 24px;">
+            Beyond Boundaries brings together faculty, international university collaborators, and CUHK student researchers advancing 3D archaeological pedagogy.
+          </p>
+
+          <h3 class="sub-ttl">Faculty &amp; Institutional Collaborators</h3>
+          <div class="team-grid" id="team-faculty-grid"></div>
+
+          <h3 class="sub-ttl">Student Research &amp; 3D Digitization Team</h3>
+          <div class="team-grid" id="team-students-grid"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         VIEW 7: CONTACT PAGE (#/contact)
+         ================================================================== -->
+    <section id="view-contact" class="view-panel">
+      <div class="main-area">
+        <article class="clm-area">
+          <div class="breadcrumb">
+            <a href="#/">Information</a> <span>&gt;</span> <span>Contact</span>
+          </div>
+          <div class="cnt-ttl">
+            <h2>CONTACT</h2>
+          </div>
+
+          <dl class="info-dl">
+            <div class="info-dl-row">
+              <dt>Department</dt>
+              <dd>Department of Anthropology, Faculty of Arts, The Chinese University of Hong Kong</dd>
+            </div>
+            <div class="info-dl-row">
+              <dt>Location</dt>
+              <dd>Humanities Building, New Asia College, Shatin, New Territories, Hong Kong</dd>
+            </div>
+            <div class="info-dl-row">
+              <dt>Student Access</dt>
+              <dd>Registered student email &amp; password required for the Human Bones collection.</dd>
+            </div>
+          </dl>
+
+          <h3 class="sub-ttl">Send a Message to the Professor</h3>
+          <form id="contact-form">
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="contact-name">Full Name *</label>
+                <input type="text" id="contact-name" class="arch-input" required placeholder="e.g. Chan Tai Man" />
+              </div>
+              <div class="form-field">
+                <label for="contact-email">Email Address *</label>
+                <input type="email" id="contact-email" class="arch-input" required placeholder="name@link.cuhk.edu.hk" />
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="contact-role">Affiliation / Role</label>
+                <select id="contact-role" class="arch-select">
+                  <option value="CUHK Student">CUHK Student</option>
+                  <option value="Visiting Researcher">Visiting Researcher / Academic</option>
+                  <option value="Museum / Heritage Partner">Museum / Heritage Partner</option>
+                  <option value="General Inquiry">General Public</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="contact-topic">Subject</label>
+                <select id="contact-topic" class="arch-select">
+                  <option value="Course & Teaching Inquiry">Course &amp; Teaching Inquiry</option>
+                  <option value="Human Bones Collection Access">Human Bones Collection Access</option>
+                  <option value="Student Portfolio Submission">Student Portfolio Submission</option>
+                  <option value="Research Collaboration">Research Collaboration</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-field">
+              <label for="contact-message">Message *</label>
+              <textarea id="contact-message" class="arch-textarea" rows="5" required placeholder="Write your message for the professor..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Send Message</button>
+            <div class="form-status" id="contact-status"></div>
+          </form>
+        </article>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Exact 21_21 4-Column White Footer -->
+  <footer class="site-footer">
+    <div class="footer-cols">
+      <div class="footer-col">
+        <img src="assets/logos/beyond_boundaries.png" alt="Beyond Boundaries" style="height:36px; margin-bottom:12px;" />
+        <div>Department of Anthropology<br />The Chinese University of Hong Kong<br />Shatin, New Territories, Hong Kong</div>
+      </div>
+      <div class="footer-col">
+        <div style="font-weight:600; margin-bottom:6px;">3D Teaching Collections</div>
+        <div>Open Access: Artefacts, Faunal Bones, Archaeological Features/Sites.<br />Restricted Access: Human Bones (Registered Students).</div>
+        <div style="margin-top:8px;"><a href="#/models">&gt;&gt; 3D MODELS</a></div>
+      </div>
+      <div class="footer-col">
+        <ul class="footer-nav-list">
+          <li><a href="#/">INFORMATION</a></li>
+          <li><a href="#/models">3D MODELS</a></li>
+          <li><a href="#/portfolios">STUDENT PORTFOLIOS</a></li>
+          <li><a href="#/team">THE TEAM</a></li>
+          <li><a href="#/contact">CONTACT</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <div class="footer-box">
+          <strong>CUHK Archaeology Lab</strong><br />
+          Interactive 3D Teaching Archive
+        </div>
+        <div class="footer-box">
+          <strong>International Partners</strong><br />
+          Bologna · Verona · CUHK Library · CU Medicine
+        </div>
+      </div>
+    </div>
+    <div class="footer-copyright">
+      <span>&copy; Beyond Boundaries — Department of Anthropology, CUHK.</span>
+      <a href="#/contact">Contact &amp; Ethics Policy</a>
+    </div>
+  </footer>
+
+  <button class="page-top-btn" id="page-top-btn" title="Back to top" aria-label="Back to top">&uarr;</button>
+
+  <!-- Student Sign In / Register Modal -->
+  <div class="modal-backdrop" id="auth-modal" aria-hidden="true">
+    <div class="modal-card">
+      <button class="modal-close" id="close-auth-modal" aria-label="Close">&times;</button>
+      <div style="font-size:11px; font-weight:600; color:var(--key-blue); text-transform:uppercase;">CUHK Student Portal</div>
+      <h3 style="font-size:20px; font-weight:600; margin:4px 0 6px;">Student Access</h3>
+      <p style="font-size:13px; color:var(--ink-gray); margin:0;">
+        Sign in or register with your student email and password to access the Human Bones collection and full Student Portfolio dossiers.
+      </p>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tab-signin" type="button">Sign In</button>
+        <button class="auth-tab" id="tab-register" type="button">Register</button>
+      </div>
+
+      <div class="demo-hint" id="demo-hint">
+        <span>Demo: <code>student@link.cuhk.edu.hk</code> / <code>cuhk2026</code></span>
+        <button type="button" class="btn btn-sm" id="btn-fill-demo">Auto-fill</button>
+      </div>
+
+      <div class="auth-error" id="auth-error"></div>
+
+      <form id="auth-form">
+        <div class="form-field" id="auth-name-wrap" style="display:none;">
+          <label for="auth-name">Full Name</label>
+          <input type="text" id="auth-name" class="arch-input" placeholder="e.g. Alex Wong" />
+        </div>
+        <div class="form-field">
+          <label for="auth-email">Student Email *</label>
+          <input type="email" id="auth-email" class="arch-input" required placeholder="student@link.cuhk.edu.hk" />
+        </div>
+        <div class="form-field">
+          <label for="auth-password">Password *</label>
+          <input type="password" id="auth-password" class="arch-input" required minlength="6" placeholder="Minimum 6 characters" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;" id="auth-submit-btn">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Student Portfolio Dossier Modal -->
+  <div class="modal-backdrop" id="portfolio-modal" aria-hidden="true">
+    <div class="modal-card wide">
+      <button class="modal-close" id="close-portfolio-modal" aria-label="Close">&times;</button>
+      <div style="font-size:11px; font-weight:600; color:var(--key-blue); text-transform:uppercase;" id="pm-category">Portfolio</div>
+      <h3 style="font-size:20px; font-weight:600; margin:4px 0 6px;" id="pm-title">Title</h3>
+      <div style="font-size:12px; color:var(--ink-gray); margin-bottom:12px;" id="pm-meta"></div>
+      <div class="metric-chips" id="pm-chips"></div>
+      <p style="font-size:14px; color:var(--ink-black); line-height:1.8;" id="pm-body"></p>
+      <div style="margin-top:20px; display:flex; gap:10px; justify-content:flex-end;">
+        <button class="btn btn-gray btn-sm" id="pm-close-btn">Close</button>
+        <button class="btn btn-primary btn-sm" id="pm-open-3d-btn">Open 3D Model</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Custom Hotspot Modal -->
+  <div class="modal-backdrop" id="hotspot-modal" aria-hidden="true">
+    <div class="modal-card">
+      <button class="modal-close" id="close-hotspot-modal" aria-label="Close">&times;</button>
+      <div style="font-size:11px; font-weight:600; color:var(--key-blue); text-transform:uppercase;">Classroom Annotation</div>
+      <h3 style="font-size:20px; font-weight:600; margin:4px 0 14px;">Add Archaeological Hotspot</h3>
+      <form id="hotspot-form">
+        <div class="form-field">
+          <label for="hs-title">Feature Name *</label>
+          <input type="text" id="hs-title" class="arch-input" required placeholder="e.g. Fracture Line / Painted Rim" />
+        </div>
+        <div class="form-field">
+          <label for="hs-tag">Category</label>
+          <select id="hs-tag" class="arch-select">
+            <option value="Morphology">Morphology</option>
+            <option value="Palaeopathology">Palaeopathology</option>
+            <option value="Decoration">Decoration / Inscription</option>
+            <option value="Use-Wear">Fracture / Use-Wear</option>
+            <option value="Architecture">Architecture / Stratigraphy</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="hs-desc">Teaching Explanation *</label>
+          <textarea id="hs-desc" class="arch-textarea" rows="3" required placeholder="Describe what students should observe..."></textarea>
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button type="button" class="btn btn-gray btn-sm" id="cancel-hotspot-btn">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save Hotspot</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

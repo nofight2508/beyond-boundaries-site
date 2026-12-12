@@ -1,0 +1,734 @@
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+export class ArchaeologyViewer {
+  constructor({ canvasWrap, hotspotLayer, onHotspotSelect, onHotspotHover, onNewHotspotPicked, onMeasureUpdate, onModelLoaded }) {
+    this.canvasWrap = canvasWrap;
+    this.hotspotLayer = hotspotLayer;
+    this.onHotspotSelect = onHotspotSelect;
+    this.onHotspotHover = onHotspotHover;
+    this.onNewHotspotPicked = onNewHotspotPicked;
+    this.onMeasureUpdate = onMeasureUpdate;
+    this.onModelLoaded = onModelLoaded;
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(40, 1, 0.005, 500);
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    const isMobile = window.matchMedia && window.matchMedia("(max-width: 820px)").matches;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.domElement.style.touchAction = "none";
+    this.canvasWrap.appendChild(this.renderer.domElement);
+
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.07;
+    this.controls.enablePan = true;
+    this.controls.enableZoom = true;
+    this.controls.screenSpacePanning = true;
+
+    this.loader = new GLTFLoader();
+    this.raycaster = new THREE.Raycaster();
+    this.pointer = new THREE.Vector2();
+
+    // Lighting rig
+    this.ambientLight = new THREE.AmbientLight(0xfff6ea, 0.65);
+    this.hemiLight = new THREE.HemisphereLight(0xfff8ee, 0x7c6a56, 0.55);
+    this.keyLight = new THREE.DirectionalLight(0xfff5e6, 1.55);
+    this.fillLight = new THREE.DirectionalLight(0xe5ecf5, 0.55);
+    this.rimLight = new THREE.DirectionalLight(0xf6dfc2, 0.45);
+    this.bottomLight = new THREE.DirectionalLight(0xfffaf2, 0.0);
+    this.scene.add(this.ambientLight, this.hemiLight, this.keyLight, this.fillLight, this.rimLight, this.bottomLight);
+
+    // State
+    this.currentSpecimen = null;
+    this.modelGroup = null;
+    this.modelMeshes = [];
+    this.originalMaterials = new Map();
+    this.overlayMeshes = [];
+    this.clayMaterial = new THREE.MeshStandardMaterial({
+      color: 0xcab69c,
+      roughness: 0.78,
+      metalness: 0.04
+    });
+    this.wireMaterial = new THREE.MeshBasicMaterial({
+      color: 0x3b2f24,
+      wireframe: true
+    });
+    this.overlayWireMaterial = new THREE.MeshBasicMaterial({
+      color: 0x2a2118,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.28
+    });
+
+    this.rulerGroup = new THREE.Group();
+    this.scene.add(this.rulerGroup);
+    this.rulerVisible = true;
+
+    this.measureGroup = new THREE.Group();
+    this.scene.add(this.measureGroup);
+    this.measurePoints = [];
+
+    this.hotspots = [];
+    this.hotspotsVisible = true;
+    this.activeHotspotId = null;
+
+    this.surfaceMode = "textured";
+    this.lightPreset = "studio";
+    this.lastDirectionalPreset = "studio";
+    this.allLit = false;
+    this.lightAzimuthDeg = 40;
+    this.brightness = 1.0;
+    this.lightDistance = 3;
+    this.modelRadius = 1;
+    this.defaultCamPos = new THREE.Vector3(0, 0.5, 2);
+    this.defaultTarget = new THREE.Vector3(0, 0, 0);
+
+    // Interaction modes: 'orbit' | 'measure' | 'add-hotspot'
+    this.interactionMode = "orbit";
+
+    // Smooth camera animation
+    this.anim = null;
+
+    this._bindEvents();
+    this.resize();
+    this._animate();
+  }
+
+  _bindEvents() {
+    this._resizeObs = new ResizeObserver(() => this.resize());
+    this._resizeObs.observe(this.canvasWrap);
+
+    let downX = 0;
+    let downY = 0;
+    this.renderer.domElement.addEventListener("pointerdown", (e) => {
+      downX = e.clientX;
+      downY = e.clientY;
+    });
+
+    this.renderer.domElement.addEventListener("pointerup", (e) => {
+      const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+      if (moved > 6) return; // Was a drag/orbit, not a click
+      if (this.interactionMode === "orbit") return;
+
+      const hit = this._raycastModel(e);
+      if (!hit) return;
+
+      if (this.interactionMode === "measure") {
+        this._handleMeasureClick(hit.point);
+      } else if (this.interactionMode === "add-hotspot") {
+        const normal = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize() : new THREE.Vector3(0, 0, 1);
+        const camOffset = normal.multiplyScalar(this.modelRadius * 1.35);
+        this.onNewHotspotPicked?.({
+          position: [hit.point.x, hit.point.y, hit.point.z],
+          cameraOffset: [camOffset.x, camOffset.y, camOffset.z]
+        });
+      }
+    });
+
+    // Cancel camera fly-to if user starts orbiting manually
+    this.controls.addEventListener("start", () => {
+      this.anim = null;
+    });
+  }
+
+  _raycastModel(event) {
+    if (!this.modelMeshes.length) return null;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const hits = this.raycaster.intersectObjects(this.modelMeshes, false);
+    return hits.length > 0 ? hits[0] : null;
+  }
+
+  resize() {
+    const w = this.canvasWrap.clientWidth || 640;
+    const h = this.canvasWrap.clientHeight || 520;
+    if (w === this._lastW && h === this._lastH) return;
+    this._lastW = w;
+    this._lastH = h;
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h, false);
+  }
+
+  loadSpecimen(specimen, customHotspots = []) {
+    this.currentSpecimen = specimen;
+    this.clearMeasure();
+    this._clearCurrentModel();
+
+    return new Promise((resolve, reject) => {
+      this.loader.load(
+        specimen.modelPath,
+        (gltf) => {
+          const root = gltf.scene;
+
+          // Compute bounding box & center precisely at origin
+          const rawBox = new THREE.Box3().setFromObject(root);
+          const center = rawBox.getCenter(new THREE.Vector3());
+          root.position.sub(center);
+          root.updateMatrixWorld(true);
+
+          const box = new THREE.Box3().setFromObject(root);
+          const size = box.getSize(new THREE.Vector3());
+          const sphere = box.getBoundingSphere(new THREE.Sphere());
+          this.modelRadius = Math.max(sphere.radius, 0.05);
+          this.lightDistance = this.modelRadius * 4.2;
+
+          // Collect meshes & store original materials
+          this.modelMeshes = [];
+          this.originalMaterials.clear();
+          root.traverse((child) => {
+            if (child.isMesh) {
+              this.modelMeshes.push(child);
+              this.originalMaterials.set(child, child.material);
+              if (child.material && !Array.isArray(child.material)) {
+                child.material.side = THREE.DoubleSide;
+              }
+            }
+          });
+
+          this.modelGroup = root;
+          this.scene.add(this.modelGroup);
+
+          // Camera framing
+          const fovRad = THREE.MathUtils.degToRad(this.camera.fov);
+          const fitDist = (this.modelRadius / Math.sin(fovRad / 2)) * 1.18;
+          this.camera.near = Math.max(this.modelRadius * 0.005, 0.002);
+          this.camera.far = Math.max(this.modelRadius * 60, 100);
+          this.camera.updateProjectionMatrix();
+
+          // Slight elevated 3/4 view (higher elevation for architectural Tholos A)
+          if (specimen.unit === "m") {
+            this.defaultCamPos.set(fitDist * 0.45, fitDist * 0.72, fitDist * 0.65);
+          } else {
+            this.defaultCamPos.set(fitDist * 0.35, fitDist * 0.22, fitDist * 0.92);
+          }
+          this.defaultTarget.set(0, 0, 0);
+          this.camera.position.copy(this.defaultCamPos);
+          this.controls.target.copy(this.defaultTarget);
+          this.controls.minDistance = this.modelRadius * 0.35;
+          this.controls.maxDistance = this.modelRadius * 8.0;
+          this.controls.update();
+
+          // Build calibrated 3D ruler
+          this._buildScaleRuler(box, size, specimen.unit);
+
+          // Apply current surface & lighting modes
+          this.setSurfaceMode(this.surfaceMode);
+          this.setLightingPreset(this.lightPreset, this.lightAzimuthDeg);
+
+          // Resolve hotspot 3D surface positions
+          this._resolveHotspots(specimen.hotspots, customHotspots);
+
+          this.onModelLoaded?.({
+            size,
+            unit: specimen.unit
+          });
+          resolve({ size });
+        },
+        undefined,
+        (err) => {
+          console.error("GLB load error:", err);
+          reject(err);
+        }
+      );
+    });
+  }
+
+  _clearCurrentModel() {
+    this.anim = null;
+    if (this.modelGroup) {
+      this.scene.remove(this.modelGroup);
+      this.modelGroup.traverse((child) => {
+        if (child.isMesh) {
+          child.geometry?.dispose();
+        }
+      });
+      this.modelGroup = null;
+    }
+    this.overlayMeshes.forEach((m) => this.scene.remove(m));
+    this.overlayMeshes = [];
+    this.modelMeshes = [];
+    this.originalMaterials.clear();
+    this.hotspots = [];
+    this.hotspotLayer.innerHTML = "";
+  }
+
+  _buildScaleRuler(box, size, unit) {
+    // Clear previous ruler meshes
+    while (this.rulerGroup.children.length > 0) {
+      const child = this.rulerGroup.children[0];
+      child.geometry?.dispose();
+      child.material?.map?.dispose();
+      child.material?.dispose();
+      this.rulerGroup.remove(child);
+    }
+
+    const isMeters = unit === "m";
+    const maxHoriz = Math.max(size.x, size.z);
+    const maxVert = size.y;
+
+    // Choose clean rounded ruler length in metres
+    const pickLength = (span) => {
+      if (isMeters) {
+        const candidates = [1, 2, 5, 10, 12, 15, 20];
+        return candidates.find((c) => c >= span * 0.8) || Math.ceil(span);
+      } else {
+        // cm candidates in metres
+        const candidates = [0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0];
+        return candidates.find((c) => c >= span * 0.82) || 0.5;
+      }
+    };
+
+    const horizLen = pickLength(maxHoriz);
+    const vertLen = pickLength(maxVert);
+
+    // 1. Horizontal Archaeological Scale Bar (front bottom)
+    const barHeight = Math.max(horizLen * 0.068, this.modelRadius * 0.055);
+    const hTex = this._createRulerTexture(horizLen, isMeters, false);
+    const hMat = new THREE.MeshBasicMaterial({ map: hTex, side: THREE.DoubleSide });
+    const hMesh = new THREE.Mesh(new THREE.PlaneGeometry(horizLen, barHeight), hMat);
+    hMesh.position.set(0, box.min.y - barHeight * 1.1, box.max.z + barHeight * 0.85);
+    hMesh.rotation.x = isMeters ? -Math.PI / 2.6 : -Math.PI / 10;
+    this.rulerGroup.add(hMesh);
+
+    // 2. Vertical Height Scale Bar (right side) — ideal for upright bones & vessels
+    if (!isMeters || size.y > 1.2) {
+      const vBarWidth = Math.max(vertLen * 0.075, this.modelRadius * 0.06);
+      const vTex = this._createRulerTexture(vertLen, isMeters, true);
+      const vMat = new THREE.MeshBasicMaterial({ map: vTex, side: THREE.DoubleSide });
+      const vMesh = new THREE.Mesh(new THREE.PlaneGeometry(vBarWidth, vertLen), vMat);
+      vMesh.position.set(box.max.x + vBarWidth * 1.35, box.min.y + vertLen / 2, 0);
+      this.rulerGroup.add(vMesh);
+    }
+
+    // Subtle ground reference grid line under specimen
+    const gridSpan = Math.max(horizLen, maxHoriz) * 1.25;
+    const grid = new THREE.GridHelper(gridSpan, 10, 0x8c4a2f, 0xb8a68e);
+    grid.position.set(0, box.min.y - 0.002, 0);
+    grid.material.opacity = 0.28;
+    grid.material.transparent = true;
+    this.rulerGroup.add(grid);
+
+    this.rulerGroup.visible = this.rulerVisible;
+  }
+
+  _createRulerTexture(lengthMeters, isMeters, vertical) {
+    const canvas = document.createElement("canvas");
+    const longPx = 1200;
+    const shortPx = 130;
+    canvas.width = vertical ? shortPx : longPx;
+    canvas.height = vertical ? longPx : shortPx;
+    const ctx = canvas.getContext("2d");
+
+    // Warm archival white background with crisp dark frame
+    ctx.fillStyle = "#faf6ee";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = "#1f1a15";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
+
+    const totalUnits = isMeters ? Math.round(lengthMeters) : Math.round(lengthMeters * 100);
+    // Decide major division count (~5–10 divisions)
+    let majorStep = 1;
+    if (totalUnits > 50) majorStep = 10;
+    else if (totalUnits > 20) majorStep = 5;
+    else if (totalUnits > 10) majorStep = 2;
+
+    const divisions = Math.max(1, Math.round(totalUnits / majorStep));
+    const unitSuffix = isMeters ? "m" : "cm";
+
+    if (!vertical) {
+      const padX = 36;
+      const usableW = longPx - padX * 2;
+      const barTop = 14;
+      const barH = 38;
+      const segW = usableW / divisions;
+
+      // Classic alternating black/ivory archaeological scale bar
+      for (let i = 0; i < divisions; i++) {
+        ctx.fillStyle = i % 2 === 0 ? "#1f1a15" : "#faf6ee";
+        ctx.fillRect(padX + i * segW, barTop, segW, barH);
+        ctx.strokeStyle = "#1f1a15";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(padX + i * segW, barTop, segW, barH);
+      }
+
+      // Tick labels
+      ctx.fillStyle = "#1f1a15";
+      ctx.font = "bold 34px 'JetBrains Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      for (let i = 0; i <= divisions; i++) {
+        const val = i * majorStep;
+        const x = padX + i * segW;
+        const label = i === divisions ? `${val} ${unitSuffix}` : `${val}`;
+        ctx.fillText(label, x, barTop + barH + 14);
+      }
+    } else {
+      const padY = 36;
+      const usableH = longPx - padY * 2;
+      const barLeft = 14;
+      const barW = 34;
+      const segH = usableH / divisions;
+
+      for (let i = 0; i < divisions; i++) {
+        const y = longPx - padY - (i + 1) * segH;
+        ctx.fillStyle = i % 2 === 0 ? "#1f1a15" : "#faf6ee";
+        ctx.fillRect(barLeft, y, barW, segH);
+        ctx.strokeStyle = "#1f1a15";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(barLeft, y, barW, segH);
+      }
+
+      ctx.fillStyle = "#1f1a15";
+      ctx.font = "bold 26px 'JetBrains Mono', monospace";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      for (let i = 0; i <= divisions; i++) {
+        const val = i * majorStep;
+        const y = longPx - padY - i * segH;
+        const label = i === divisions ? `${val}${unitSuffix}` : `${val}`;
+        ctx.fillText(label, barLeft + barW + 10, y);
+      }
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    return tex;
+  }
+
+  _resolveHotspots(baseHotspots = [], customHotspots = []) {
+    this.hotspots = [];
+    this.hotspotLayer.innerHTML = "";
+
+    const all = [
+      ...baseHotspots.map((h) => ({ ...h, isCustom: false })),
+      ...customHotspots.map((h) => ({ ...h, isCustom: true }))
+    ];
+
+    all.forEach((h, idx) => {
+      let worldPos;
+      if (h.position) {
+        worldPos = new THREE.Vector3(...h.position);
+      } else if (h.rayOrigin && h.rayTarget) {
+        const origin = new THREE.Vector3(...h.rayOrigin);
+        const target = new THREE.Vector3(...h.rayTarget);
+        const dir = target.clone().sub(origin).normalize();
+        this.raycaster.set(origin, dir);
+        const hits = this.raycaster.intersectObjects(this.modelMeshes, false);
+        worldPos = hits.length > 0 ? hits[0].point.clone() : target;
+      } else {
+        worldPos = new THREE.Vector3(0, 0, 0);
+      }
+
+      const pin = document.createElement("button");
+      pin.className = "hotspot-pin";
+      pin.textContent = String(idx + 1);
+      pin.title = h.label;
+      const entry = {
+        ...h,
+        index: idx + 1,
+        worldPos,
+        pinEl: pin
+      };
+
+      pin.addEventListener("mouseenter", () => {
+        this.onHotspotHover?.(entry);
+      });
+      pin.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.focusHotspot(h.id);
+      });
+      this.hotspotLayer.appendChild(pin);
+
+      this.hotspots.push(entry);
+    });
+
+    this.hotspotLayer.style.display = this.hotspotsVisible ? "block" : "none";
+  }
+
+  focusHotspot(id) {
+    const hs = this.hotspots.find((h) => h.id === id);
+    if (!hs) return;
+    this.activeHotspotId = id;
+
+    this.hotspots.forEach((h) => {
+      h.pinEl.classList.toggle("active", h.id === id);
+    });
+
+    const offset = hs.cameraOffset
+      ? new THREE.Vector3(...hs.cameraOffset)
+      : new THREE.Vector3(0, 0.2, 1).multiplyScalar(this.modelRadius * 1.45);
+    const targetCamPos = hs.worldPos.clone().add(offset);
+
+    this._animateCameraTo(targetCamPos, hs.worldPos);
+    this.onHotspotSelect?.(hs);
+  }
+
+  clearActiveHotspot() {
+    this.activeHotspotId = null;
+    this.hotspots.forEach((h) => h.pinEl.classList.remove("active"));
+  }
+
+  _animateCameraTo(endPos, endTarget, durationMs = 720) {
+    this.anim = {
+      startTime: performance.now(),
+      duration: durationMs,
+      startPos: this.camera.position.clone(),
+      endPos: endPos.clone(),
+      startTarget: this.controls.target.clone(),
+      endTarget: endTarget.clone()
+    };
+  }
+
+  resetView() {
+    this.clearActiveHotspot();
+    this._animateCameraTo(this.defaultCamPos, this.defaultTarget, 600);
+  }
+
+  setRulerVisible(visible) {
+    this.rulerVisible = visible;
+    this.rulerGroup.visible = visible;
+  }
+
+  setHotspotsVisible(visible) {
+    this.hotspotsVisible = visible;
+    this.hotspotLayer.style.display = visible ? "block" : "none";
+  }
+
+  setInteractionMode(mode) {
+    this.interactionMode = mode;
+    this.canvasWrap.classList.toggle("crosshair-mode", mode !== "orbit");
+    if (mode !== "measure") {
+      // Keep existing measure line visible until cleared or new specimen loaded
+    }
+  }
+
+  _handleMeasureClick(point) {
+    if (this.measurePoints.length >= 2) {
+      this.clearMeasure();
+    }
+    this.measurePoints.push(point.clone());
+
+    const dotRadius = Math.max(this.modelRadius * 0.018, 0.003);
+    const dot = new THREE.Mesh(
+      new THREE.SphereGeometry(dotRadius, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xd94b2b })
+    );
+    dot.position.copy(point);
+    this.measureGroup.add(dot);
+
+    if (this.measurePoints.length === 1) {
+      this.onMeasureUpdate?.({ status: "first-point" });
+    } else if (this.measurePoints.length === 2) {
+      const [p1, p2] = this.measurePoints;
+      const lineGeo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
+      const lineMat = new THREE.LineBasicMaterial({ color: 0xf2c078, depthTest: false });
+      const line = new THREE.Line(lineGeo, lineMat);
+      line.renderOrder = 999;
+      this.measureGroup.add(line);
+
+      const distMeters = p1.distanceTo(p2);
+      this.onMeasureUpdate?.({
+        status: "measured",
+        distMeters,
+        unit: this.currentSpecimen?.unit || "cm"
+      });
+    }
+  }
+
+  clearMeasure() {
+    this.measurePoints = [];
+    while (this.measureGroup.children.length > 0) {
+      const c = this.measureGroup.children[0];
+      c.geometry?.dispose();
+      c.material?.dispose();
+      this.measureGroup.remove(c);
+    }
+    this.onMeasureUpdate?.({ status: "cleared" });
+  }
+
+  setSurfaceMode(mode) {
+    this.surfaceMode = mode;
+    // Remove existing wireframe overlays
+    this.overlayMeshes.forEach((m) => this.scene.remove(m));
+    this.overlayMeshes = [];
+
+    this.modelMeshes.forEach((mesh) => {
+      const orig = this.originalMaterials.get(mesh);
+      if (mode === "textured") {
+        mesh.material = orig;
+      } else if (mode === "clay") {
+        mesh.material = this.clayMaterial;
+      } else if (mode === "wireframe") {
+        mesh.material = this.wireMaterial;
+      } else if (mode === "overlay") {
+        mesh.material = orig;
+        const wireClone = new THREE.Mesh(mesh.geometry, this.overlayWireMaterial);
+        wireClone.position.copy(mesh.position);
+        wireClone.rotation.copy(mesh.rotation);
+        wireClone.scale.copy(mesh.scale);
+        mesh.parent.add(wireClone);
+        this.overlayMeshes.push(wireClone);
+      }
+    });
+  }
+
+  setAllLit(enabled) {
+    this.allLit = Boolean(enabled);
+    if (this.allLit) {
+      this.setLightingPreset("all-lit");
+    } else {
+      this.setLightingPreset(this.lastDirectionalPreset || "studio");
+    }
+  }
+
+  setLightingPreset(preset, azimuthDeg = null) {
+    this.lightPreset = preset;
+    if (preset !== "all-lit") {
+      this.allLit = false;
+      this.lastDirectionalPreset = preset;
+    } else {
+      this.allLit = true;
+    }
+    if (azimuthDeg !== null) this.lightAzimuthDeg = azimuthDeg;
+
+    const d = this.lightDistance;
+    const rad = THREE.MathUtils.degToRad(this.lightAzimuthDeg);
+
+    // Reset hemisphere ground & bottom light defaults
+    this.hemiLight.color.setHex(0xfff8ee);
+    this.hemiLight.groundColor.setHex(0x7c6a56);
+    this.bottomLight.intensity = 0.0;
+
+    if (preset === "all-lit") {
+      // Omnidirectional shadow-free 360° illumination from every angle (including underside)
+      this.ambientLight.color.setHex(0xffffff);
+      this.ambientLight.intensity = 2.25;
+      this.hemiLight.color.setHex(0xffffff);
+      this.hemiLight.groundColor.setHex(0xf7f5f0);
+      this.hemiLight.intensity = 1.15;
+      this.keyLight.color.setHex(0xffffff);
+      this.keyLight.intensity = 0.48;
+      this.keyLight.position.set(d, d * 0.8, d);
+      this.fillLight.color.setHex(0xffffff);
+      this.fillLight.intensity = 0.48;
+      this.fillLight.position.set(-d, d * 0.4, -d);
+      this.rimLight.color.setHex(0xffffff);
+      this.rimLight.intensity = 0.45;
+      this.rimLight.position.set(-d, -d * 0.5, d);
+      this.bottomLight.color.setHex(0xffffff);
+      this.bottomLight.intensity = 0.55;
+      this.bottomLight.position.set(d * 0.4, -d * 1.2, -d * 0.4);
+    } else if (preset === "studio") {
+      this.ambientLight.color.setHex(0xfff6ea);
+      this.ambientLight.intensity = 0.7;
+      this.hemiLight.intensity = 0.6;
+      this.keyLight.color.setHex(0xfff7ec);
+      this.keyLight.intensity = 1.45;
+      this.keyLight.position.set(Math.cos(rad) * d, d * 0.75, Math.sin(rad) * d);
+      this.fillLight.color.setHex(0xe5ecf5);
+      this.fillLight.intensity = 0.55;
+      this.fillLight.position.set(-Math.cos(rad) * d, d * 0.3, -Math.sin(rad) * d);
+      this.rimLight.color.setHex(0xf6dfc2);
+      this.rimLight.intensity = 0.45;
+      this.rimLight.position.set(0, d * 0.5, -d);
+    } else if (preset === "raking-left") {
+      this.ambientLight.color.setHex(0xfff6ea);
+      this.ambientLight.intensity = 0.22;
+      this.hemiLight.intensity = 0.18;
+      this.keyLight.color.setHex(0xfff1dc);
+      this.keyLight.intensity = 2.6;
+      this.keyLight.position.set(-d * 1.1, d * 0.15, d * 0.35);
+      this.fillLight.intensity = 0.12;
+      this.rimLight.intensity = 0.25;
+    } else if (preset === "raking-right") {
+      this.ambientLight.color.setHex(0xfff6ea);
+      this.ambientLight.intensity = 0.22;
+      this.hemiLight.intensity = 0.18;
+      this.keyLight.color.setHex(0xfff1dc);
+      this.keyLight.intensity = 2.6;
+      this.keyLight.position.set(d * 1.1, d * 0.15, d * 0.35);
+      this.fillLight.intensity = 0.12;
+      this.rimLight.intensity = 0.25;
+    } else if (preset === "overhead") {
+      this.ambientLight.color.setHex(0xfff6ea);
+      this.ambientLight.intensity = 0.45;
+      this.hemiLight.intensity = 0.35;
+      this.keyLight.color.setHex(0xffffff);
+      this.keyLight.intensity = 2.1;
+      this.keyLight.position.set(0, d * 1.4, d * 0.12);
+      this.fillLight.intensity = 0.3;
+      this.rimLight.intensity = 0.2;
+    } else if (preset === "warm") {
+      this.ambientLight.color.setHex(0xfff6ea);
+      this.ambientLight.intensity = 0.38;
+      this.hemiLight.intensity = 0.3;
+      this.keyLight.color.setHex(0xffc98b);
+      this.keyLight.intensity = 2.25;
+      this.keyLight.position.set(Math.cos(rad) * d, d * 0.55, Math.sin(rad) * d);
+      this.fillLight.color.setHex(0xcfd8e6);
+      this.fillLight.intensity = 0.35;
+      this.rimLight.intensity = 0.5;
+    }
+  }
+
+  setLightAzimuth(deg) {
+    this.lightAzimuthDeg = deg;
+    const d = this.lightDistance;
+    const rad = THREE.MathUtils.degToRad(deg);
+    const elev = this.lightPreset.startsWith("raking") ? d * 0.16 : d * 0.65;
+    this.keyLight.position.set(Math.cos(rad) * d, elev, Math.sin(rad) * d);
+  }
+
+  setBrightness(value) {
+    this.brightness = Math.max(0.35, Math.min(2.4, value));
+    this.renderer.toneMappingExposure = 1.05 * this.brightness;
+  }
+
+  _updateHotspotPins() {
+    if (!this.hotspotsVisible || !this.hotspots.length) return;
+    const w = this.canvasWrap.clientWidth;
+    const h = this.canvasWrap.clientHeight;
+    const temp = new THREE.Vector3();
+
+    this.hotspots.forEach((hs) => {
+      temp.copy(hs.worldPos).project(this.camera);
+      const visible = temp.z < 1.0 && temp.z > -1.0;
+      if (!visible) {
+        hs.pinEl.style.display = "none";
+        return;
+      }
+      hs.pinEl.style.display = "flex";
+      const x = (temp.x * 0.5 + 0.5) * w;
+      const y = (-temp.y * 0.5 + 0.5) * h;
+      hs.pinEl.style.left = `${x}px`;
+      hs.pinEl.style.top = `${y}px`;
+    });
+  }
+
+  _animate() {
+    requestAnimationFrame(() => this._animate());
+
+    if (this.anim) {
+      const elapsed = performance.now() - this.anim.startTime;
+      const t = Math.min(elapsed / this.anim.duration, 1);
+      const ease = 1 - Math.pow(1 - t, 3);
+      this.camera.position.lerpVectors(this.anim.startPos, this.anim.endPos, ease);
+      this.controls.target.lerpVectors(this.anim.startTarget, this.anim.endTarget, ease);
+      if (t >= 1) this.anim = null;
+    }
+
+    this.controls.update();
+    this.renderer.render(this.scene, this.camera);
+    this._updateHotspotPins();
+  }
+}

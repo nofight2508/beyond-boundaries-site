@@ -1,0 +1,1035 @@
+import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js";
+import { ArchaeologyViewer } from "./viewer.js";
+
+// =========================================================================
+// Storage Keys & Credentials
+// =========================================================================
+const AUTH_USERS_KEY = "bb_cuhk_users_v2";
+const AUTH_SESSION_KEY = "bb_cuhk_session_v2";
+const CUSTOM_HS_KEY = "bb_cuhk_hotspots_v2";
+const DELETED_HS_KEY = "bb_cuhk_deleted_hotspots_v2";
+const PROF_NOTES_KEY = "bb_cuhk_prof_notes_v2";
+const MESSAGES_KEY = "bb_cuhk_messages_v2";
+const PROFESSOR_PASSWORD = "cuhkprof2026";
+
+function getRegisteredUsers() {
+  const saved = JSON.parse(localStorage.getItem(AUTH_USERS_KEY) || "[]");
+  if (!saved.some((u) => u.email === "student@link.cuhk.edu.hk")) {
+    saved.push({ name: "CUHK Demo Student", email: "student@link.cuhk.edu.hk", password: "cuhk2026" });
+    localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(saved));
+  }
+  return saved;
+}
+
+function getCurrentUser() {
+  try {
+    return JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || "null");
+  } catch {
+    return null;
+  }
+}
+
+function setCurrentUser(user) {
+  if (user) localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(user));
+  else localStorage.removeItem(AUTH_SESSION_KEY);
+  renderAuthUI();
+  handleRoute();
+}
+
+function getCustomHotspots(specimenId) {
+  const all = JSON.parse(localStorage.getItem(CUSTOM_HS_KEY) || "{}");
+  return all[specimenId] || [];
+}
+
+function saveCustomHotspot(specimenId, hotspot) {
+  const all = JSON.parse(localStorage.getItem(CUSTOM_HS_KEY) || "{}");
+  if (!all[specimenId]) all[specimenId] = [];
+  all[specimenId].push(hotspot);
+  localStorage.setItem(CUSTOM_HS_KEY, JSON.stringify(all));
+}
+
+function getDeletedHotspotIds(specimenId) {
+  const all = JSON.parse(localStorage.getItem(DELETED_HS_KEY) || "{}");
+  return all[specimenId] || [];
+}
+
+function getActiveBaseHotspots(specimen) {
+  const deleted = new Set(getDeletedHotspotIds(specimen.id));
+  return (specimen.hotspots || []).filter((h) => !deleted.has(h.id));
+}
+
+function deleteHotspotById(specimenId, hotspotId) {
+  // Remove if it's a custom hotspot
+  const customAll = JSON.parse(localStorage.getItem(CUSTOM_HS_KEY) || "{}");
+  if (customAll[specimenId]) {
+    customAll[specimenId] = customAll[specimenId].filter((h) => h.id !== hotspotId);
+    localStorage.setItem(CUSTOM_HS_KEY, JSON.stringify(customAll));
+  }
+  // Also record in deleted list in case it's a built-in hotspot
+  const delAll = JSON.parse(localStorage.getItem(DELETED_HS_KEY) || "{}");
+  if (!delAll[specimenId]) delAll[specimenId] = [];
+  if (!delAll[specimenId].includes(hotspotId)) {
+    delAll[specimenId].push(hotspotId);
+    localStorage.setItem(DELETED_HS_KEY, JSON.stringify(delAll));
+  }
+}
+
+function getProfessorNote(specimen) {
+  const saved = JSON.parse(localStorage.getItem(PROF_NOTES_KEY) || "{}");
+  return saved[specimen.id] !== undefined ? saved[specimen.id] : specimen.professorDefaultNote || "";
+}
+
+function saveProfessorNote(specimenId, text) {
+  const saved = JSON.parse(localStorage.getItem(PROF_NOTES_KEY) || "{}");
+  saved[specimenId] = text;
+  localStorage.setItem(PROF_NOTES_KEY, JSON.stringify(saved));
+}
+
+// =========================================================================
+// App State & Three.js Viewer
+// =========================================================================
+let activeSpecimen = null;
+let loadedSpecimenId = null;
+let profUnlocked = false;
+let currentPopupHotspot = null;
+let pendingHotspotPick = null;
+let authMode = "signin";
+let pendingAfterAuth = null;
+
+const viewer = new ArchaeologyViewer({
+  canvasWrap: document.getElementById("three-canvas-wrap"),
+  hotspotLayer: document.getElementById("hotspot-layer"),
+  onHotspotSelect: (hs) => showHotspotPopup(hs),
+  onHotspotHover: (hs) => showHotspotPopup(hs),
+  onNewHotspotPicked: (pick) => {
+    pendingHotspotPick = pick;
+    openHotspotModal();
+  },
+  onMeasureUpdate: (info) => updateCaliperReadout(info),
+  onModelLoaded: ({ size, unit }) => updateRulerDimensions(size, unit)
+});
+
+// =========================================================================
+// Hash Router (Home, 3D Models Hub, 4 Category Pages, Specimen 3D, Portfolios, Team, Contact)
+// =========================================================================
+function setActiveView(viewId, topCatKey, utilKey) {
+  document.querySelectorAll(".view-panel").forEach((el) => {
+    el.classList.toggle("active", el.id === viewId);
+  });
+  document.querySelectorAll(".cat-nav-btn").forEach((a) => {
+    a.classList.toggle("active", a.getAttribute("data-topcat") === topCatKey);
+  });
+  document.querySelectorAll(".util-link").forEach((a) => {
+    a.classList.toggle("active", a.getAttribute("data-util") === utilKey);
+  });
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function handleRoute() {
+  const hash = window.location.hash || "#/";
+  const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+
+  if (parts.length === 0) {
+    setActiveView("view-home", "home", "home");
+    return;
+  }
+
+  if (parts[0] === "models") {
+    renderCategoryCards("models-hub-grid");
+    setActiveView("view-models", "models", "models");
+    return;
+  }
+
+  if (parts[0] === "category" && parts[1]) {
+    renderCategoryPage(parts[1]);
+    setActiveView("view-category", "models", "models");
+    return;
+  }
+
+  if (parts[0] === "specimen" && parts[1]) {
+    const sp = SPECIMENS.find((s) => s.id === parts[1]);
+    if (!sp) {
+      window.location.hash = "#/models";
+      return;
+    }
+    setActiveView("view-specimen", "models", "models");
+    openSpecimenPage(sp);
+    return;
+  }
+
+  if (parts[0] === "portfolios") {
+    renderPortfolios();
+    setActiveView("view-portfolios", "portfolios", "");
+    return;
+  }
+
+  if (parts[0] === "team") {
+    renderTeamPage();
+    setActiveView("view-team", "team", "team");
+    return;
+  }
+
+  if (parts[0] === "contact") {
+    setActiveView("view-contact", "", "contact");
+    return;
+  }
+
+  setActiveView("view-home", "home", "home");
+}
+
+window.addEventListener("hashchange", handleRoute);
+
+// =========================================================================
+// 4-Column 21_21 Category Buttons Renderer (Home, 3D Models Hub, & Sub-Nav)
+// =========================================================================
+function renderCategoryCards(targetId, activeSlug = "") {
+  const container = document.getElementById(targetId);
+  if (!container) return;
+  container.innerHTML = CATEGORIES.map((cat) => {
+    const isActive = cat.slug === activeSlug;
+    return `
+      <div class="cat-bar-21-cell">
+        <a href="#/category/${cat.slug}" class="cat-btn-21 ${isActive ? "active" : ""}">
+          <span class="cat-btn-21-title">${cat.name}</span>
+          <span class="cat-btn-21-sub">${cat.shortDesc}</span>
+        </a>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderPartnerMarquee() {
+  const track = document.getElementById("partner-marquee-track");
+  // Repeat 4 logos 4x inside each group (16 logos per half = 32 logos total)
+  // so even ultra-wide displays stay 100% filled with ZERO seam or gap!
+  const repeated = [...PARTNER_LOGOS, ...PARTNER_LOGOS, ...PARTNER_LOGOS, ...PARTNER_LOGOS];
+  const buildGroup = () => `
+    <div class="marquee-group">
+      ${repeated
+        .map(
+          (logo) => `
+        <div class="partner-logo-only" title="${logo.name}">
+          <img src="${logo.src}" alt="${logo.name}" />
+        </div>
+      `
+        )
+        .join("")}
+    </div>
+  `;
+  track.innerHTML = buildGroup() + buildGroup();
+}
+
+// =========================================================================
+// Dedicated Category Pages (Scalable Catalogue + Human Bones Student Gate)
+// =========================================================================
+function renderCategoryPage(slug) {
+  const cat = CATEGORIES.find((c) => c.slug === slug) || CATEGORIES[0];
+  document.getElementById("cat-breadcrumb").innerHTML = `
+    <a href="#/">Information</a> <span>&gt;</span>
+    <a href="#/models">3D Models</a> <span>&gt;</span>
+    <span>${cat.name}</span>
+  `;
+
+  renderCategoryCards("cat-subnav", cat.slug);
+
+  document.getElementById("cat-title").textContent = cat.name.toUpperCase();
+  document.getElementById("cat-desc").textContent = cat.description;
+
+  const contentArea = document.getElementById("cat-content-area");
+
+  if (cat.restricted && !getCurrentUser()) {
+    contentArea.innerHTML = buildStudentGateHTML(
+      "Human Bones Collection — Registered Student Access Required",
+      "In accordance with bioarchaeological ethics and university teaching protocols, the Human Bones 3D osteological collection is restricted to registered students. Please sign in or create a student account using your email and password to browse this category."
+    );
+    bindInlineGateButtons(contentArea);
+    return;
+  }
+
+  const items = SPECIMENS.filter((s) => s.categorySlug === cat.slug);
+  const sites = [...new Set(items.map((i) => i.site))];
+
+  contentArea.innerHTML = `
+    <div class="catalogue-toolbar">
+      <div class="catalogue-search">
+        <input type="search" id="cat-search-input" class="arch-input" style="min-width:240px;" placeholder="Search specimen, sample no., site..." />
+        <select id="cat-site-filter" class="arch-select">
+          <option value="all">All Sites (${sites.length})</option>
+          ${sites.map((st) => `<option value="${st}">${st}</option>`).join("")}
+        </select>
+      </div>
+      <div style="font-size:12px; color:var(--ink-gray);" id="cat-count-label">
+        Showing ${items.length} of ${items.length} 3D model${items.length === 1 ? "" : "s"}
+      </div>
+    </div>
+    <div class="specimen-grid" id="cat-specimen-grid"></div>
+  `;
+
+  const renderGrid = () => {
+    const q = (document.getElementById("cat-search-input").value || "").trim().toLowerCase();
+    const siteVal = document.getElementById("cat-site-filter").value;
+    const filtered = items.filter((sp) => {
+      const matchSite = siteVal === "all" || sp.site === siteVal;
+      const hay = `${sp.title} ${sp.sampleNo} ${sp.site} ${sp.period} ${sp.material} ${sp.scannedBy}`.toLowerCase();
+      return matchSite && (!q || hay.includes(q));
+    });
+
+    document.getElementById("cat-count-label").textContent = `Showing ${filtered.length} of ${items.length} 3D model${items.length === 1 ? "" : "s"}`;
+
+    const grid = document.getElementById("cat-specimen-grid");
+    if (!filtered.length) {
+      grid.innerHTML = `<p style="color:var(--ink-gray); font-size:14px;">No specimens match your current filter.</p>`;
+      return;
+    }
+
+    grid.innerHTML = filtered
+      .map((sp) => {
+        const dimText =
+          sp.unit === "m"
+            ? `${sp.dimsMeters.x.toFixed(1)} × ${sp.dimsMeters.y.toFixed(1)} m`
+            : `${(sp.dimsMeters.x * 100).toFixed(1)} × ${(sp.dimsMeters.y * 100).toFixed(1)} cm`;
+        return `
+        <article class="specimen-card" data-go-specimen="${sp.id}">
+          <div class="specimen-card-visual">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; font-weight:600;">
+              <span style="color:var(--key-blue);">${sp.sampleNo}</span>
+              <span style="color:var(--ink-gray);">3D GLB · ${dimText}</span>
+            </div>
+            <div class="specimen-thumb-wrap">
+              <img src="${sp.thumbnail}" alt="${sp.title}" class="specimen-thumb-img" loading="lazy" />
+            </div>
+            <div style="font-size:11px; color:var(--ink-gray); text-align:center;">${sp.site} · ${sp.period}</div>
+          </div>
+          <div class="specimen-card-body">
+            <h3>${sp.titleHtml || sp.title}</h3>
+            <p>${sp.summaryHtml || sp.summary}</p>
+            <div class="specimen-card-meta">
+              <span>${sp.element || sp.material}</span>
+              <span style="color:var(--key-blue); font-weight:600;">Inspect 3D &gt;&gt;</span>
+            </div>
+          </div>
+        </article>
+      `;
+      })
+      .join("");
+
+    grid.querySelectorAll("[data-go-specimen]").forEach((card) => {
+      card.addEventListener("click", () => {
+        window.location.hash = `#/specimen/${card.getAttribute("data-go-specimen")}`;
+      });
+    });
+  };
+
+  document.getElementById("cat-search-input").addEventListener("input", renderGrid);
+  document.getElementById("cat-site-filter").addEventListener("change", renderGrid);
+  renderGrid();
+}
+
+function buildStudentGateHTML(title, body) {
+  return `
+    <div class="restricted-gate">
+      <span class="restricted-badge">Registered Students Only</span>
+      <h3>${title}</h3>
+      <p>${body}</p>
+      <div style="display:flex; gap:12px; flex-wrap:wrap;">
+        <button class="btn btn-primary" data-gate-signin>Student Sign In</button>
+        <button class="btn" data-gate-register>Register Student Account</button>
+      </div>
+    </div>
+  `;
+}
+
+function bindInlineGateButtons(container) {
+  container.querySelector("[data-gate-signin]")?.addEventListener("click", () => openAuthModal("signin"));
+  container.querySelector("[data-gate-register]")?.addEventListener("click", () => openAuthModal("register"));
+}
+
+// =========================================================================
+// Specimen 3D Teaching Lab Page
+// =========================================================================
+async function openSpecimenPage(sp) {
+  activeSpecimen = sp;
+  document.getElementById("spec-breadcrumb").innerHTML = `
+    <a href="#/">Information</a> <span>&gt;</span>
+    <a href="#/models">3D Models</a> <span>&gt;</span>
+    <a href="#/category/${sp.categorySlug}">${sp.category}</a> <span>&gt;</span>
+    <span>${sp.sampleNo}</span>
+  `;
+
+  const gateWrap = document.getElementById("specimen-gate-container");
+  const workspace = document.getElementById("specimen-workspace");
+
+  if (sp.restricted && !getCurrentUser()) {
+    workspace.style.display = "none";
+    gateWrap.style.display = "block";
+    gateWrap.innerHTML = buildStudentGateHTML(
+      `${sp.title} — Restricted Access`,
+      "This Human Bones specimen is restricted to registered students. Sign in or register an account to inspect the 3D osteological model."
+    );
+    bindInlineGateButtons(gateWrap);
+    return;
+  }
+
+  gateWrap.style.display = "none";
+  workspace.style.display = "grid";
+
+  document.getElementById("stage-sample-id").textContent = `${sp.category} · ${sp.sampleNo}`;
+  document.getElementById("stage-title").innerHTML = sp.titleHtml || sp.title;
+  document.getElementById("side-category").textContent = `${sp.category} · ${sp.sampleNo}`;
+  document.getElementById("side-title").innerHTML = sp.titleHtml || sp.title;
+  document.getElementById("side-summary").innerHTML = sp.summaryHtml || sp.summary;
+
+  if (sp.speciesHtml) {
+    document.getElementById("side-meta-table").innerHTML = `
+      <tr><th>Sample no</th><td>${sp.sampleNo}</td></tr>
+      <tr><th>Site</th><td>${sp.site}</td></tr>
+      <tr><th>Period</th><td>${sp.period}</td></tr>
+      <tr><th>Species</th><td>${sp.speciesHtml}</td></tr>
+      <tr><th>Element</th><td>${sp.element || sp.objectType}</td></tr>
+      <tr><th>Scanned By</th><td>${sp.scannedBy}</td></tr>
+    `;
+  } else {
+    document.getElementById("side-meta-table").innerHTML = `
+      <tr><th>Sample No.</th><td>${sp.sampleNo}</td></tr>
+      <tr><th>Site</th><td>${sp.site}</td></tr>
+      <tr><th>Period</th><td>${sp.period}</td></tr>
+      <tr><th>Type</th><td>${sp.objectType}</td></tr>
+      <tr><th>Material</th><td>${sp.material}</td></tr>
+      <tr><th>Scanned By</th><td>${sp.scannedBy}</td></tr>
+    `;
+  }
+
+  renderProfessorNotesBox();
+  hideHotspotPopup();
+  setInteractionMode("orbit");
+
+  requestAnimationFrame(() => viewer.resize());
+
+  if (loadedSpecimenId === sp.id) {
+    renderSidebarHotspots();
+    return;
+  }
+
+  const loadingEl = document.getElementById("viewer-loading");
+  document.getElementById("viewer-loading-text").textContent = `Loading ${sp.title}...`;
+  loadingEl.classList.remove("hidden");
+
+  try {
+    const customHs = getCustomHotspots(sp.id);
+    const activeBaseSp = { ...sp, hotspots: getActiveBaseHotspots(sp) };
+    await viewer.loadSpecimen(activeBaseSp, customHs);
+    loadedSpecimenId = sp.id;
+    viewer.resize();
+    renderSidebarHotspots();
+  } catch (err) {
+    document.getElementById("viewer-loading-text").textContent = "Failed to load 3D model.";
+    return;
+  }
+  loadingEl.classList.add("hidden");
+}
+
+// =========================================================================
+// Teaching Notes (Password-Protected & Editable + Professor-Only Add Hotspot)
+// =========================================================================
+function renderProfessorNotesBox() {
+  const box = document.getElementById("prof-notes-box");
+  if (!activeSpecimen) return;
+
+  if (!profUnlocked) {
+    box.innerHTML = `
+      <div class="prof-notes-head">
+        <span>Teaching Notes</span>
+        <span style="color:var(--notice-orange);">Locked</span>
+      </div>
+      <p style="font-size:12px; color:var(--ink-gray); margin:0 0 10px;">
+        Enter the professor password to edit teaching notes and add 3D hotspots.
+      </p>
+      <form id="prof-unlock-form" style="display:flex; gap:6px; flex-wrap:wrap;">
+        <input type="password" id="prof-pass-input" class="arch-input" style="flex:1; min-width:130px; padding:6px 9px; font-size:12px;" placeholder="Professor password" required />
+        <button type="submit" class="btn btn-primary btn-sm">Unlock</button>
+      </form>
+      <div style="font-size:11px; color:var(--ink-gray); margin-top:6px;">
+        Demo password: <code>${PROFESSOR_PASSWORD}</code>
+      </div>
+      <div id="prof-pass-error" style="color:#cc0000; font-size:12px; margin-top:4px; display:none;">
+        Incorrect password.
+      </div>
+    `;
+
+    document.getElementById("prof-unlock-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (document.getElementById("prof-pass-input").value === PROFESSOR_PASSWORD) {
+        profUnlocked = true;
+        renderProfessorNotesBox();
+        renderSidebarHotspots();
+        updatePopupDeleteButton();
+      } else {
+        document.getElementById("prof-pass-error").style.display = "block";
+      }
+    });
+  } else {
+    const isAddingHs = viewer.interactionMode === "add-hotspot";
+    box.innerHTML = `
+      <div class="prof-notes-head">
+        <span style="color:var(--key-blue);">Teaching Notes</span>
+        <button type="button" class="btn btn-gray btn-sm" id="btn-lock-prof" style="padding:3px 8px; font-size:11px;">Lock</button>
+      </div>
+      <textarea id="prof-notes-textarea" class="prof-notes-textarea" placeholder="Type lecture talking points, discussion questions, or lab notes..."></textarea>
+      <div class="prof-notes-actions" style="flex-wrap:wrap;">
+        <button type="button" class="btn ${isAddingHs ? "btn-primary" : ""} btn-sm" id="btn-add-hotspot" title="Click on the 3D surface to add a custom hotspot">+ Add Hotspot</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-save-prof-notes">Save Notes</button>
+      </div>
+      <div style="font-size:11px; color:var(--ink-gray); margin-top:6px;" id="prof-save-status">Saved locally per model</div>
+    `;
+    const ta = document.getElementById("prof-notes-textarea");
+    ta.value = getProfessorNote(activeSpecimen);
+
+    document.getElementById("btn-add-hotspot").addEventListener("click", () => {
+      const hsToggleBtn = document.getElementById("btn-toggle-hotspots");
+      if (viewer.interactionMode === "add-hotspot") {
+        setInteractionMode("orbit");
+      } else {
+        if (!viewer.hotspotsVisible) {
+          viewer.setHotspotsVisible(true);
+          hsToggleBtn.classList.add("active");
+          hsToggleBtn.textContent = "Hotspots: ON";
+        }
+        setInteractionMode("add-hotspot");
+      }
+    });
+
+    document.getElementById("btn-save-prof-notes").addEventListener("click", () => {
+      saveProfessorNote(activeSpecimen.id, ta.value);
+      const st = document.getElementById("prof-save-status");
+      st.style.color = "var(--key-blue)";
+      st.textContent = "Saved ✓";
+      setTimeout(() => {
+        if (st) {
+          st.style.color = "var(--ink-gray)";
+          st.textContent = "Saved locally per model";
+        }
+      }, 2200);
+    });
+
+    document.getElementById("btn-lock-prof").addEventListener("click", () => {
+      profUnlocked = false;
+      if (viewer.interactionMode === "add-hotspot") {
+        setInteractionMode("orbit");
+      }
+      renderProfessorNotesBox();
+      renderSidebarHotspots();
+      updatePopupDeleteButton();
+    });
+  }
+}
+
+// =========================================================================
+// Hotspots, Ruler, Brightness & Classroom Controls
+// =========================================================================
+function renderSidebarHotspots() {
+  const list = document.getElementById("side-hotspot-list");
+  if (!viewer.hotspots.length) {
+    list.innerHTML = `<div style="font-size:12px; color:var(--ink-gray);">No hotspots on this specimen.</div>`;
+    return;
+  }
+  list.innerHTML = viewer.hotspots
+    .map(
+      (hs) => `
+    <div class="hotspot-list-btn" data-hs-id="${hs.id}" role="button" tabindex="0">
+      <span class="hs-num">${hs.index}</span>
+      <span>
+        <span class="hs-info-title">${hs.label}</span>
+        <span class="hs-info-tag">${hs.tag}${hs.isCustom ? " · Custom" : ""}</span>
+      </span>
+      ${profUnlocked ? `<button type="button" class="hs-inline-del" data-del-hs="${hs.id}" title="Delete hotspot">Delete</button>` : ""}
+    </div>
+  `
+    )
+    .join("");
+
+  list.querySelectorAll("[data-hs-id]").forEach((row) => {
+    const id = row.getAttribute("data-hs-id");
+    row.addEventListener("mouseenter", () => {
+      const hs = viewer.hotspots.find((h) => h.id === id);
+      if (hs) showHotspotPopup(hs);
+    });
+    row.addEventListener("click", () => viewer.focusHotspot(id));
+  });
+
+  list.querySelectorAll("[data-del-hs]").forEach((delBtn) => {
+    delBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handleDeleteHotspot(delBtn.getAttribute("data-del-hs"));
+    });
+  });
+}
+
+function updatePopupDeleteButton() {
+  const foot = document.getElementById("hotspot-popup-foot");
+  if (!foot) return;
+  foot.style.display = profUnlocked && currentPopupHotspot ? "flex" : "none";
+}
+
+function handleDeleteHotspot(hotspotId) {
+  if (!profUnlocked || !activeSpecimen || !hotspotId) return;
+  deleteHotspotById(activeSpecimen.id, hotspotId);
+  viewer._resolveHotspots(getActiveBaseHotspots(activeSpecimen), getCustomHotspots(activeSpecimen.id));
+  hideHotspotPopup();
+  renderSidebarHotspots();
+}
+
+function showHotspotPopup(hs) {
+  currentPopupHotspot = hs;
+  document.getElementById("popup-tag").textContent = `${hs.tag} · Point #${hs.index}`;
+  document.getElementById("popup-title").textContent = hs.label;
+  document.getElementById("popup-desc").textContent = hs.description;
+  updatePopupDeleteButton();
+  document.getElementById("hotspot-popup").classList.add("visible");
+
+  document.querySelectorAll(".hotspot-list-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-hs-id") === hs.id);
+  });
+}
+
+function hideHotspotPopup() {
+  currentPopupHotspot = null;
+  document.getElementById("hotspot-popup").classList.remove("visible");
+  updatePopupDeleteButton();
+  viewer.clearActiveHotspot();
+  document.querySelectorAll(".hotspot-list-btn").forEach((b) => b.classList.remove("active"));
+}
+
+function updateRulerDimensions(size, unit) {
+  const dimsEl = document.getElementById("ruler-dims-line");
+  if (unit === "m") {
+    dimsEl.textContent = `Scale Bar (m) · ${size.x.toFixed(2)} × ${size.y.toFixed(2)} × ${size.z.toFixed(2)} m`;
+  } else {
+    dimsEl.textContent = `Scale Bar (cm) · ${(size.x * 100).toFixed(1)} × ${(size.y * 100).toFixed(1)} × ${(size.z * 100).toFixed(1)} cm`;
+  }
+}
+
+function updateCaliperReadout(info) {
+  const line = document.getElementById("caliper-line");
+  if (info.status === "cleared") {
+    line.style.display = "none";
+    line.textContent = "";
+  } else if (info.status === "first-point") {
+    line.style.display = "block";
+    line.textContent = "Caliper: Point 1 placed — click Point 2...";
+  } else if (info.status === "measured") {
+    line.style.display = "block";
+    if (info.unit === "m") {
+      line.textContent = `Distance: ${info.distMeters.toFixed(3)} m (${(info.distMeters * 100).toFixed(1)} cm)`;
+    } else {
+      line.textContent = `Distance: ${(info.distMeters * 100).toFixed(2)} cm (${(info.distMeters * 1000).toFixed(1)} mm)`;
+    }
+  }
+}
+
+function setInteractionMode(mode) {
+  viewer.setInteractionMode(mode);
+  const banner = document.getElementById("stage-mode-banner");
+  const bannerText = document.getElementById("stage-mode-text");
+  document.getElementById("btn-measure-tool").classList.toggle("active", mode === "measure");
+  const addHsBtn = document.getElementById("btn-add-hotspot");
+  if (addHsBtn) {
+    addHsBtn.classList.toggle("btn-primary", mode === "add-hotspot");
+    addHsBtn.textContent = mode === "add-hotspot" ? "Click Model Surface..." : "+ Add Hotspot";
+  }
+
+  if (mode === "measure") {
+    bannerText.textContent = "Caliper Mode: Click two points on the 3D model to measure distance.";
+    banner.classList.add("visible");
+  } else if (mode === "add-hotspot") {
+    bannerText.textContent = "Add Hotspot Mode (Professor): Click directly on the 3D surface to place a pin.";
+    banner.classList.add("visible");
+  } else {
+    banner.classList.remove("visible");
+  }
+}
+
+function syncLightingButtons(activePreset) {
+  document.querySelectorAll("[data-light]").forEach((b) => {
+    b.classList.toggle("active", b.getAttribute("data-light") === activePreset);
+  });
+  const allLitBtn = document.getElementById("btn-all-lit");
+  const isAllLit = activePreset === "all-lit";
+  if (allLitBtn) {
+    allLitBtn.classList.toggle("active", isAllLit);
+    allLitBtn.textContent = isAllLit ? "All-Lit: ON" : "All-Lit: OFF";
+  }
+}
+
+function bindStageControls() {
+  // Requirement #1: 360° All-Around Even Lighting Toggle
+  document.getElementById("btn-all-lit").addEventListener("click", () => {
+    const next = !viewer.allLit;
+    viewer.setAllLit(next);
+    syncLightingButtons(viewer.lightPreset);
+  });
+
+  const rulerBtn = document.getElementById("btn-toggle-ruler");
+  const rulerReadout = document.getElementById("ruler-readout");
+  rulerBtn.addEventListener("click", () => {
+    const next = !viewer.rulerVisible;
+    viewer.setRulerVisible(next);
+    rulerBtn.classList.toggle("active", next);
+    rulerBtn.textContent = next ? "Ruler: ON" : "Ruler: OFF";
+    rulerReadout.classList.toggle("visible", next);
+  });
+
+  document.getElementById("btn-measure-tool").addEventListener("click", () => {
+    if (viewer.interactionMode === "measure") {
+      viewer.clearMeasure();
+      setInteractionMode("orbit");
+    } else {
+      viewer.clearMeasure();
+      setInteractionMode("measure");
+      rulerReadout.classList.add("visible");
+    }
+  });
+
+  const hsBtn = document.getElementById("btn-toggle-hotspots");
+  hsBtn.addEventListener("click", () => {
+    const next = !viewer.hotspotsVisible;
+    viewer.setHotspotsVisible(next);
+    hsBtn.classList.toggle("active", next);
+    hsBtn.textContent = next ? "Hotspots: ON" : "Hotspots: OFF";
+    if (!next) hideHotspotPopup();
+  });
+
+  document.getElementById("btn-cancel-mode").addEventListener("click", () => setInteractionMode("orbit"));
+
+  const shell = document.getElementById("viewer-stage-shell");
+  document.getElementById("btn-stage-theme").addEventListener("click", (e) => {
+    const isDark = shell.classList.toggle("dark-stage");
+    e.currentTarget.classList.toggle("active", isDark);
+  });
+
+  document.getElementById("btn-reset-view").addEventListener("click", () => {
+    viewer.resetView();
+    hideHotspotPopup();
+  });
+
+  const fsBtn = document.getElementById("btn-fullscreen");
+  fsBtn.addEventListener("click", async () => {
+    if (!document.fullscreenElement) await shell.requestFullscreen?.();
+    else await document.exitFullscreen?.();
+  });
+  document.addEventListener("fullscreenchange", () => {
+    const isFs = Boolean(document.fullscreenElement);
+    fsBtn.textContent = isFs ? "Exit Fullscreen" : "Fullscreen";
+    fsBtn.classList.toggle("active", isFs);
+    setTimeout(() => viewer.resize(), 80);
+  });
+
+  document.getElementById("popup-close").addEventListener("click", hideHotspotPopup);
+  document.getElementById("btn-delete-hotspot").addEventListener("click", () => {
+    if (currentPopupHotspot) handleDeleteHotspot(currentPopupHotspot.id);
+  });
+
+  document.querySelectorAll("[data-surface]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-surface]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      viewer.setSurfaceMode(btn.getAttribute("data-surface"));
+    });
+  });
+
+  document.querySelectorAll("[data-light]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const preset = btn.getAttribute("data-light");
+      viewer.setLightingPreset(preset);
+      syncLightingButtons(preset);
+    });
+  });
+
+  document.getElementById("brightness-slider").addEventListener("input", (e) => {
+    const pct = Number(e.target.value);
+    document.getElementById("brightness-val").textContent = `${pct}%`;
+    viewer.setBrightness(pct / 100);
+  });
+
+  document.getElementById("light-angle-slider").addEventListener("input", (e) => {
+    const deg = Number(e.target.value);
+    document.getElementById("light-angle-val").textContent = `${deg}°`;
+    viewer.setLightAzimuth(deg);
+  });
+
+  document.getElementById("page-top-btn").addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+}
+
+// =========================================================================
+// Custom Hotspot Modal
+// =========================================================================
+function openHotspotModal() {
+  document.getElementById("hotspot-form").reset();
+  const m = document.getElementById("hotspot-modal");
+  m.classList.add("open");
+  m.setAttribute("aria-hidden", "false");
+}
+
+function closeHotspotModal() {
+  const m = document.getElementById("hotspot-modal");
+  m.classList.remove("open");
+  m.setAttribute("aria-hidden", "true");
+  pendingHotspotPick = null;
+}
+
+document.getElementById("close-hotspot-modal").addEventListener("click", closeHotspotModal);
+document.getElementById("cancel-hotspot-btn").addEventListener("click", closeHotspotModal);
+document.getElementById("hotspot-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!pendingHotspotPick || !activeSpecimen) return;
+  const newHs = {
+    id: `custom-${Date.now()}`,
+    label: document.getElementById("hs-title").value.trim(),
+    tag: document.getElementById("hs-tag").value,
+    description: document.getElementById("hs-desc").value.trim(),
+    position: pendingHotspotPick.position,
+    cameraOffset: pendingHotspotPick.cameraOffset
+  };
+  saveCustomHotspot(activeSpecimen.id, newHs);
+  viewer._resolveHotspots(getActiveBaseHotspots(activeSpecimen), getCustomHotspots(activeSpecimen.id));
+  renderSidebarHotspots();
+  closeHotspotModal();
+  setInteractionMode("orbit");
+  viewer.focusHotspot(newHs.id);
+});
+
+// =========================================================================
+// Student Portfolios & The Team Pages
+// =========================================================================
+function renderPortfolios() {
+  const user = getCurrentUser();
+  const grid = document.getElementById("portfolio-grid");
+  grid.innerHTML = STUDENT_PORTFOLIOS.map((p) => {
+    const linkedSp = SPECIMENS.find((s) => s.id === p.specimenId);
+    return `
+    <article class="portfolio-card">
+      <div>
+        ${linkedSp && linkedSp.thumbnail ? `<div class="portfolio-thumb-wrap"><img src="${linkedSp.thumbnail}" alt="${linkedSp.title}" loading="lazy" /></div>` : ""}
+        <div class="card-role">${p.student} · ${p.year}</div>
+        <h3>${p.title}</h3>
+        <div class="card-affil">${p.method}</div>
+        <p>${p.excerpt}</p>
+        <div class="metric-chips">
+          ${p.metrics.map((m) => `<span class="metric-chip">${m}</span>`).join("")}
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" data-view-dossier="${p.id}">
+          ${user ? "Full Dossier" : "Student Login"}
+        </button>
+        <a href="#/specimen/${p.specimenId}" class="btn btn-sm">3D Model</a>
+      </div>
+    </article>
+  `;
+  }).join("");
+
+  grid.querySelectorAll("[data-view-dossier]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-view-dossier");
+      if (!getCurrentUser()) {
+        pendingAfterAuth = () => openPortfolioModal(id);
+        openAuthModal("signin");
+      } else {
+        openPortfolioModal(id);
+      }
+    });
+  });
+}
+
+function openPortfolioModal(id) {
+  const p = STUDENT_PORTFOLIOS.find((x) => x.id === id);
+  if (!p) return;
+  document.getElementById("pm-category").textContent = `${p.category} · Student Portfolio`;
+  document.getElementById("pm-title").textContent = p.title;
+  document.getElementById("pm-meta").textContent = `${p.student} · ${p.programme} · ${p.method}`;
+  document.getElementById("pm-chips").innerHTML = p.metrics.map((m) => `<span class="metric-chip">${m}</span>`).join("");
+  document.getElementById("pm-body").innerHTML = p.fullReport;
+
+  document.getElementById("pm-open-3d-btn").onclick = () => {
+    closePortfolioModal();
+    window.location.hash = `#/specimen/${p.specimenId}`;
+  };
+  const m = document.getElementById("portfolio-modal");
+  m.classList.add("open");
+  m.setAttribute("aria-hidden", "false");
+}
+
+function closePortfolioModal() {
+  const m = document.getElementById("portfolio-modal");
+  m.classList.remove("open");
+  m.setAttribute("aria-hidden", "true");
+}
+
+document.getElementById("close-portfolio-modal").addEventListener("click", closePortfolioModal);
+document.getElementById("pm-close-btn").addEventListener("click", closePortfolioModal);
+
+function renderTeamPage() {
+  document.getElementById("team-faculty-grid").innerHTML = TEAM_DATA.faculty
+    .map(
+      (f) => `
+    <article class="team-card">
+      <div>
+        <div class="card-role">${f.role}</div>
+        <h3>${f.name}</h3>
+        <div class="card-affil">${f.affiliation}</div>
+        <p>${f.bio}</p>
+      </div>
+      <div style="font-size:12px; color:var(--ink-gray); border-top:1px solid var(--border-light); padding-top:10px;">
+        Focus: ${f.focus}
+      </div>
+    </article>
+  `
+    )
+    .join("");
+
+  document.getElementById("team-students-grid").innerHTML = TEAM_DATA.students
+    .map(
+      (s) => `
+    <article class="team-card">
+      <div>
+        <div class="card-role">${s.role}</div>
+        <h3>${s.name}</h3>
+        <div class="card-affil">${s.affiliation}</div>
+        <p>${s.contribution}</p>
+      </div>
+      <div style="border-top:1px solid var(--border-light); padding-top:12px;">
+        <a href="#/specimen/${s.specimenId}" class="btn btn-sm">Inspect 3D Model &gt;&gt;</a>
+      </div>
+    </article>
+  `
+    )
+    .join("");
+}
+
+// =========================================================================
+// Student Auth Modal
+// =========================================================================
+function renderAuthUI() {
+  const bar = document.getElementById("auth-bar");
+  const user = getCurrentUser();
+  if (user) {
+    bar.innerHTML = `
+      <span class="user-pill" title="${user.email}">${user.email}</span>
+      <button class="auth-circle-btn" id="signout-btn" title="Sign Out">OUT</button>
+    `;
+    document.getElementById("signout-btn").addEventListener("click", () => setCurrentUser(null));
+  } else {
+    bar.innerHTML = `<button class="auth-circle-btn" id="open-auth-btn" title="Student Sign In">SIGN<br />IN</button>`;
+    document.getElementById("open-auth-btn").addEventListener("click", () => openAuthModal("signin"));
+  }
+}
+
+function openAuthModal(mode = "signin") {
+  authMode = mode;
+  updateAuthModalTabs();
+  document.getElementById("auth-error").style.display = "none";
+  const m = document.getElementById("auth-modal");
+  m.classList.add("open");
+  m.setAttribute("aria-hidden", "false");
+}
+
+function closeAuthModal() {
+  const m = document.getElementById("auth-modal");
+  m.classList.remove("open");
+  m.setAttribute("aria-hidden", "true");
+  pendingAfterAuth = null;
+}
+
+function updateAuthModalTabs() {
+  const isReg = authMode === "register";
+  document.getElementById("tab-signin").classList.toggle("active", !isReg);
+  document.getElementById("tab-register").classList.toggle("active", isReg);
+  document.getElementById("auth-name-wrap").style.display = isReg ? "flex" : "none";
+  document.getElementById("demo-hint").style.display = isReg ? "none" : "flex";
+  document.getElementById("auth-submit-btn").textContent = isReg ? "Create Student Account" : "Sign In";
+}
+
+document.getElementById("tab-signin").addEventListener("click", () => {
+  authMode = "signin";
+  updateAuthModalTabs();
+});
+document.getElementById("tab-register").addEventListener("click", () => {
+  authMode = "register";
+  updateAuthModalTabs();
+});
+document.getElementById("close-auth-modal").addEventListener("click", closeAuthModal);
+document.getElementById("btn-fill-demo").addEventListener("click", () => {
+  document.getElementById("auth-email").value = "student@link.cuhk.edu.hk";
+  document.getElementById("auth-password").value = "cuhk2026";
+});
+
+document.getElementById("auth-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const email = document.getElementById("auth-email").value.trim().toLowerCase();
+  const password = document.getElementById("auth-password").value;
+  const name = document.getElementById("auth-name").value.trim();
+  const errEl = document.getElementById("auth-error");
+  errEl.style.display = "none";
+
+  const users = getRegisteredUsers();
+
+  if (authMode === "register") {
+    if (users.some((u) => u.email === email)) {
+      errEl.textContent = "An account with this email already exists. Please sign in.";
+      errEl.style.display = "block";
+      return;
+    }
+    const newUser = { name: name || email.split("@")[0], email, password };
+    users.push(newUser);
+    localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(users));
+    const cb = pendingAfterAuth;
+    closeAuthModal();
+    setCurrentUser({ name: newUser.name, email: newUser.email });
+    cb?.();
+  } else {
+    const match = users.find((u) => u.email === email && u.password === password);
+    if (!match) {
+      errEl.textContent = "Invalid email or password. Try the demo student account or register.";
+      errEl.style.display = "block";
+      return;
+    }
+    const cb = pendingAfterAuth;
+    closeAuthModal();
+    setCurrentUser({ name: match.name, email: match.email });
+    cb?.();
+  }
+});
+
+// =========================================================================
+// Contact Form
+// =========================================================================
+document.getElementById("contact-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const entry = {
+    name: document.getElementById("contact-name").value.trim(),
+    email: document.getElementById("contact-email").value.trim(),
+    role: document.getElementById("contact-role").value,
+    topic: document.getElementById("contact-topic").value,
+    message: document.getElementById("contact-message").value.trim(),
+    timestamp: new Date().toISOString()
+  };
+  const saved = JSON.parse(localStorage.getItem(MESSAGES_KEY) || "[]");
+  saved.unshift(entry);
+  localStorage.setItem(MESSAGES_KEY, JSON.stringify(saved));
+
+  const status = document.getElementById("contact-status");
+  status.className = "form-status success";
+  status.textContent = `Thank you, ${entry.name}. Your inquiry ("${entry.topic}") has been recorded for the Professor.`;
+  e.target.reset();
+});
+
+// =========================================================================
+// Boot
+// =========================================================================
+getRegisteredUsers();
+renderAuthUI();
+renderCategoryCards("home-category-grid");
+renderPartnerMarquee();
+bindStageControls();
+handleRoute();
