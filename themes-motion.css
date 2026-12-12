@@ -1,0 +1,515 @@
+/* ==========================================================================
+   BEYOND BOUNDARIES — 3 Curated Museum Themes (A / B / C) + 5 Dynamic Effects
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   THEME A — Modern Archival Gallery (Warm Stone + Bronze + Celadon Teal)
+   -------------------------------------------------------------------------- */
+html[data-theme="a"] {
+  --bg-page: #f6f4ef;
+  --bg-white: #ffffff;
+  --key-blue: #2e6f65;
+  --key-blue-hover: #21544c;
+  --key-tint: #edf5f3;
+  --btn-active-gray: #857451;
+  --notice-orange: #b86b28;
+  --ink-black: #181614;
+  --ink-nav: #38332c;
+  --ink-gray: #6c645a;
+  --border-light: #e4ded3;
+  --border-rule: #d5cdc0;
+  --border-dot: #c9bfb0;
+  --stage-light: radial-gradient(circle at 50% 45%, #faf8f3 0%, #ede8de 68%, #e1d9ca 100%);
+  --btn-hover-ink: #ffffff;
+  --thumb-bg: radial-gradient(circle at 50% 50%, #faf8f4 0%, #eeeae0 100%);
+  --accent-bar: linear-gradient(90deg, #857451 0%, #2e6f65 100%);
+}
+
+/* --------------------------------------------------------------------------
+   THEME B — Dark Exhibition Vitrine (Deep Charcoal + Glowing Bronze-Gold)
+   -------------------------------------------------------------------------- */
+html[data-theme="b"] {
+  --bg-page: #141210;
+  --bg-white: #1e1b18;
+  --key-blue: #c8ad76;
+  --key-blue-hover: #e0c792;
+  --key-tint: #2a251f;
+  --btn-active-gray: #6b5c42;
+  --notice-orange: #e39b4b;
+  --ink-black: #f4efe6;
+  --ink-nav: #d8d0c4;
+  --ink-gray: #9f9587;
+  --border-light: #332e28;
+  --border-rule: #3e372f;
+  --border-dot: #4a4238;
+  --stage-light: radial-gradient(circle at 50% 42%, #2d2822 0%, #1a1714 68%, #100e0c 100%);
+  --stage-dark: radial-gradient(circle at 50% 42%, #0e0d0b 0%, #070605 72%, #000000 100%);
+  --btn-hover-ink: #161412;
+  --thumb-bg: radial-gradient(circle at 50% 48%, #2e2923 0%, #181512 100%);
+  --accent-bar: linear-gradient(90deg, #857451 0%, #e0c792 100%);
+}
+
+/* Dark theme contrast & legibility polish */
+html[data-theme="b"] .site-header {
+  background-color: rgba(24, 21, 18, 0.96);
+  border-bottom-color: #2e2923;
+}
+html[data-theme="b"] .category-nav-bar {
+  background-color: transparent;
+}
+html[data-theme="b"] .brand-logo,
+html[data-theme="b"] .site-footer img[alt="Beyond Boundaries"] {
+  filter: brightness(1.42) contrast(1.06);
+}
+html[data-theme="b"] .auth-circle-btn,
+html[data-theme="b"] .btn-primary,
+html[data-theme="b"] .page-top-btn,
+html[data-theme="b"] .stage-btn.active,
+html[data-theme="b"] .seg-btn.active,
+html[data-theme="b"] .hotspot-pin,
+html[data-theme="b"] .hs-num {
+  color: #161412;
+}
+html[data-theme="b"] .btn:hover,
+html[data-theme="b"] .cat-nav-btn:hover,
+html[data-theme="b"] .cat-btn-21:hover {
+  color: #161412;
+}
+html[data-theme="b"] .cat-nav-btn.active,
+html[data-theme="b"] .cat-btn-21.active {
+  color: #f4efe6;
+}
+html[data-theme="b"] .stage-badge,
+html[data-theme="b"] .stage-btn,
+html[data-theme="b"] .hotspot-popup {
+  background: rgba(30, 27, 24, 0.93);
+  color: #f4efe6;
+}
+html[data-theme="b"] .stage-btn.active {
+  background: var(--key-blue);
+  color: #161412;
+}
+html[data-theme="b"] .stage-btn.active:hover {
+  background: var(--key-blue-hover);
+  color: #161412;
+}
+html[data-theme="b"] .viewer-loading {
+  background: rgba(20, 18, 16, 0.9);
+  color: #f4efe6;
+}
+html[data-theme="b"] .arch-input,
+html[data-theme="b"] .arch-select,
+html[data-theme="b"] .arch-textarea,
+html[data-theme="b"] .prof-notes-textarea {
+  background: #161411;
+  border-color: #3c362f;
+  color: #f4efe6;
+}
+html[data-theme="b"] .restricted-gate {
+  background: #231f1b;
+}
+html[data-theme="b"] .btn-delete-hotspot,
+html[data-theme="b"] .hotspot-list-btn .hs-inline-del {
+  background: #261a19;
+  color: #f08a7e;
+  border-color: #d65b4c;
+}
+html[data-theme="b"] .btn-delete-hotspot:hover,
+html[data-theme="b"] .hotspot-list-btn .hs-inline-del:hover {
+  background: #c0392b;
+  color: #ffffff;
+}
+/* Keep partner university seals vivid on an archival warm-ivory marquee band */
+html[data-theme="b"] .partners-band {
+  background: #f2ede3;
+  border-top-color: #3a332a;
+  border-bottom-color: #3a332a;
+}
+html[data-theme="b"] .partners-label {
+  color: #5c5346;
+}
+html[data-theme="b"] .site-footer {
+  background: #181613;
+  border-top-color: #2f2a24;
+}
+html[data-theme="b"] .footer-copyright {
+  border-top-color: #2f2a24;
+}
+
+/* --------------------------------------------------------------------------
+   THEME C — CUHK Heritage Editorial (Off-White + Bronze + Royal CUHK Purple)
+   -------------------------------------------------------------------------- */
+html[data-theme="c"] {
+  --bg-page: #f7f6f3;
+  --bg-white: #ffffff;
+  --key-blue: #5b2c6f;
+  --key-blue-hover: #441f54;
+  --key-tint: #f5eff8;
+  --btn-active-gray: #857451;
+  --notice-orange: #a05a24;
+  --ink-black: #1b171f;
+  --ink-nav: #3a3440;
+  --ink-gray: #6b6472;
+  --border-light: #e2dde6;
+  --border-rule: #d5cedb;
+  --border-dot: #c9bfd1;
+  --stage-light: radial-gradient(circle at 50% 45%, #faf9fc 0%, #efecf2 68%, #e4dfe9 100%);
+  --btn-hover-ink: #ffffff;
+  --thumb-bg: radial-gradient(circle at 50% 50%, #fbfafd 0%, #f0ecf4 100%);
+  --accent-bar: linear-gradient(90deg, #5b2c6f 0%, #b8965a 100%);
+}
+
+/* Sync thumbnail backdrops with active theme */
+.specimen-card-visual,
+.portfolio-thumb-wrap {
+  background: var(--thumb-bg, radial-gradient(circle at 50% 50%, #faf8f4 0%, #f0ede7 100%));
+}
+
+/* ==========================================================================
+   DYNAMIC EFFECT #5: Scroll Progress Bar + Smart Shrinking Header
+   ========================================================================== */
+.scroll-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 0%;
+  background: var(--accent-bar, var(--key-blue));
+  z-index: 2500;
+  pointer-events: none;
+  transition: width 0.08s linear;
+}
+
+.site-header {
+  transition: box-shadow 0.25s ease, background-color 0.25s ease;
+}
+
+.site-header .header-top,
+.site-header .brand-logo,
+.site-header .category-nav-bar,
+.site-header .cat-nav-btn {
+  transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.site-header.scrolled {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+}
+
+html[data-theme="b"] .site-header.scrolled {
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+.site-header.scrolled .header-top {
+  padding-top: 6px;
+  padding-bottom: 5px;
+}
+
+.site-header.scrolled .brand-logo {
+  height: 54px;
+}
+
+.site-header.scrolled .category-nav-bar {
+  padding-bottom: 8px;
+}
+
+.site-header.scrolled .cat-nav-btn {
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 13.5px;
+}
+
+/* ==========================================================================
+   DYNAMIC EFFECT #1: Ken Burns Campus Banner + Live Interactive 3D Hero Box
+   ========================================================================== */
+.home-hero-photo {
+  position: relative;
+  height: 195px;
+}
+
+.home-hero-photo img {
+  will-change: transform;
+  animation: ken-burns-slow 24s ease-in-out infinite alternate;
+}
+
+@keyframes ken-burns-slow {
+  0% { transform: scale(1.0) translateY(0px); }
+  100% { transform: scale(1.075) translateY(-6px); }
+}
+
+.home-editorial-split {
+  display: grid;
+  grid-template-columns: 1.35fr 0.65fr;
+  gap: 28px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.home-editorial-left .cnt-ttl {
+  margin: 0 0 14px;
+  text-align: left;
+}
+
+.home-editorial-left .cnt-ttl::before {
+  display: none;
+}
+
+.home-editorial-left .cnt-ttl h2 {
+  padding: 0 0 10px;
+  border-bottom: 2px solid var(--key-blue);
+  display: inline-block;
+  font-size: 21px;
+  line-height: 1.35;
+}
+
+.home-editorial-left .home-intro-copy {
+  text-align: left;
+  margin: 0;
+  max-width: none;
+}
+
+.home-hero-3d-card {
+  position: relative;
+  height: 188px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  background: var(--stage-light);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+#home-hero-3d-canvas {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+#home-hero-3d-canvas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.hero3d-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--ink-gray);
+}
+
+.hero3d-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 10px;
+  font-size: 11px;
+  background: var(--bg-white);
+  border-top: 1px solid var(--border-light);
+  color: var(--ink-gray);
+  line-height: 1.3;
+}
+
+.hero3d-bar a {
+  font-weight: 600;
+  color: var(--key-blue);
+  font-size: 11px;
+}
+
+/* ==========================================================================
+   DYNAMIC EFFECT #3: Fill-Sweep Buttons + Staggered Reveal Entrance
+   ========================================================================== */
+.cat-nav-btn,
+.cat-btn-21 {
+  position: relative;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.cat-nav-btn::before,
+.cat-btn-21::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--key-blue);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: -1;
+}
+
+.cat-nav-btn:hover::before,
+.cat-btn-21:hover::before {
+  transform: scaleX(1);
+}
+
+.cat-nav-btn:hover,
+.cat-btn-21:hover {
+  background: transparent;
+  color: var(--btn-hover-ink, #ffffff);
+}
+
+.cat-nav-btn.active::before,
+.cat-btn-21.active::before {
+  display: none;
+}
+
+.cat-nav-btn.active:hover,
+.cat-btn-21.active:hover {
+  background: var(--btn-active-gray);
+  color: #ffffff;
+}
+
+/* Staggered museum entrance animation */
+@keyframes museum-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.view-panel.active .clm-area,
+.view-panel.active .home-clm-area {
+  animation: museum-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reveal-stagger {
+  animation: museum-fade-up 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ==========================================================================
+   DYNAMIC EFFECT #2: 3D Card Tilt & Floating Cutout
+   ========================================================================== */
+.specimen-card,
+.portfolio-card {
+  transform-style: preserve-3d;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.25s ease;
+  will-change: transform;
+}
+
+.specimen-card:hover,
+.portfolio-card:hover {
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.12);
+}
+
+html[data-theme="b"] .specimen-card:hover,
+html[data-theme="b"] .portfolio-card:hover {
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.52);
+}
+
+.specimen-card:hover .specimen-thumb-img,
+.portfolio-card:hover .portfolio-thumb-wrap img {
+  transform: translateY(-5px) scale(1.08);
+  filter: drop-shadow(0 16px 20px rgba(0, 0, 0, 0.24));
+}
+
+/* ==========================================================================
+   THEME COMPARISON BAR (Floating Bottom-Left Switcher for Side-by-Side Review)
+   ========================================================================== */
+.theme-compare-bar {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 1600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 7px;
+  border-radius: 999px;
+  background: var(--bg-white);
+  border: 1px solid var(--border-light);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.theme-compare-label {
+  font-weight: 600;
+  color: var(--ink-gray);
+  padding: 0 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.theme-pill-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-nav);
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.theme-pill-link:hover {
+  background: var(--key-tint);
+  color: var(--key-blue);
+  text-decoration: none;
+}
+
+.theme-pill-link.active {
+  background: var(--key-blue);
+  color: var(--btn-hover-ink, #ffffff);
+}
+
+.theme-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+}
+
+/* Mobile responsiveness for new dynamic blocks */
+@media (max-width: 820px) {
+  .home-editorial-split {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .home-hero-photo {
+    height: 140px;
+  }
+  .home-hero-3d-card {
+    height: 165px;
+  }
+  .site-header.scrolled .brand-logo {
+    height: 36px;
+  }
+  .theme-compare-bar {
+    left: 10px;
+    bottom: 12px;
+    padding: 4px 5px;
+  }
+  .theme-compare-label {
+    display: none;
+  }
+  .theme-pill-link {
+    padding: 5px 8px;
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero-photo img,
+  .reveal-stagger,
+  .view-panel.active .clm-area,
+  .view-panel.active .home-clm-area {
+    animation: none !important;
+  }
+  .cat-nav-btn::before,
+  .cat-btn-21::before {
+    transition: none !important;
+  }
+}

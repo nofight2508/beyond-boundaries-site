@@ -3,7 +3,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 export class ArchaeologyViewer {
-  constructor({ canvasWrap, hotspotLayer, onHotspotSelect, onHotspotHover, onNewHotspotPicked, onMeasureUpdate, onModelLoaded }) {
+  constructor({ canvasWrap, hotspotLayer, onHotspotSelect, onHotspotHover, onNewHotspotPicked, onMeasureUpdate, onModelLoaded, onAutoSpinChange }) {
     this.canvasWrap = canvasWrap;
     this.hotspotLayer = hotspotLayer;
     this.onHotspotSelect = onHotspotSelect;
@@ -11,6 +11,7 @@ export class ArchaeologyViewer {
     this.onNewHotspotPicked = onNewHotspotPicked;
     this.onMeasureUpdate = onMeasureUpdate;
     this.onModelLoaded = onModelLoaded;
+    this.onAutoSpinChange = onAutoSpinChange;
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.005, 500);
@@ -91,6 +92,11 @@ export class ArchaeologyViewer {
     // Interaction modes: 'orbit' | 'measure' | 'add-hotspot'
     this.interactionMode = "orbit";
 
+    // Turntable auto-rotate
+    this.autoSpin = false;
+    this.controls.autoRotate = false;
+    this.controls.autoRotateSpeed = 1.6;
+
     // Smooth camera animation
     this.anim = null;
 
@@ -130,9 +136,13 @@ export class ArchaeologyViewer {
       }
     });
 
-    // Cancel camera fly-to if user starts orbiting manually
+    // Cancel camera fly-to and pause turntable auto-spin if user interacts manually
     this.controls.addEventListener("start", () => {
       this.anim = null;
+      if (this.autoSpin) {
+        this.setAutoSpin(false);
+        this.onAutoSpinChange?.(false);
+      }
     });
   }
 
@@ -504,6 +514,29 @@ export class ArchaeologyViewer {
   resetView() {
     this.clearActiveHotspot();
     this._animateCameraTo(this.defaultCamPos, this.defaultTarget, 600);
+  }
+
+  setAutoSpin(enabled) {
+    this.autoSpin = Boolean(enabled);
+    this.controls.autoRotate = this.autoSpin;
+  }
+
+  setCameraPreset(view) {
+    this.clearActiveHotspot();
+    const fovRad = THREE.MathUtils.degToRad(this.camera.fov);
+    const dist = (this.modelRadius / Math.sin(fovRad / 2)) * 1.18;
+    const target = new THREE.Vector3(0, 0, 0);
+    let endPos;
+    if (view === "front") {
+      endPos = new THREE.Vector3(0, dist * 0.08, dist);
+    } else if (view === "side") {
+      endPos = new THREE.Vector3(dist, dist * 0.08, 0);
+    } else if (view === "top") {
+      endPos = new THREE.Vector3(0, dist * 1.05, dist * 0.08);
+    } else {
+      endPos = this.defaultCamPos.clone();
+    }
+    this._animateCameraTo(endPos, target, 620);
   }
 
   setRulerVisible(visible) {

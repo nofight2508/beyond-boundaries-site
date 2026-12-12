@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="a">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=nav7" />
+  <link rel="stylesheet" href="themes-motion.css?v=1" />
   <script type="importmap">
     {
       "imports": {
@@ -19,6 +20,7 @@
   </script>
 </head>
 <body>
+  <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
 
   <!-- Exact 21_21 DESIGN SIGHT Dual-Tier Fixed Header -->
   <header class="site-header">
@@ -66,15 +68,27 @@
         </div>
 
         <div class="home-main-area">
-          <!-- Centered White Editorial Card -->
+          <!-- Centered White Editorial Card with Live Interactive 3D Artifact Showcase -->
           <article class="home-clm-area">
-            <div class="cnt-ttl">
-              <h2>A 3D model repository for archaeological learning</h2>
+            <div class="home-editorial-split">
+              <div class="home-editorial-left">
+                <div class="cnt-ttl">
+                  <h2>A 3D model repository for archaeological learning</h2>
+                </div>
+                <p class="home-intro-copy">
+                  Our project “Beyond Boundaries: Expanding Archaeological Learning through Technology” aims to make archaeological resources accessible to everyone interested in learning more about archaeology, regardless of their background or ability. We present a repository with an accessible collection of 3D-scanned archaeological materials from diverse contexts, helping students explore and learn beyond the limits of physical access.
+                </p>
+              </div>
+              <div class="home-hero-3d-card">
+                <div id="home-hero-3d-canvas">
+                  <div class="hero3d-loading">Loading Live 3D...</div>
+                </div>
+                <div class="hero3d-bar">
+                  <span>Live 3D · Drag to rotate</span>
+                  <a href="#/specimen/jar">Inspect &rarr;</a>
+                </div>
+              </div>
             </div>
-
-            <p class="home-intro-copy">
-              Our project “Beyond Boundaries: Expanding Archaeological Learning through Technology” aims to make archaeological resources accessible to everyone interested in learning more about archaeology, regardless of their background or ability. We present a repository with an accessible collection of 3D-scanned archaeological materials from diverse contexts, helping students explore and learn beyond the limits of physical access.
-            </p>
 
             <div class="cat-bar-21" id="home-category-grid"></div>
           </article>
@@ -154,6 +168,7 @@
                 </div>
                 <div class="stage-quick-actions">
                   <button class="stage-btn active" id="btn-all-lit" title="Illuminate the entire 3D model evenly from every 360° angle">All-Lit: ON</button>
+                  <button class="stage-btn" id="btn-auto-spin" title="360° museum turntable auto-rotation">Spin: OFF</button>
                   <button class="stage-btn" id="btn-toggle-ruler">Ruler: OFF</button>
                   <button class="stage-btn" id="btn-measure-tool">Caliper</button>
                   <button class="stage-btn" id="btn-toggle-hotspots">Hotspots: OFF</button>
@@ -220,6 +235,12 @@
                     <button class="seg-btn" data-light="raking-right">Raking R</button>
                     <button class="seg-btn" data-light="overhead">Overhead</button>
                     <button class="seg-btn" data-light="warm">Warm</button>
+                  </div>
+                  <div class="tool-group">
+                    <span class="tool-label">View</span>
+                    <button class="seg-btn" data-cam="front">Front</button>
+                    <button class="seg-btn" data-cam="side">Side</button>
+                    <button class="seg-btn" data-cam="top">Top</button>
                   </div>
                   <div class="tool-group">
                     <span class="tool-label">Light Angle</span>
@@ -422,6 +443,14 @@
   </footer>
 
   <button class="page-top-btn" id="page-top-btn" title="Back to top" aria-label="Back to top">&uarr;</button>
+
+  <!-- Theme Comparison Bar (Quickly switch or compare Schemes A / B / C) -->
+  <nav class="theme-compare-bar" aria-label="Theme Comparison">
+    <span class="theme-compare-label">Theme</span>
+    <a href="theme-a.html" class="theme-pill-link" data-theme-link="a"><span class="theme-swatch" style="background:#2e6f65;"></span>A · Celadon</a>
+    <a href="theme-b.html" class="theme-pill-link" data-theme-link="b"><span class="theme-swatch" style="background:#1e1b18;"></span>B · Dark</a>
+    <a href="theme-c.html" class="theme-pill-link" data-theme-link="c"><span class="theme-swatch" style="background:#5b2c6f;"></span>C · CUHK Purple</a>
+  </nav>
 
   <!-- Student Sign In / Register Modal -->
   <div class="modal-backdrop" id="auth-modal" aria-hidden="true">

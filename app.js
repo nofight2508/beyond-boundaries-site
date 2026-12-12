@@ -1,5 +1,6 @@
 import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js";
 import { ArchaeologyViewer } from "./viewer.js";
+import { initHomeHero3D } from "./hero3d.js";
 
 // =========================================================================
 // Storage Keys & Credentials
@@ -158,8 +159,16 @@ const viewer = new ArchaeologyViewer({
     openHotspotModal();
   },
   onMeasureUpdate: (info) => updateCaliperReadout(info),
-  onModelLoaded: ({ size, unit }) => updateRulerDimensions(size, unit)
+  onModelLoaded: ({ size, unit }) => updateRulerDimensions(size, unit),
+  onAutoSpinChange: (spinning) => syncAutoSpinButton(spinning)
 });
+
+function syncAutoSpinButton(spinning) {
+  const btn = document.getElementById("btn-auto-spin");
+  if (!btn) return;
+  btn.classList.toggle("active", Boolean(spinning));
+  btn.textContent = spinning ? "Spin: ON" : "Spin: OFF";
+}
 
 // =========================================================================
 // Hash Router (Home, 3D Models Hub, 4 Category Pages, Specimen 3D, Portfolios, Team, Contact)
@@ -365,7 +374,10 @@ function renderCategoryPage(slug) {
       })
       .join("");
 
-    grid.querySelectorAll("[data-go-specimen]").forEach((card) => {
+    grid.querySelectorAll("[data-go-specimen]").forEach((card, idx) => {
+      card.classList.add("reveal-stagger");
+      card.style.animationDelay = `${idx * 65}ms`;
+      attachCardTilt(card);
       card.addEventListener("click", () => {
         window.location.hash = `#/specimen/${card.getAttribute("data-go-specimen")}`;
       });
@@ -518,6 +530,8 @@ function applyDefaultViewerSettings() {
   }
 
   viewer.clearMeasure();
+  viewer.setAutoSpin(false);
+  syncAutoSpinButton(false);
   const shell = document.getElementById("viewer-stage-shell");
   if (shell) shell.classList.remove("dark-stage");
   const themeBtn = document.getElementById("btn-stage-theme");
@@ -769,6 +783,21 @@ function bindStageControls() {
     syncLightingButtons(viewer.lightPreset);
   });
 
+  // Dynamic Effect #4: Auto-Spin Turntable & Quick Camera Views
+  document.getElementById("btn-auto-spin")?.addEventListener("click", () => {
+    const next = !viewer.autoSpin;
+    viewer.setAutoSpin(next);
+    syncAutoSpinButton(next);
+  });
+
+  document.querySelectorAll("[data-cam]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      viewer.setAutoSpin(false);
+      syncAutoSpinButton(false);
+      viewer.setCameraPreset(btn.getAttribute("data-cam"));
+    });
+  });
+
   const rulerBtn = document.getElementById("btn-toggle-ruler");
   const rulerReadout = document.getElementById("ruler-readout");
   rulerBtn.addEventListener("click", () => {
@@ -1011,6 +1040,12 @@ function renderPortfolios(targetId = "portfolio-grid") {
   `;
   }).join("");
 
+  grid.querySelectorAll(".portfolio-card").forEach((card, idx) => {
+    card.classList.add("reveal-stagger");
+    card.style.animationDelay = `${idx * 75}ms`;
+    attachCardTilt(card);
+  });
+
   grid.querySelectorAll("[data-view-dossier]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const id = btn.getAttribute("data-view-dossier");
@@ -1231,11 +1266,69 @@ document.getElementById("contact-form").addEventListener("submit", (e) => {
 });
 
 // =========================================================================
+// Dynamic Effects: 3D Card Tilt, Shrinking Header, Scroll Progress, Theme Sync
+// =========================================================================
+function attachCardTilt(card) {
+  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  card.addEventListener("pointermove", (e) => {
+    const rect = card.getBoundingClientRect();
+    const rx = ((e.clientY - rect.top) / rect.height - 0.5) * -7;
+    const ry = ((e.clientX - rect.left) / rect.width - 0.5) * 7;
+    card.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-4px)`;
+  });
+  card.addEventListener("pointerleave", () => {
+    card.style.transform = "";
+  });
+}
+
+function initScrollEffects() {
+  const header = document.querySelector(".site-header");
+  const bar = document.getElementById("scroll-progress-bar");
+  const heroImg = document.querySelector(".home-hero-photo img");
+
+  const onScroll = () => {
+    const y = window.scrollY || 0;
+    if (header) header.classList.toggle("scrolled", y > 36);
+    if (bar) {
+      const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+      bar.style.width = `${Math.min(100, (y / maxScroll) * 100).toFixed(1)}%`;
+    }
+    if (heroImg && y < 400) {
+      heroImg.style.objectPosition = `center ${52 + y * 0.04}%`;
+    }
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+}
+
+function initThemeState() {
+  const params = new URLSearchParams(window.location.search);
+  const queryTheme = params.get("theme");
+  const activeTheme = queryTheme || document.documentElement.getAttribute("data-theme") || "a";
+  document.documentElement.setAttribute("data-theme", activeTheme);
+
+  document.querySelectorAll("[data-theme-link]").forEach((link) => {
+    const key = link.getAttribute("data-theme-link");
+    link.classList.toggle("active", key === activeTheme);
+    // Preserve current hash route when clicking between Theme A / B / C!
+    link.addEventListener("click", (e) => {
+      if (window.location.hash) {
+        e.preventDefault();
+        window.location.href = `${link.getAttribute("href")}${window.location.hash}`;
+      }
+    });
+  });
+}
+
+// =========================================================================
 // Boot
 // =========================================================================
+initThemeState();
+initScrollEffects();
 getRegisteredUsers();
 renderAuthUI();
 renderCategoryCards("home-category-grid");
 renderPartnerMarquee();
 bindStageControls();
 handleRoute();
+initHomeHero3D(document.getElementById("home-hero-3d-canvas"), "assets/models/artefact_jar.glb");
