@@ -548,7 +548,8 @@ a:hover {
   justify-content: center;
   text-align: center;
   width: 100%;
-  min-height: 92px;
+  height: 100%;
+  min-height: 82px;
   padding: 16px 12px;
   border-radius: var(--radius);
   background: var(--bg-white);
