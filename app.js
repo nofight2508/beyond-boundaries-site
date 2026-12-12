@@ -226,7 +226,7 @@ function renderCategoryPage(slug) {
   const cat = CATEGORIES.find((c) => c.slug === slug) || CATEGORIES[0];
   document.getElementById("cat-breadcrumb").innerHTML = `
     <a href="#/">Information</a> <span>&gt;</span>
-    <a href="#/models">3D Models</a> <span>&gt;</span>
+    <a href="#/models">Digital Archives</a> <span>&gt;</span>
     <span>${cat.name}</span>
   `;
 
@@ -351,7 +351,7 @@ async function openSpecimenPage(sp) {
   activeSpecimen = sp;
   document.getElementById("spec-breadcrumb").innerHTML = `
     <a href="#/">Information</a> <span>&gt;</span>
-    <a href="#/models">3D Models</a> <span>&gt;</span>
+    <a href="#/models">Digital Archives</a> <span>&gt;</span>
     <a href="#/category/${sp.categorySlug}">${sp.category}</a> <span>&gt;</span>
     <span>${sp.sampleNo}</span>
   `;
