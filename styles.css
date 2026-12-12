@@ -1050,6 +1050,12 @@ a:hover {
   color: var(--bg-white);
 }
 
+.stage-btn.active:hover {
+  background: var(--key-blue-hover);
+  border-color: var(--key-blue-hover);
+  color: var(--bg-white);
+}
+
 .stage-mode-banner {
   position: absolute;
   top: 66px;
@@ -1104,7 +1110,7 @@ a:hover {
 
 .hotspot-popup {
   position: absolute;
-  bottom: 96px;
+  bottom: 112px;
   left: 14px;
   max-width: 320px;
   z-index: 18;
@@ -1184,7 +1190,7 @@ a:hover {
 
 .ruler-readout {
   position: absolute;
-  bottom: 96px;
+  bottom: 112px;
   right: 14px;
   z-index: 16;
   background: rgba(0, 0, 0, 0.82);

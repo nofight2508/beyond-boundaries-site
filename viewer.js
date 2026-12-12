@@ -278,14 +278,14 @@ export class ArchaeologyViewer {
     const longestAxis =
       size.x >= size.y && size.x >= size.z ? "x" : size.z >= size.y ? "z" : "y";
 
-    // Choose clean rounded ruler length covering the full longest side
+    // Choose clean rounded ruler length covering 100% of the longest side
     const pickLength = (span) => {
       if (isMeters) {
         const candidates = [1, 2, 5, 8, 10, 12, 15, 20];
-        return candidates.find((c) => c >= span * 0.95) || Math.ceil(span);
+        return candidates.find((c) => c >= span) || Math.ceil(span);
       } else {
-        const candidates = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.45, 0.5, 0.6, 0.8, 1.0];
-        return candidates.find((c) => c >= span * 0.95) || Math.ceil(span * 10) / 10;
+        const candidates = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0];
+        return candidates.find((c) => c >= span) || Math.ceil(span * 10) / 10;
       }
     };
 
@@ -357,7 +357,7 @@ export class ArchaeologyViewer {
     const unitSuffix = isMeters ? "m" : "cm";
 
     if (!vertical) {
-      const padX = 36;
+      const padX = 76;
       const usableW = longPx - padX * 2;
       const barTop = 14;
       const barH = 38;
@@ -374,13 +374,13 @@ export class ArchaeologyViewer {
 
       // Tick labels
       ctx.fillStyle = "#1f1a15";
-      ctx.font = "bold 34px 'JetBrains Mono', monospace";
+      ctx.font = "bold 32px 'JetBrains Mono', monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
       for (let i = 0; i <= divisions; i++) {
         const val = i * majorStep;
         const x = padX + i * segW;
-        const label = i === divisions ? `${val} ${unitSuffix}` : `${val}`;
+        const label = i === divisions ? `${val}${unitSuffix}` : `${val}`;
         ctx.fillText(label, x, barTop + barH + 14);
       }
     } else {
