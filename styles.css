@@ -669,9 +669,9 @@ a:hover {
 }
 
 .partner-logo-only img {
-  height: 60px;
+  height: 58px;
   width: auto;
-  max-width: 140px;
+  max-width: 240px;
   object-fit: contain;
 }
 
@@ -1864,7 +1864,7 @@ a:hover {
   }
   .partner-logo-only img {
     height: 44px;
-    max-width: 105px;
+    max-width: 175px;
   }
 
   /* Single-column cards & definition lists */

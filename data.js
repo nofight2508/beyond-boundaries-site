@@ -352,6 +352,10 @@ export const TEAM_DATA = {
 
 export const PARTNER_LOGOS = [
   {
+    name: "Department of Anthropology · The Chinese University of Hong Kong",
+    src: "assets/logos/anthropology.png"
+  },
+  {
     name: "Alma Mater Studiorum · Università di Bologna",
     src: "assets/logos/alma.png"
   },
