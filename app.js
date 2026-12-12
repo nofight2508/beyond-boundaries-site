@@ -192,7 +192,6 @@ function renderCategoryCards(targetId, activeSlug = "") {
       <div class="cat-bar-21-cell">
         <a href="#/category/${cat.slug}" class="cat-btn-21 ${isActive ? "active" : ""}">
           <span class="cat-btn-21-title">${cat.name}</span>
-          <span class="cat-btn-21-sub">${cat.shortDesc}</span>
         </a>
       </div>
     `;
