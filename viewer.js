@@ -203,9 +203,12 @@ export class ArchaeologyViewer {
           this.camera.far = Math.max(this.modelRadius * 60, 100);
           this.camera.updateProjectionMatrix();
 
-          // Slight elevated 3/4 view (higher elevation for architectural Tholos A)
+          // Slight elevated 3/4 view — orient toward the specimen's longest side
           if (specimen.unit === "m") {
             this.defaultCamPos.set(fitDist * 0.45, fitDist * 0.72, fitDist * 0.65);
+          } else if (size.z > size.x && size.z >= size.y) {
+            // Longest along Z (e.g. horizontal femur) — view from broad side
+            this.defaultCamPos.set(fitDist * 0.88, fitDist * 0.36, fitDist * 0.38);
           } else {
             this.defaultCamPos.set(fitDist * 0.35, fitDist * 0.22, fitDist * 0.92);
           }
@@ -271,48 +274,57 @@ export class ArchaeologyViewer {
     }
 
     const isMeters = unit === "m";
-    const maxHoriz = Math.max(size.x, size.z);
-    const maxVert = size.y;
+    const maxSpan = Math.max(size.x, size.y, size.z);
+    const longestAxis =
+      size.x >= size.y && size.x >= size.z ? "x" : size.z >= size.y ? "z" : "y";
 
-    // Choose clean rounded ruler length in metres
+    // Choose clean rounded ruler length covering the full longest side
     const pickLength = (span) => {
       if (isMeters) {
-        const candidates = [1, 2, 5, 10, 12, 15, 20];
-        return candidates.find((c) => c >= span * 0.8) || Math.ceil(span);
+        const candidates = [1, 2, 5, 8, 10, 12, 15, 20];
+        return candidates.find((c) => c >= span * 0.95) || Math.ceil(span);
       } else {
-        // cm candidates in metres
-        const candidates = [0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0];
-        return candidates.find((c) => c >= span * 0.82) || 0.5;
+        const candidates = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.45, 0.5, 0.6, 0.8, 1.0];
+        return candidates.find((c) => c >= span * 0.95) || Math.ceil(span * 10) / 10;
       }
     };
 
-    const horizLen = pickLength(maxHoriz);
-    const vertLen = pickLength(maxVert);
+    const rulerLen = pickLength(maxSpan);
+    const barThickness = Math.max(rulerLen * 0.072, this.modelRadius * 0.06);
 
-    // 1. Horizontal Archaeological Scale Bar (front bottom)
-    const barHeight = Math.max(horizLen * 0.068, this.modelRadius * 0.055);
-    const hTex = this._createRulerTexture(horizLen, isMeters, false);
-    const hMat = new THREE.MeshBasicMaterial({ map: hTex, side: THREE.DoubleSide });
-    const hMesh = new THREE.Mesh(new THREE.PlaneGeometry(horizLen, barHeight), hMat);
-    hMesh.position.set(0, box.min.y - barHeight * 1.1, box.max.z + barHeight * 0.85);
-    hMesh.rotation.x = isMeters ? -Math.PI / 2.6 : -Math.PI / 10;
-    this.rulerGroup.add(hMesh);
-
-    // 2. Vertical Height Scale Bar (right side) — ideal for upright bones & vessels
-    if (!isMeters || size.y > 1.2) {
-      const vBarWidth = Math.max(vertLen * 0.075, this.modelRadius * 0.06);
-      const vTex = this._createRulerTexture(vertLen, isMeters, true);
+    // Build ONE crisp calibrated scale bar strictly parallel to the model's longest axis
+    if (longestAxis === "y") {
+      // Tall/upright specimen: ruler runs parallel to Y on the right side
+      const vTex = this._createRulerTexture(rulerLen, isMeters, true);
       const vMat = new THREE.MeshBasicMaterial({ map: vTex, side: THREE.DoubleSide });
-      const vMesh = new THREE.Mesh(new THREE.PlaneGeometry(vBarWidth, vertLen), vMat);
-      vMesh.position.set(box.max.x + vBarWidth * 1.35, box.min.y + vertLen / 2, 0);
+      const vMesh = new THREE.Mesh(new THREE.PlaneGeometry(barThickness, rulerLen), vMat);
+      vMesh.position.set(box.max.x + barThickness * 1.2, 0, 0);
       this.rulerGroup.add(vMesh);
+    } else if (longestAxis === "z") {
+      // Specimen longest along Z (e.g. human femur): ruler runs strictly parallel to Z beside it
+      const zTex = this._createRulerTexture(rulerLen, isMeters, false);
+      const zMat = new THREE.MeshBasicMaterial({ map: zTex, side: THREE.DoubleSide });
+      const zMesh = new THREE.Mesh(new THREE.PlaneGeometry(rulerLen, barThickness), zMat);
+      zMesh.rotation.order = "YXZ";
+      zMesh.rotation.y = Math.PI / 2;
+      zMesh.rotation.x = -Math.PI / 3.2;
+      zMesh.position.set(box.max.x + barThickness * 1.25, box.min.y + barThickness * 0.15, 0);
+      this.rulerGroup.add(zMesh);
+    } else {
+      // Specimen longest along X (e.g. ceramic jar, Koumasa Tholos A): ruler runs parallel to X in front
+      const xTex = this._createRulerTexture(rulerLen, isMeters, false);
+      const xMat = new THREE.MeshBasicMaterial({ map: xTex, side: THREE.DoubleSide });
+      const xMesh = new THREE.Mesh(new THREE.PlaneGeometry(rulerLen, barThickness), xMat);
+      xMesh.rotation.x = isMeters ? -Math.PI / 2.4 : -Math.PI / 3.2;
+      xMesh.position.set(0, box.min.y + barThickness * 0.15, box.max.z + barThickness * 1.25);
+      this.rulerGroup.add(xMesh);
     }
 
-    // Subtle ground reference grid line under specimen
-    const gridSpan = Math.max(horizLen, maxHoriz) * 1.25;
-    const grid = new THREE.GridHelper(gridSpan, 10, 0x8c4a2f, 0xb8a68e);
+    // Subtle ground reference grid beneath specimen
+    const gridSpan = Math.max(rulerLen, size.x, size.z) * 1.2;
+    const grid = new THREE.GridHelper(gridSpan, 10, 0x857451, 0xc7bfb2);
     grid.position.set(0, box.min.y - 0.002, 0);
-    grid.material.opacity = 0.28;
+    grid.material.opacity = 0.25;
     grid.material.transparent = true;
     this.rulerGroup.add(grid);
 
