@@ -19,7 +19,7 @@ export class ArchaeologyViewer {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 1.05 * 1.3;
     this.renderer.domElement.style.touchAction = "none";
     this.canvasWrap.appendChild(this.renderer.domElement);
 
@@ -67,22 +67,22 @@ export class ArchaeologyViewer {
 
     this.rulerGroup = new THREE.Group();
     this.scene.add(this.rulerGroup);
-    this.rulerVisible = true;
+    this.rulerVisible = false;
 
     this.measureGroup = new THREE.Group();
     this.scene.add(this.measureGroup);
     this.measurePoints = [];
 
     this.hotspots = [];
-    this.hotspotsVisible = true;
+    this.hotspotsVisible = false;
     this.activeHotspotId = null;
 
     this.surfaceMode = "textured";
-    this.lightPreset = "studio";
+    this.lightPreset = "all-lit";
     this.lastDirectionalPreset = "studio";
-    this.allLit = false;
+    this.allLit = true;
     this.lightAzimuthDeg = 40;
-    this.brightness = 1.0;
+    this.brightness = 1.3;
     this.lightDistance = 3;
     this.modelRadius = 1;
     this.defaultCamPos = new THREE.Vector3(0, 0.5, 2);

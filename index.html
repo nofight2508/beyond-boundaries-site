@@ -153,10 +153,10 @@
                   <div class="stage-badge-title" id="stage-title">Specimen Viewer</div>
                 </div>
                 <div class="stage-quick-actions">
-                  <button class="stage-btn" id="btn-all-lit" title="Illuminate the entire 3D model evenly from every 360° angle">All-Lit: OFF</button>
-                  <button class="stage-btn active" id="btn-toggle-ruler">Ruler: ON</button>
+                  <button class="stage-btn active" id="btn-all-lit" title="Illuminate the entire 3D model evenly from every 360° angle">All-Lit: ON</button>
+                  <button class="stage-btn" id="btn-toggle-ruler">Ruler: OFF</button>
                   <button class="stage-btn" id="btn-measure-tool">Caliper</button>
-                  <button class="stage-btn active" id="btn-toggle-hotspots">Hotspots: ON</button>
+                  <button class="stage-btn" id="btn-toggle-hotspots">Hotspots: OFF</button>
                   <button class="stage-btn" id="btn-stage-theme">Backdrop</button>
                   <button class="stage-btn" id="btn-reset-view">Reset</button>
                   <button class="stage-btn" id="btn-fullscreen">Fullscreen</button>
@@ -188,8 +188,8 @@
                 </div>
               </div>
 
-              <div class="ruler-readout visible" id="ruler-readout">
-                <div id="ruler-dims-line">Scale Bar: Active</div>
+              <div class="ruler-readout" id="ruler-readout">
+                <div id="ruler-dims-line">Scale Bar: Inactive</div>
                 <div id="caliper-line" style="display:none; color:#e6d5b3; margin-top:3px;"></div>
               </div>
 
@@ -206,16 +206,16 @@
                   <div class="tool-group">
                     <span class="tool-label">Brightness</span>
                     <label class="slider-wrap">
-                      <input type="range" id="brightness-slider" class="arch-slider" min="40" max="220" value="100" />
-                      <span id="brightness-val">100%</span>
+                      <input type="range" id="brightness-slider" class="arch-slider" min="40" max="220" value="130" />
+                      <span id="brightness-val">130%</span>
                     </label>
                   </div>
                 </div>
                 <div class="toolbar-row">
                   <div class="tool-group">
                     <span class="tool-label">Lighting</span>
-                    <button class="seg-btn" data-light="all-lit">360° All-Lit</button>
-                    <button class="seg-btn active" data-light="studio">Studio</button>
+                    <button class="seg-btn active" data-light="all-lit">360° All-Lit</button>
+                    <button class="seg-btn" data-light="studio">Studio</button>
                     <button class="seg-btn" data-light="raking-left">Raking L</button>
                     <button class="seg-btn" data-light="raking-right">Raking R</button>
                     <button class="seg-btn" data-light="overhead">Overhead</button>

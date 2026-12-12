@@ -401,6 +401,7 @@ async function openSpecimenPage(sp) {
   }
 
   renderProfessorNotesBox();
+  applyDefaultViewerSettings();
   hideHotspotPopup();
   setInteractionMode("orbit");
 
@@ -427,6 +428,45 @@ async function openSpecimenPage(sp) {
     return;
   }
   loadingEl.classList.add("hidden");
+}
+
+function applyDefaultViewerSettings() {
+  // Default for every 3D model: 360° All-Lit ON, Brightness 130%, Textured, all other toggles OFF
+  viewer.setSurfaceMode("textured");
+  document.querySelectorAll("[data-surface]").forEach((b) => {
+    b.classList.toggle("active", b.getAttribute("data-surface") === "textured");
+  });
+
+  viewer.setLightingPreset("all-lit");
+  syncLightingButtons("all-lit");
+
+  viewer.setBrightness(1.3);
+  const bSlider = document.getElementById("brightness-slider");
+  const bVal = document.getElementById("brightness-val");
+  if (bSlider) bSlider.value = "130";
+  if (bVal) bVal.textContent = "130%";
+
+  viewer.setRulerVisible(false);
+  const rulerBtn = document.getElementById("btn-toggle-ruler");
+  if (rulerBtn) {
+    rulerBtn.classList.remove("active");
+    rulerBtn.textContent = "Ruler: OFF";
+  }
+  const rulerReadout = document.getElementById("ruler-readout");
+  if (rulerReadout) rulerReadout.classList.remove("visible");
+
+  viewer.setHotspotsVisible(false);
+  const hsBtn = document.getElementById("btn-toggle-hotspots");
+  if (hsBtn) {
+    hsBtn.classList.remove("active");
+    hsBtn.textContent = "Hotspots: OFF";
+  }
+
+  viewer.clearMeasure();
+  const shell = document.getElementById("viewer-stage-shell");
+  if (shell) shell.classList.remove("dark-stage");
+  const themeBtn = document.getElementById("btn-stage-theme");
+  if (themeBtn) themeBtn.classList.remove("active");
 }
 
 // =========================================================================
