@@ -205,7 +205,7 @@ html[data-theme="b"] .site-header.scrolled {
 }
 
 .site-header.scrolled .brand-logo {
-  height: 54px;
+  height: 62px;
 }
 
 .site-header.scrolled .category-nav-bar {
@@ -223,7 +223,7 @@ html[data-theme="b"] .site-header.scrolled {
    ========================================================================== */
 .home-hero-photo {
   position: relative;
-  height: 195px;
+  height: 225px;
 }
 
 .home-hero-photo img {
@@ -238,10 +238,10 @@ html[data-theme="b"] .site-header.scrolled {
 
 .home-editorial-split {
   display: grid;
-  grid-template-columns: 1.35fr 0.65fr;
-  gap: 28px;
+  grid-template-columns: 1.3fr 0.7fr;
+  gap: 32px;
   align-items: center;
-  margin-bottom: 18px;
+  margin-bottom: 0;
 }
 
 .home-editorial-left .cnt-ttl {
@@ -269,7 +269,7 @@ html[data-theme="b"] .site-header.scrolled {
 
 .home-hero-3d-card {
   position: relative;
-  height: 188px;
+  height: 220px;
   border: 1px solid var(--border-light);
   border-radius: var(--radius);
   background: var(--stage-light);

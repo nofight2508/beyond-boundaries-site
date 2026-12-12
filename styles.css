@@ -118,7 +118,7 @@ a:hover {
 }
 
 .brand-logo {
-  height: 82px;
+  height: 108px;
   width: auto;
   object-fit: contain;
 }
@@ -266,7 +266,7 @@ a:hover {
    MAIN PAGE WRAPPER & CENTERED WHITE CARD (.clmArea)
    ========================================================================== */
 .page-wrapper {
-  padding-top: 160px;
+  padding-top: 186px;
   min-height: calc(100vh - 200px);
 }
 
@@ -280,7 +280,7 @@ a:hover {
 
 /* Home Page Compact First-Screen Layout (21_21 Architectural Photo + Card + Above-the-Fold Marquee) */
 .home-viewport {
-  min-height: calc(100vh - 160px);
+  min-height: calc(100vh - 186px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1728,8 +1728,8 @@ a:hover {
     justify-content: center;
   }
   .brand-logo {
-    height: 44px;
-    max-width: 195px;
+    height: 52px;
+    max-width: 220px;
   }
   .header-right {
     right: 12px;
@@ -1781,10 +1781,10 @@ a:hover {
   }
 
   .page-wrapper {
-    padding-top: 106px;
+    padding-top: 114px;
   }
   .home-viewport {
-    min-height: calc(100vh - 106px);
+    min-height: calc(100vh - 114px);
   }
   .home-hero-photo {
     height: 155px;
