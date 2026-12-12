@@ -273,7 +273,7 @@ a:hover {
   display: block;
 }
 
-/* Home Page Compact First-Screen Layout (Marquee Immediately Visible Above Fold) */
+/* Home Page Compact First-Screen Layout (21_21 Architectural Photo + Card + Above-the-Fold Marquee) */
 .home-viewport {
   min-height: calc(100vh - 160px);
   display: flex;
@@ -281,11 +281,26 @@ a:hover {
   justify-content: space-between;
 }
 
+.home-hero-photo {
+  width: 100%;
+  height: 215px;
+  overflow: hidden;
+  background: #e5e5e5;
+  flex-shrink: 0;
+}
+
+.home-hero-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 52%;
+}
+
 .home-main-area {
   max-width: 1145px;
   width: 100%;
   margin: 0 auto;
-  padding: 20px 36px 14px;
+  padding: 18px 36px 14px;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -295,44 +310,31 @@ a:hover {
 .home-clm-area {
   background-color: var(--bg-white);
   border-radius: var(--radius);
-  padding: 26px 46px 28px;
+  padding: 24px 46px 26px;
 }
 
 .home-clm-area .cnt-ttl {
-  margin: 0 0 18px;
+  margin: 0 0 16px;
 }
 
-.home-clm-area .notice-orange {
-  margin: 0 0 14px;
-  font-size: 14px;
-  line-height: 1.6;
+.home-clm-area .cnt-ttl h2 {
+  font-size: 21px;
+  line-height: 30px;
+  letter-spacing: 0.02em;
 }
 
-.home-clm-area .info-dl {
-  margin: 0 0 18px;
-}
-
-.home-clm-area .info-dl-row dt,
-.home-clm-area .info-dl-row dd {
-  padding-top: 9px;
-  padding-bottom: 9px;
-  font-size: 14px;
-  line-height: 22px;
-}
-
-.home-clm-area .info-dl-row dt::after {
-  top: 9px;
-}
-
-.home-clm-area .sub-ttl {
-  margin: 14px 0 10px;
-  font-size: 15px;
-  line-height: 22px;
+.home-intro-copy {
+  font-size: 14.5px;
+  line-height: 1.85;
+  color: var(--ink-nav);
+  max-width: 880px;
+  margin: 0 auto 20px;
+  text-align: center;
 }
 
 .home-clm-area .cat-btn-21 {
-  min-height: 74px;
-  padding: 12px 10px;
+  min-height: 70px;
+  padding: 11px 10px;
 }
 
 .main-area {
@@ -1771,11 +1773,25 @@ a:hover {
   .home-viewport {
     min-height: calc(100vh - 106px);
   }
+  .home-hero-photo {
+    height: 155px;
+  }
   .home-main-area {
     padding: 12px 12px 12px;
   }
   .home-clm-area {
     padding: 18px 16px 20px;
+  }
+  .home-clm-area .cnt-ttl h2 {
+    font-size: 16px;
+    line-height: 24px;
+    padding: 0 10px;
+  }
+  .home-intro-copy {
+    font-size: 13px;
+    line-height: 1.75;
+    text-align: left;
+    margin-bottom: 16px;
   }
   .main-area {
     padding: 14px 10px 36px;
