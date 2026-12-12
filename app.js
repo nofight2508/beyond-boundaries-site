@@ -872,6 +872,28 @@ document.getElementById("close-portfolio-modal").addEventListener("click", close
 document.getElementById("pm-close-btn").addEventListener("click", closePortfolioModal);
 
 function renderTeamPage() {
+  const leadEl = document.getElementById("team-lead-grid");
+  if (leadEl && TEAM_DATA.lead) {
+    leadEl.innerHTML = TEAM_DATA.lead
+      .map(
+        (p) => `
+      <article class="team-card">
+        <div>
+          <div class="card-role">${p.role}</div>
+          <h3>${p.name}</h3>
+          <div class="card-affil">${p.affiliation}</div>
+          <p>${p.bio}</p>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid var(--border-light); padding-top:12px;">
+          <span style="font-size:12px; color:var(--ink-gray);">Research: ${p.focus}</span>
+          ${p.specimenId ? `<a href="#/specimen/${p.specimenId}" class="btn btn-sm">Inspect 3D Model &gt;&gt;</a>` : ""}
+        </div>
+      </article>
+    `
+      )
+      .join("");
+  }
+
   document.getElementById("team-faculty-grid").innerHTML = TEAM_DATA.faculty
     .map(
       (f) => `

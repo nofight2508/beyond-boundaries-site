@@ -161,7 +161,7 @@ export const SPECIMENS = [
     period: "Early Minoan (c. 3000–2000 BCE)",
     objectType: "Circular Communal Tomb & Ossuary",
     material: "Limestone Masonry & Bedrock",
-    scannedBy: "Chris Cheung (Polycam)",
+    scannedBy: "Prof. Christina Cheung (Polycam)",
     modelPath: "assets/models/feature_tholos_a.glb",
     thumbnail: "assets/thumbnails/feature_tholos_a.png",
     unit: "m",
@@ -276,21 +276,6 @@ export const STUDENT_PORTFOLIOS = [
     metrics: ["100,000 Polygons", "4K PBR Maps", "Sam Wan Tsuen, Chek Lap Kok"]
   },
   {
-    id: "portfolio-chris",
-    student: "Chris Cheung",
-    programme: "M.A. Anthropology · CUHK",
-    year: "2025–2026",
-    specimenId: "tholos_a",
-    category: "Archaeological Features/Sites",
-    title: "Digital Architectural Recording of Early Minoan Funerary Space at Koumasa",
-    method: "Polycam Field Photogrammetry · Multi-Tile 2K Texture Atlas",
-    excerpt:
-      "Large-scale 3D spatial documentation of Tholos Alpha and its adjacent ossuary in southern Crete, preserving metre-scale architectural relationships for virtual fieldwork seminars.",
-    fullReport:
-      "Conducted during field documentation at Koumasa, Crete, this project captures the full 10.8 m × 9.3 m footprint of Early Minoan Tholos Alpha and its adjoining ossuary. Five tiled texture maps were generated and web-optimized to allow real-time classroom walkthroughs, spatial measurements, and stratigraphic discussion for students unable to visit the excavation site in person.",
-    metrics: ["10.8 m × 9.3 m Scale", "5 Texture Atlases", "Koumasa, Crete"]
-  },
-  {
     id: "portfolio-andrew-roland",
     student: "Andrew Cai & Roland Tsang",
     programme: "B.A. Anthropology · CUHK",
@@ -308,6 +293,16 @@ export const STUDENT_PORTFOLIOS = [
 ];
 
 export const TEAM_DATA = {
+  lead: [
+    {
+      name: "Prof. Christina Cheung",
+      role: "Project Lead · Assistant Professor",
+      affiliation: "Department of Anthropology & Department of Earth and Environmental Sciences (by courtesy), The Chinese University of Hong Kong",
+      bio: "Anthropological archaeologist and bioarchaeologist specializing in reconstructing past human lifeways, diets, and mobility patterns through stable isotope analysis and osteology. Leads the Beyond Boundaries digital 3D archaeological teaching initiative and digitized Early Minoan Tholos Alpha and Ossuary at Koumasa, Crete.",
+      focus: "Bioarchaeology, Stable Isotope Analysis, Palaeodiet & Palaeomobility, Medieval Italy, Prehistoric Hong Kong, Gender Archaeology",
+      specimenId: "tholos_a"
+    }
+  ],
   faculty: [
     {
       name: "CUHK – Teaching Development and Language Enhancement Grant (TDLEG)",
@@ -337,13 +332,6 @@ export const TEAM_DATA = {
       affiliation: "Department of Anthropology, CUHK",
       contribution: "3D photogrammetry capture & processing of Headgrunt (<em>Pomadasys argenteus</em>) skull (HKAS-F114) from Sam Wan Tsuen, Chek Lap Kok.",
       specimenId: "faunal_cu542"
-    },
-    {
-      name: "Chris Cheung",
-      role: "Student Researcher · Field Photogrammetry",
-      affiliation: "Department of Anthropology, CUHK",
-      contribution: "Architectural 3D field scanning of Early Minoan Tholos Alpha and Ossuary at Koumasa, Crete.",
-      specimenId: "tholos_a"
     },
     {
       name: "Andrew Cai",
