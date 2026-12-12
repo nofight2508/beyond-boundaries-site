@@ -2,13 +2,13 @@
 
 export const CATEGORIES = [
   {
-    slug: "artefacts",
+    slug: "human-bones",
     index: "01",
-    name: "Artefacts",
-    shortDesc: "Ceramics & material culture",
-    subtitle: "Portable Material Culture",
-    restricted: false,
-    description: "Digitized portable ceramics and worked artefacts for typology and surface study."
+    name: "Human Bones",
+    shortDesc: "Student access required",
+    subtitle: "Bioarchaeology",
+    restricted: true,
+    description: "Human osteological specimens for bioarchaeology teaching (registered students only)."
   },
   {
     slug: "faunal-bones",
@@ -29,13 +29,13 @@ export const CATEGORIES = [
     description: "Metre-scale 3D recordings of architectural structures and excavation contexts."
   },
   {
-    slug: "human-bones",
+    slug: "artefacts",
     index: "04",
-    name: "Human Bones",
-    shortDesc: "Student access required",
-    subtitle: "Bioarchaeology",
-    restricted: true,
-    description: "Human osteological specimens for bioarchaeology teaching (registered students only)."
+    name: "Artefacts",
+    shortDesc: "Ceramics & material culture",
+    subtitle: "Portable Material Culture",
+    restricted: false,
+    description: "Digitized portable ceramics and worked artefacts for typology and surface study."
   }
 ];
 
