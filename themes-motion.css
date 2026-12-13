@@ -591,10 +591,68 @@ html[data-theme="b"] .site-header.scrolled {
   border-bottom: 1px solid var(--border-light);
 }
 
-.portfolio-grid,
+/* Align all adjacent side-by-side columns & cards to exact equal widths and heights */
+.portfolio-grid {
+  grid-template-columns: repeat(2, 1fr);
+  align-items: stretch;
+}
+
+#team-faculty-grid {
+  grid-template-columns: repeat(2, 1fr);
+  align-items: stretch;
+}
+
+#team-students-grid {
+  grid-template-columns: repeat(3, 1fr);
+  align-items: stretch;
+}
+
 .team-grid,
 .specimen-grid {
-  align-items: start;
+  align-items: stretch;
+}
+
+.portfolio-card,
+.team-card,
+.specimen-card {
+  height: 100%;
+}
+
+.portfolio-card.dig-card,
+.team-card.dig-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0;
+}
+
+.portfolio-card.dig-card .dig-head,
+.team-card.dig-card .dig-head {
+  flex: 1;
+  align-items: flex-end;
+}
+
+.specimen-card.dig-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.specimen-card.dig-card .specimen-card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px;
+}
+
+.specimen-card.dig-card .dig-head {
+  flex: 1;
+  align-items: flex-end;
+}
+
+.user-pill {
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
 }
 
 .dig-contact-card {
@@ -1008,12 +1066,13 @@ html[data-theme="b"] .portfolio-card:hover {
     height: 25px;
   }
   .portfolio-grid,
-.team-grid,
-.specimen-grid {
-  align-items: start;
-}
-
-.dig-contact-card {
+  #team-faculty-grid,
+  #team-students-grid,
+  .team-grid,
+  .specimen-grid {
+    grid-template-columns: 1fr;
+  }
+  .dig-contact-card {
     padding: 14px 16px;
   }
   .home-editorial-left .home-intro-copy {

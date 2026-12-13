@@ -1,7 +1,7 @@
 import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js";
 import { ArchaeologyViewer } from "./viewer.js";
 import { initHeroTimeLapse } from "./timelapse.js?v=8";
-import { initSiteAudio } from "./audio.js?v=5";
+import { initSiteAudio } from "./audio.js?v=6";
 
 const DIG_STRATA_PULSE_SVG = `<svg class="dig-svg ico-strata-pulse" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle class="sp-ring sp-ring-1" cx="16" cy="10.2" r="4.6" stroke="#ffffff" stroke-width="1.7"/><circle class="sp-ring sp-ring-2" cx="16" cy="10.2" r="4.6" stroke="#fff0a8" stroke-width="1.4"/><circle class="sp-halo" cx="16" cy="10.2" r="7.4" fill="#fff7cc" opacity="0.62"/><g class="sp-core"><circle cx="16" cy="10.2" r="3.4" fill="#ffffff"/><circle cx="16" cy="10.2" r="2.1" fill="#ffffff"/></g><path class="strata-top" d="M5.2 18.8c3.2-2.1 6.9-2.7 10.8-1.3 3.8 1.4 7.4 1 10.8-1.2" stroke="#f8e8c4" stroke-width="2.2" stroke-linecap="round"/><path class="strata-mid" d="M5.2 22.8c3.4-1.5 7.1-1.7 10.8-.4 3.7 1.3 7.3 1.1 10.8-.7" stroke="#d8be8a" stroke-width="2.2" stroke-linecap="round"/><path class="strata-bot" d="M6.6 26.4c3.1-1 6.3-1.1 9.4-.2 3.1.9 6.3.8 9.4-.4" stroke="#ac966a" stroke-width="2.1" stroke-linecap="round"/></svg>`;
 
