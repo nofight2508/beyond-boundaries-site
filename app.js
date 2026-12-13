@@ -1,6 +1,5 @@
 import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js";
 import { ArchaeologyViewer } from "./viewer.js";
-import { initHomeHero3D } from "./hero3d.js";
 import { initHeroTimeLapse } from "./timelapse.js";
 
 // =========================================================================
@@ -1543,19 +1542,109 @@ function initGlobalSearch() {
   });
 }
 
+function initHomeIntroReveal() {
+  const stage = document.getElementById("home-hero-stage");
+  const content = document.getElementById("home-hero-content");
+  const card = document.getElementById("home-intro-card");
+  if (!stage || !content || !card) return;
+
+  let restRect = null;
+  let closeTimer = null;
+  let pinnedByTap = false;
+
+  const openCard = () => {
+    clearTimeout(closeTimer);
+    if (!content.classList.contains("is-expanded")) {
+      restRect = card.getBoundingClientRect();
+      content.classList.add("is-expanded");
+      card.setAttribute("aria-expanded", "true");
+    }
+  };
+
+  const closeCard = () => {
+    clearTimeout(closeTimer);
+    pinnedByTap = false;
+    content.classList.remove("is-expanded");
+    card.setAttribute("aria-expanded", "false");
+    restRect = null;
+  };
+
+  const inRect = (x, y, rect, pad = 12) =>
+    !!rect &&
+    x >= rect.left - pad &&
+    x <= rect.right + pad &&
+    y >= rect.top - pad &&
+    y <= rect.bottom + pad;
+
+  card.addEventListener("mouseenter", () => {
+    openCard();
+  });
+
+  stage.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || pinnedByTap) return;
+    if (!content.classList.contains("is-expanded")) return;
+    const liveRect = card.getBoundingClientRect();
+    const insideCard = inRect(e.clientX, e.clientY, liveRect, 14);
+    const insideRest = inRect(e.clientX, e.clientY, restRect, 10);
+    if (insideCard || insideRest) {
+      clearTimeout(closeTimer);
+    } else {
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(closeCard, 160);
+    }
+  });
+
+  stage.addEventListener("mouseleave", () => {
+    if (!pinnedByTap) {
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(closeCard, 120);
+    }
+  });
+
+  card.addEventListener("click", (e) => {
+    if (window.matchMedia("(hover: none)").matches || e.detail === 0) {
+      if (content.classList.contains("is-expanded")) {
+        closeCard();
+      } else {
+        pinnedByTap = true;
+        openCard();
+      }
+    }
+  });
+
+  card.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (content.classList.contains("is-expanded")) closeCard();
+      else {
+        pinnedByTap = true;
+        openCard();
+      }
+    } else if (e.key === "Escape") {
+      closeCard();
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (pinnedByTap && !card.contains(e.target)) {
+      closeCard();
+    }
+  });
+}
+
 // =========================================================================
 // Boot
 // =========================================================================
 initThemeState();
 initScrollEffects();
 initGlobalSearch();
+initHomeIntroReveal();
 bindNavSmoothScroll();
 getRegisteredUsers();
 renderAuthUI();
 renderPartnerMarquee();
 bindStageControls();
 handleRoute();
-initHomeHero3D(document.getElementById("home-hero-3d-canvas"), "assets/models/artefact_jar.glb");
 initHeroTimeLapse(document.getElementById("home-hero-timelapse"), {
   imgSrc: "assets/images/cuhk_hero.jpg",
   maskSrc: "assets/images/cuhk_sky_mask.png"

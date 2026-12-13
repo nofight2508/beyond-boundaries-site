@@ -1,7 +1,7 @@
-// Seamless Looping Day -> Sunset -> Starry Night -> Dawn -> Day Time-Lapse Engine
+// Seamless Looping Day -> Sunset -> Realistic Starry Night -> Dawn -> Day Time-Lapse Engine
 // Built directly on the real CUHK Humanities Building photo + pixel-accurate sky mask + mapped windows
 
-const CYCLE_SECONDS = 28; // Seamless 24-hour time-lapse loop duration (Day -> Sunset -> Starry Night -> Dawn -> Day)
+const CYCLE_SECONDS = 280; // Calm, realistic 24-hour time-lapse loop (1/10 speed of 28s)
 
 // Exact normalized quad coordinates [[x1,y1],[x2,y2],[x3,y3],[x4,y4]] mapped to cuhk_hero.jpg
 function buildRibbonWindows(x0, x1, yTop0, yTop1, yBot0, yBot1, count, gap = 0.003) {
@@ -59,9 +59,9 @@ const WINDOWS_DEF = [
 
 // Real campus lampposts in the photo
 const LAMPPOSTS = [
-  { x: 0.157, y: 0.683, r: 0.055 },
-  { x: 0.554, y: 0.744, r: 0.036 },
-  { x: 0.714, y: 0.764, r: 0.030 }
+  { x: 0.157, y: 0.683, r: 0.052 },
+  { x: 0.554, y: 0.744, r: 0.034 },
+  { x: 0.714, y: 0.764, r: 0.028 }
 ];
 
 const WINDOW_COLORS = {
@@ -84,6 +84,12 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
+// Deterministic pseudo-random helper for realistic astronomical star placement
+function hash01(seed) {
+  const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
+  return x - Math.floor(x);
+}
+
 export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {}) {
   if (!canvas) return null;
   const ctx = canvas.getContext("2d");
@@ -103,44 +109,103 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
   skyBuf.height = H;
   const skyCtx = skyBuf.getContext("2d");
 
-  // Procedural starfield (230 twinkling stars in upper sky area)
-  const stars = Array.from({ length: 230 }, (_, i) => {
-    const s1 = Math.sin(i * 127.1 + 311.7) * 43758.5453;
-    const s2 = Math.sin(i * 269.5 + 183.3) * 43758.5453;
-    const s3 = Math.sin(i * 419.2 + 97.1) * 43758.5453;
-    const rx = s1 - Math.floor(s1);
-    const ry = s2 - Math.floor(s2);
-    const r3 = s3 - Math.floor(s3);
+  // Realistic astronomical starfield: 460 stars following a natural magnitude power law
+  // - Most stars are tiny sub-pixel pinpoints (0.35-0.65px) with low opacity
+  // - Only ~12 stars are 1st/2nd magnitude (0.95-1.25px) with delicate optical lens bloom (no fake '+' crosses)
+  // - Slight clustering along a diagonal Milky Way dust band + atmospheric horizon extinction
+  const STAR_PALETTE = [
+    "214, 228, 255", // B/A blue-white
+    "236, 242, 255", // A/F crisp white
+    "248, 246, 240", // G natural white
+    "255, 238, 214", // K warm ivory
+    "255, 224, 190"  // subtle amber giant
+  ];
+
+  const stars = Array.from({ length: 460 }, (_, i) => {
+    let rx = hash01(i * 1.13 + 11.7);
+    let ry = hash01(i * 2.37 + 47.3);
+
+    // ~28% of faint stars gently cluster along a realistic diagonal galactic band
+    const inBand = i >= 330;
+    if (inBand) {
+      const u = hash01(i * 3.19 + 5.1); // 0..1 along diagonal
+      const spread = (hash01(i * 4.71 + 9.2) + hash01(i * 5.83 + 19.4) - 1) * 0.14;
+      rx = clamp01(0.18 + u * 0.78 + spread * 0.45);
+      ry = clamp01(0.42 - u * 0.36 + spread);
+    }
+
+    const rMag = hash01(i * 6.41 + 83.9);
+    const rCol = hash01(i * 7.93 + 29.1);
+    const rPhase = hash01(i * 9.17 + 61.5);
+
+    // Realistic magnitude tiers (power-law: lots of faint stars, very few bright ones)
+    let radius;
+    let baseAlpha;
+    let hasHalo = false;
+
+    if (!inBand && rMag > 0.972) {
+      // ~10 brightest 1st-magnitude stars
+      radius = 0.98 + (rMag - 0.972) * 9.5; // ~0.98 - 1.25px
+      baseAlpha = 0.72 + (rMag - 0.972) * 8.0; // ~0.72 - 0.94
+      hasHalo = true;
+    } else if (!inBand && rMag > 0.87) {
+      // Medium 2nd-3rd magnitude stars
+      radius = 0.66 + (rMag - 0.87) * 2.4; // ~0.66 - 0.90px
+      baseAlpha = 0.42 + (rMag - 0.87) * 2.4; // ~0.42 - 0.66
+    } else {
+      // Faint background field & Milky Way dust stars
+      radius = 0.36 + Math.pow(rMag, 1.8) * 0.34; // ~0.36 - 0.70px
+      baseAlpha = inBand ? 0.12 + rMag * 0.24 : 0.14 + rMag * 0.28;
+    }
+
+    const yPx = ry * (H * 0.56);
+    // Natural Hong Kong / CUHK atmospheric horizon extinction:
+    // stars near the zenith shine crisply, while stars low toward the horizon softly fade into haze
+    const horizonFade = smoothstep(H * 0.55, H * 0.10, yPx);
+
+    const colorIdx =
+      rCol < 0.22 ? 0 :
+      rCol < 0.58 ? 1 :
+      rCol < 0.80 ? 2 :
+      rCol < 0.93 ? 3 : 4;
+
     return {
       x: rx * W,
-      y: ry * (H * 0.56),
-      size: 0.65 + Math.pow(r3, 2.4) * 1.9,
-      phase: r3 * Math.PI * 2,
-      speed: 1.2 + (i % 7) * 0.45,
-      tint: i % 9 === 0 ? "#cfe4ff" : i % 11 === 0 ? "#ffe7c2" : "#ffffff"
+      y: yPx,
+      radius,
+      baseAlpha: baseAlpha * (0.28 + 0.72 * horizonFade),
+      hasHalo,
+      rgb: STAR_PALETTE[colorIdx],
+      phase: rPhase * Math.PI * 2,
+      // Subtle atmospheric scintillation (slower, natural, stronger lower in sky)
+      speed: 0.7 + (i % 9) * 0.24,
+      twinkleDepth: 0.14 + (1 - horizonFade) * 0.22
     };
   });
 
-  // Occasional subtle shooting star state
-  let meteor = { active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 0.7 };
-  let nextMeteorIn = 4.5;
+  // Rare, delicate realistic meteor
+  let meteor = { active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 0.55 };
+  let nextMeteorIn = 14 + Math.random() * 16;
 
-  // Random autonomous window light states (each window switches ON/OFF organically!)
+  // Autonomous calm window light states (each window switches ON/OFF organically at night)
   const winStates = WINDOWS_DEF.map((w, idx) => ({
     ...w,
-    isOn: w.alwaysEvening ? true : idx % 3 === 0,
-    level: 0, // smooth 0..1 glow
-    nextToggle: 0.6 + ((idx * 1.37) % 3.4),
-    baseIntensity: w.alwaysEvening ? 0.88 : 0.65 + (idx % 4) * 0.1
+    isOn: w.alwaysEvening ? true : idx % 3 === 0 || idx % 5 === 0,
+    level: 0,
+    nextToggle: 4.0 + ((idx * 3.17) % 14.0),
+    baseIntensity: w.alwaysEvening ? 0.86 : 0.62 + (idx % 4) * 0.09
   }));
 
   let running = true;
   let visible = true;
   let lastTime = performance.now();
-  // Start in bright sunny CUHK day (t=0.08), smoothly gliding into Golden Sunset -> Starry Night -> Sunrise -> Day
-  let elapsed = CYCLE_SECONDS * 0.08;
 
-  // Pause rendering when scrolled offscreen or tab is hidden to keep 3D viewer & mobile battery silky smooth
+  // Optional ?tl=0..1 URL param for quick phase inspection; default starts naturally in bright sunny CUHK day
+  const urlTl = new URLSearchParams(window.location.search).get("tl");
+  const startFrac = urlTl !== null && !Number.isNaN(parseFloat(urlTl)) ? clamp01(parseFloat(urlTl)) : 0.08;
+  let elapsed = CYCLE_SECONDS * startFrac;
+
+  // Pause rendering when scrolled offscreen or tab is hidden
   const io = new IntersectionObserver(
     (entries) => {
       visible = entries[0]?.isIntersecting ?? true;
@@ -156,106 +221,129 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
   function drawSkyLayer(nightAmt, sunsetAmt, dawnAmt, timeSec) {
     skyCtx.clearRect(0, 0, W, H);
 
-    // 1. Sky gradient driven by time of day
-    const grad = skyCtx.createLinearGradient(0, 0, 0, H * 0.62);
-
-    // Blend top & horizon sky colors for Sunset, Night, and Dawn
     const warmAmt = Math.max(sunsetAmt, dawnAmt);
+    if (nightAmt <= 0.01 && warmAmt <= 0.01) return;
 
-    if (nightAmt > 0.01 || warmAmt > 0.01) {
-      // Top sky color
-      const topR = Math.round(lerp(lerp(42, 62, warmAmt), 9, nightAmt));
-      const topG = Math.round(lerp(lerp(116, 72, warmAmt), 16, nightAmt));
-      const topB = Math.round(lerp(lerp(194, 134, warmAmt), 44, nightAmt));
+    // 1. Photorealistic atmospheric sky gradient (deep navy zenith -> subtle humid Shatin horizon glow)
+    const grad = skyCtx.createLinearGradient(0, 0, 0, H * 0.60);
 
-      // Horizon sky color (golden-peach sunset vs rose-lavender dawn vs deep indigo night)
-      const hWarmR = sunsetAmt >= dawnAmt ? 242 : 235;
-      const hWarmG = sunsetAmt >= dawnAmt ? 132 : 148;
-      const hWarmB = sunsetAmt >= dawnAmt ? 74 : 158;
+    const topR = Math.round(lerp(lerp(44, 56, warmAmt), 7, nightAmt));
+    const topG = Math.round(lerp(lerp(116, 68, warmAmt), 12, nightAmt));
+    const topB = Math.round(lerp(lerp(192, 128, warmAmt), 28, nightAmt));
 
-      const botR = Math.round(lerp(lerp(130, hWarmR, warmAmt), 22, nightAmt));
-      const botG = Math.round(lerp(lerp(182, hWarmG, warmAmt), 34, nightAmt));
-      const botB = Math.round(lerp(lerp(228, hWarmB, warmAmt), 74, nightAmt));
+    const midR = Math.round(lerp(lerp(82, 128, warmAmt), 13, nightAmt));
+    const midG = Math.round(lerp(lerp(148, 96, warmAmt), 22, nightAmt));
+    const midB = Math.round(lerp(lerp(212, 134, warmAmt), 44, nightAmt));
 
-      grad.addColorStop(0, `rgb(${topR},${topG},${topB})`);
-      grad.addColorStop(0.55, `rgb(${Math.round((topR + botR) * 0.5)},${Math.round((topG + botG) * 0.5)},${Math.round((topB + botB) * 0.5)})`);
-      grad.addColorStop(1, `rgb(${botR},${botG},${botB})`);
+    const hWarmR = sunsetAmt >= dawnAmt ? 236 : 226;
+    const hWarmG = sunsetAmt >= dawnAmt ? 132 : 148;
+    const hWarmB = sunsetAmt >= dawnAmt ? 78 : 162;
 
-      skyCtx.fillStyle = grad;
+    const botR = Math.round(lerp(lerp(132, hWarmR, warmAmt), 25, nightAmt));
+    const botG = Math.round(lerp(lerp(182, hWarmG, warmAmt), 37, nightAmt));
+    const botB = Math.round(lerp(lerp(226, hWarmB, warmAmt), 60, nightAmt));
+
+    grad.addColorStop(0, `rgb(${topR},${topG},${topB})`);
+    grad.addColorStop(0.54, `rgb(${midR},${midG},${midB})`);
+    grad.addColorStop(1, `rgb(${botR},${botG},${botB})`);
+
+    skyCtx.fillStyle = grad;
+    skyCtx.fillRect(0, 0, W, H * 0.66);
+
+    // Subtle warm horizon sun glow during Sunset / Sunrise
+    if (warmAmt > 0.02) {
+      const sunX = sunsetAmt >= dawnAmt ? W * 0.68 : W * 0.34;
+      const sunY = H * 0.46;
+      const sunGrad = skyCtx.createRadialGradient(sunX, sunY, 10, sunX, sunY, W * 0.48);
+      sunGrad.addColorStop(0, `rgba(255, 194, 124, ${(warmAmt * 0.56).toFixed(3)})`);
+      sunGrad.addColorStop(0.5, `rgba(230, 118, 86, ${(warmAmt * 0.24).toFixed(3)})`);
+      sunGrad.addColorStop(1, "rgba(230, 118, 86, 0)");
+      skyCtx.fillStyle = sunGrad;
       skyCtx.fillRect(0, 0, W, H * 0.66);
-
-      // Soft warm horizon sun glow during Sunset / Sunrise
-      if (warmAmt > 0.02) {
-        const sunX = sunsetAmt >= dawnAmt ? W * 0.68 : W * 0.34;
-        const sunY = H * 0.44;
-        const sunGrad = skyCtx.createRadialGradient(sunX, sunY, 10, sunX, sunY, W * 0.48);
-        sunGrad.addColorStop(0, `rgba(255, 198, 125, ${(warmAmt * 0.62).toFixed(3)})`);
-        sunGrad.addColorStop(0.5, `rgba(235, 118, 86, ${(warmAmt * 0.28).toFixed(3)})`);
-        sunGrad.addColorStop(1, "rgba(235, 118, 86, 0)");
-        skyCtx.fillStyle = sunGrad;
-        skyCtx.fillRect(0, 0, W, H * 0.66);
-      }
-
-      // 2. Twinkling Starry Night Sky (+ subtle Milky Way nebula band + shooting star)
-      const starVis = smoothstep(0.32, 0.85, nightAmt);
-      if (starVis > 0.01) {
-        // Subtle diagonal Milky Way glow
-        skyCtx.save();
-        skyCtx.translate(W * 0.52, H * 0.22);
-        skyCtx.rotate(-0.34);
-        const mw = skyCtx.createRadialGradient(0, 0, 12, 0, 0, W * 0.46);
-        mw.addColorStop(0, `rgba(150, 185, 255, ${(starVis * 0.13).toFixed(3)})`);
-        mw.addColorStop(0.5, `rgba(110, 145, 220, ${(starVis * 0.06).toFixed(3)})`);
-        mw.addColorStop(1, "rgba(110, 145, 220, 0)");
-        skyCtx.scale(1.8, 0.42);
-        skyCtx.fillStyle = mw;
-        skyCtx.beginPath();
-        skyCtx.arc(0, 0, W * 0.35, 0, Math.PI * 2);
-        skyCtx.fill();
-        skyCtx.restore();
-
-        // Crisp twinkling stars
-        for (const s of stars) {
-          const twinkle = 0.52 + 0.48 * Math.sin(timeSec * s.speed + s.phase);
-          const alpha = starVis * twinkle;
-          skyCtx.globalAlpha = alpha;
-          skyCtx.fillStyle = s.tint;
-          skyCtx.beginPath();
-          skyCtx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
-          skyCtx.fill();
-          // Subtle 4-point sparkle on the brightest stars
-          if (s.size > 1.85 && twinkle > 0.72) {
-            skyCtx.fillRect(s.x - s.size * 2.1, s.y - 0.35, s.size * 4.2, 0.7);
-            skyCtx.fillRect(s.x - 0.35, s.y - s.size * 2.1, 0.7, s.size * 4.2);
-          }
-        }
-        skyCtx.globalAlpha = 1;
-
-        // Shooting star streak
-        if (meteor.active) {
-          const p = meteor.life / meteor.maxLife;
-          const mAlpha = starVis * Math.sin(p * Math.PI) * 0.9;
-          const tailLen = 52;
-          const mag = Math.hypot(meteor.vx, meteor.vy) || 1;
-          const tx = meteor.x - (meteor.vx / mag) * tailLen;
-          const ty = meteor.y - (meteor.vy / mag) * tailLen;
-          const mg = skyCtx.createLinearGradient(meteor.x, meteor.y, tx, ty);
-          mg.addColorStop(0, `rgba(255,255,255,${mAlpha.toFixed(3)})`);
-          mg.addColorStop(1, "rgba(255,255,255,0)");
-          skyCtx.strokeStyle = mg;
-          skyCtx.lineWidth = 1.6;
-          skyCtx.beginPath();
-          skyCtx.moveTo(meteor.x, meteor.y);
-          skyCtx.lineTo(tx, ty);
-          skyCtx.stroke();
-        }
-      }
-
-      // 3. Clip the entire sky + stars strictly to the pixel-accurate CUHK sky mask!
-      skyCtx.globalCompositeOperation = "destination-in";
-      skyCtx.drawImage(skyMaskImg, 0, 0, W, H);
-      skyCtx.globalCompositeOperation = "source-over";
     }
+
+    // Subtle Hong Kong/Shatin horizon light-dome glow at night (makes skyline transition photographic)
+    if (nightAmt > 0.08) {
+      const dome = skyCtx.createLinearGradient(0, H * 0.28, 0, H * 0.62);
+      dome.addColorStop(0, "rgba(42, 58, 88, 0)");
+      dome.addColorStop(0.65, `rgba(48, 64, 92, ${(nightAmt * 0.16).toFixed(3)})`);
+      dome.addColorStop(1, `rgba(74, 82, 98, ${(nightAmt * 0.28).toFixed(3)})`);
+      skyCtx.fillStyle = dome;
+      skyCtx.fillRect(0, H * 0.26, W, H * 0.40);
+    }
+
+    // 2. Photorealistic Astronomical Starfield + Ultra-subtle Milky Way Dust Haze
+    const starVis = smoothstep(0.36, 0.88, nightAmt);
+    if (starVis > 0.01) {
+      // Very subtle diagonal galactic dust band (soft, realistic photographic long-exposure feel)
+      skyCtx.save();
+      skyCtx.translate(W * 0.56, H * 0.20);
+      skyCtx.rotate(-0.36);
+      const mw = skyCtx.createRadialGradient(0, 0, 8, 0, 0, W * 0.44);
+      mw.addColorStop(0, `rgba(148, 174, 224, ${(starVis * 0.065).toFixed(3)})`);
+      mw.addColorStop(0.45, `rgba(116, 142, 198, ${(starVis * 0.032).toFixed(3)})`);
+      mw.addColorStop(1, "rgba(116, 142, 198, 0)");
+      skyCtx.scale(2.1, 0.34);
+      skyCtx.fillStyle = mw;
+      skyCtx.beginPath();
+      skyCtx.arc(0, 0, W * 0.34, 0, Math.PI * 2);
+      skyCtx.fill();
+      skyCtx.restore();
+
+      // Natural magnitude-distributed pinpoint stars (slow subtle drift mimicking Earth's rotation)
+      const driftX = (timeSec * 0.18) % W;
+      for (const s of stars) {
+        const twinkle = (1 - s.twinkleDepth) + s.twinkleDepth * (0.5 + 0.5 * Math.sin(timeSec * s.speed + s.phase));
+        const alpha = starVis * s.baseAlpha * twinkle;
+        if (alpha <= 0.015) continue;
+
+        const sx = (s.x + driftX) % W;
+        const sy = s.y;
+
+        // Delicate optical bloom only on the ~10 brightest stars (no fake '+' crosses!)
+        if (s.hasHalo) {
+          const haloR = s.radius * 3.6;
+          const hg = skyCtx.createRadialGradient(sx, sy, 0, sx, sy, haloR);
+          hg.addColorStop(0, `rgba(${s.rgb}, ${(alpha * 0.42).toFixed(3)})`);
+          hg.addColorStop(0.45, `rgba(${s.rgb}, ${(alpha * 0.11).toFixed(3)})`);
+          hg.addColorStop(1, `rgba(${s.rgb}, 0)`);
+          skyCtx.fillStyle = hg;
+          skyCtx.beginPath();
+          skyCtx.arc(sx, sy, haloR, 0, Math.PI * 2);
+          skyCtx.fill();
+        }
+
+        // Crisp photographic pinpoint core
+        skyCtx.fillStyle = `rgba(${s.rgb}, ${alpha.toFixed(3)})`;
+        skyCtx.beginPath();
+        skyCtx.arc(sx, sy, s.radius, 0, Math.PI * 2);
+        skyCtx.fill();
+      }
+
+      // Delicate, ultra-thin realistic meteor
+      if (meteor.active) {
+        const p = meteor.life / meteor.maxLife;
+        const mAlpha = starVis * Math.sin(p * Math.PI) * 0.65;
+        const tailLen = 38;
+        const mag = Math.hypot(meteor.vx, meteor.vy) || 1;
+        const tx = meteor.x - (meteor.vx / mag) * tailLen;
+        const ty = meteor.y - (meteor.vy / mag) * tailLen;
+        const mg = skyCtx.createLinearGradient(meteor.x, meteor.y, tx, ty);
+        mg.addColorStop(0, `rgba(235, 244, 255, ${mAlpha.toFixed(3)})`);
+        mg.addColorStop(1, "rgba(235, 244, 255, 0)");
+        skyCtx.strokeStyle = mg;
+        skyCtx.lineWidth = 0.9;
+        skyCtx.beginPath();
+        skyCtx.moveTo(meteor.x, meteor.y);
+        skyCtx.lineTo(tx, ty);
+        skyCtx.stroke();
+      }
+    }
+
+    // 3. Clip the entire sky + stars strictly to the pixel-accurate CUHK sky mask
+    skyCtx.globalCompositeOperation = "destination-in";
+    skyCtx.drawImage(skyMaskImg, 0, 0, W, H);
+    skyCtx.globalCompositeOperation = "source-over";
   }
 
   function drawWindowLights(eveningFactor) {
@@ -271,9 +359,9 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       // 1. Soft exterior bloom halo around the lit window
       const cx = (w.quad[0][0] + w.quad[1][0] + w.quad[2][0] + w.quad[3][0]) * 0.25 * W;
       const cy = (w.quad[0][1] + w.quad[1][1] + w.quad[2][1] + w.quad[3][1]) * 0.25 * H;
-      const rad = w.alwaysEvening ? 72 : 28;
+      const rad = w.alwaysEvening ? 68 : 26;
       const halo = ctx.createRadialGradient(cx, cy, 2, cx, cy, rad);
-      halo.addColorStop(0, `rgba(${r},${g},${b},${(glow * 0.42).toFixed(3)})`);
+      halo.addColorStop(0, `rgba(${r},${g},${b},${(glow * 0.36).toFixed(3)})`);
       halo.addColorStop(1, `rgba(${r},${g},${b},0)`);
       ctx.globalCompositeOperation = "screen";
       ctx.fillStyle = halo;
@@ -296,8 +384,8 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
         w.quad[3][0] * W,
         w.quad[3][1] * H
       );
-      wGrad.addColorStop(0, `rgba(${r},${g},${b},${(glow * 0.92).toFixed(3)})`);
-      wGrad.addColorStop(1, `rgba(${Math.min(255, r)},${Math.max(0, g - 24)},${Math.max(0, b - 38)},${(glow * 0.72).toFixed(3)})`);
+      wGrad.addColorStop(0, `rgba(${r},${g},${b},${(glow * 0.90).toFixed(3)})`);
+      wGrad.addColorStop(1, `rgba(${Math.min(255, r)},${Math.max(0, g - 24)},${Math.max(0, b - 38)},${(glow * 0.70).toFixed(3)})`);
       ctx.fillStyle = wGrad;
       ctx.fill();
     }
@@ -309,8 +397,8 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       const lr = lamp.r * W;
       ctx.globalCompositeOperation = "screen";
       const lg = ctx.createRadialGradient(lx, ly, 1, lx, ly, lr);
-      lg.addColorStop(0, `rgba(255, 240, 195, ${(eveningFactor * 0.95).toFixed(3)})`);
-      lg.addColorStop(0.28, `rgba(255, 200, 115, ${(eveningFactor * 0.55).toFixed(3)})`);
+      lg.addColorStop(0, `rgba(255, 240, 195, ${(eveningFactor * 0.90).toFixed(3)})`);
+      lg.addColorStop(0.28, `rgba(255, 200, 115, ${(eveningFactor * 0.48).toFixed(3)})`);
       lg.addColorStop(1, "rgba(255, 175, 85, 0)");
       ctx.fillStyle = lg;
       ctx.beginPath();
@@ -330,12 +418,12 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
     if (loadedCount < 2) return;
 
     elapsed = (elapsed + dt) % CYCLE_SECONDS;
-    const t = elapsed / CYCLE_SECONDS; // 0..1 continuous seamless cycle
+    const t = elapsed / CYCLE_SECONDS; // 0..1 continuous seamless 280s cycle
 
     // Phase envelopes (smooth periodic curves):
     // 0.00 - 0.22: Bright Sunny Day
     // 0.20 - 0.44: Golden Sunset
-    // 0.36 - 0.82: Starry Night (peak 0.48 - 0.72)
+    // 0.36 - 0.82: Realistic Starry Night (peak 0.48 - 0.72)
     // 0.74 - 0.94: Rose Dawn / Sunrise
     // 0.92 - 1.00: Bright Sunny Day
     const sunsetAmt = smoothstep(0.18, 0.32, t) * (1 - smoothstep(0.35, 0.48, t));
@@ -343,40 +431,39 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
     const dawnAmt = smoothstep(0.73, 0.84, t) * (1 - smoothstep(0.86, 0.97, t));
     const eveningFactor = smoothstep(0.27, 0.43, t) * (1 - smoothstep(0.76, 0.89, t));
 
-    // Update random autonomous window light switching during dusk & night
+    // Calm, natural autonomous window light switching during dusk & night
     for (const w of winStates) {
       if (w.alwaysEvening) {
         w.isOn = true;
       } else if (eveningFactor > 0.14) {
         w.nextToggle -= dt;
         if (w.nextToggle <= 0) {
-          // Natural probability: ~64% lit in early evening, tapering to ~38% late night
-          const targetProb = t < 0.62 ? 0.64 : 0.38;
+          const targetProb = t < 0.62 ? 0.62 : 0.38;
           w.isOn = Math.random() < targetProb;
-          w.nextToggle = 0.9 + Math.random() * 2.9;
+          w.nextToggle = 6.0 + Math.random() * 16.0;
         }
       } else {
         w.isOn = false;
       }
       const targetLevel = w.isOn ? 1 : 0;
-      w.level += (targetLevel - w.level) * Math.min(1, dt * 4.8);
+      w.level += (targetLevel - w.level) * Math.min(1, dt * 2.2);
     }
 
-    // Update shooting star during starry night
-    if (nightAmt > 0.62) {
+    // Rare subtle meteor during deep starry night
+    if (nightAmt > 0.70) {
       if (!meteor.active) {
         nextMeteorIn -= dt;
         if (nextMeteorIn <= 0) {
           meteor = {
             active: true,
             x: W * (0.26 + Math.random() * 0.46),
-            y: H * (0.04 + Math.random() * 0.18),
-            vx: 270 + Math.random() * 120,
-            vy: 82 + Math.random() * 55,
+            y: H * (0.04 + Math.random() * 0.16),
+            vx: 290 + Math.random() * 110,
+            vy: 85 + Math.random() * 50,
             life: 0,
-            maxLife: 0.68
+            maxLife: 0.55
           };
-          nextMeteorIn = 3.2 + Math.random() * 3.8;
+          nextMeteorIn = 20 + Math.random() * 18;
         }
       } else {
         meteor.x += meteor.vx * dt;
@@ -392,16 +479,15 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
     ctx.clearRect(0, 0, W, H);
     ctx.drawImage(baseImg, 0, 0, W, H);
 
-    // 2. Cross-browser GPU-fast color grading via multiply + atmospheric tint (100% consistent on Chrome & iOS Safari)
-    // Day -> Warm Sunset -> Deep Moonlit Night -> Rose Dawn -> Day
+    // 2. Cross-browser GPU-fast color grading via multiply + atmospheric tint
     const warmR = sunsetAmt >= dawnAmt ? 255 : 248;
     const warmG = sunsetAmt >= dawnAmt ? 188 : 196;
     const warmB = sunsetAmt >= dawnAmt ? 142 : 212;
     const warmW = Math.max(sunsetAmt, dawnAmt);
 
-    const mulR = Math.round(lerp(lerp(255, warmR, warmW * 0.72), 58, nightAmt));
-    const mulG = Math.round(lerp(lerp(255, warmG, warmW * 0.72), 72, nightAmt));
-    const mulB = Math.round(lerp(lerp(255, warmB, warmW * 0.72), 112, nightAmt));
+    const mulR = Math.round(lerp(lerp(255, warmR, warmW * 0.72), 54, nightAmt));
+    const mulG = Math.round(lerp(lerp(255, warmG, warmW * 0.72), 68, nightAmt));
+    const mulB = Math.round(lerp(lerp(255, warmB, warmW * 0.72), 106, nightAmt));
 
     if (mulR < 254 || mulG < 254 || mulB < 254) {
       ctx.save();
@@ -416,7 +502,7 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       ctx.fillRect(0, 0, W, H);
     }
     if (nightAmt > 0.01) {
-      ctx.fillStyle = `rgba(10, 18, 44, ${(nightAmt * 0.18).toFixed(3)})`;
+      ctx.fillStyle = `rgba(10, 18, 42, ${(nightAmt * 0.18).toFixed(3)})`;
       ctx.fillRect(0, 0, W, H);
     }
     if (dawnAmt > 0.01) {
@@ -424,20 +510,20 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       ctx.fillRect(0, 0, W, H);
     }
 
-    // 3. Composite pixel-masked dynamic sky + twinkling starry night strictly behind rooftops & trees
-    const skyBlend = Math.max(nightAmt, sunsetAmt * 0.90, dawnAmt * 0.86);
+    // 3. Composite pixel-masked dynamic sky + realistic starry night
+    // Blend at ~0.88 max opacity so faint moonlit hints of the real CUHK clouds remain organically visible!
+    const skyBlend = Math.max(nightAmt * 0.88, sunsetAmt * 0.86, dawnAmt * 0.82);
     if (skyBlend > 0.01) {
       drawSkyLayer(nightAmt, sunsetAmt, dawnAmt, now / 1000);
       ctx.save();
-      ctx.globalAlpha = clamp01(skyBlend * 1.15);
+      ctx.globalAlpha = clamp01(skyBlend);
       ctx.drawImage(skyBuf, 0, 0, W, H);
       ctx.restore();
     }
 
-    // 4. Render randomly switching warm interior building window lights + glowing campus lampposts
+    // 4. Render calmly switching warm interior building window lights + glowing campus lampposts
     drawWindowLights(eveningFactor);
 
-    // Optional phase callback (Day / Sunset / Starry Night / Sunrise)
     if (onPhaseUpdate) {
       const label =
         nightAmt > 0.55 ? "Starry Night" :
@@ -450,6 +536,14 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
   const onImgReady = () => {
     loadedCount++;
     if (loadedCount === 2) {
+      // Seed initial window states nicely if starting already in evening/night
+      const initT = elapsed / CYCLE_SECONDS;
+      const initEvening = smoothstep(0.27, 0.43, initT) * (1 - smoothstep(0.76, 0.89, initT));
+      if (initEvening > 0.15) {
+        for (const w of winStates) {
+          w.level = w.isOn ? 1 : 0;
+        }
+      }
       lastTime = performance.now();
       requestAnimationFrame(frame);
     }

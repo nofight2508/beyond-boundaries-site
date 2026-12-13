@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=nav14" />
-  <link rel="stylesheet" href="themes-motion.css?v=11" />
+  <link rel="stylesheet" href="themes-motion.css?v=12" />
   <script type="importmap">
     {
       "imports": {
@@ -72,27 +72,20 @@
     <main id="view-home" class="view-panel flow-section">
       <div class="home-viewport">
         <!-- Immersive Blended Hero Stage: Looping Day-to-Starry-Night Time-Lapse of CUHK Humanities Building -->
-        <section class="home-hero-stage">
+        <section class="home-hero-stage" id="home-hero-stage">
           <canvas id="home-hero-timelapse" class="home-hero-bg-img" role="img" aria-label="Department of Anthropology, Humanities Building, CUHK — Day to Starry Night Time-Lapse"></canvas>
           <div class="home-hero-scrim"></div>
 
-          <div class="home-hero-content">
-            <div class="home-editorial-split">
-              <div class="home-editorial-left">
+          <div class="home-hero-content" id="home-hero-content">
+            <div class="home-editorial-left" id="home-intro-card" tabindex="0" aria-expanded="false">
+              <div class="home-intro-heading-zone">
                 <div class="home-hero-kicker">Department of Anthropology · CUHK</div>
                 <h1 class="home-hero-title">A 3D model repository for archaeological learning</h1>
+              </div>
+              <div class="home-intro-body-wrap">
                 <p class="home-intro-copy">
                   Our project “Beyond Boundaries: Expanding Archaeological Learning through Technology” aims to make archaeological resources accessible to everyone interested in learning more about archaeology, regardless of their background or ability. We present a repository with an accessible collection of 3D-scanned archaeological materials from diverse contexts, helping students explore and learn beyond the limits of physical access.
                 </p>
-              </div>
-              <div class="home-hero-3d-card">
-                <div id="home-hero-3d-canvas">
-                  <div class="hero3d-loading">Loading Live 3D...</div>
-                </div>
-                <div class="hero3d-bar">
-                  <span>Live 3D · Drag to rotate</span>
-                  <a href="#/specimen/jar">Inspect &rarr;</a>
-                </div>
               </div>
             </div>
           </div>
@@ -591,6 +584,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=tl1"></script>
+  <script type="module" src="app.js?v=tl2"></script>
 </body>
 </html>
