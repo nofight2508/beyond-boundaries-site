@@ -1624,44 +1624,8 @@ function initScrollEffects() {
 function initThemeState() {
   const params = new URLSearchParams(window.location.search);
   const queryTheme = params.get("theme");
-  const activeTheme = queryTheme || document.documentElement.getAttribute("data-theme") || "a";
+  const activeTheme = queryTheme || document.documentElement.getAttribute("data-theme") || "s2o";
   document.documentElement.setAttribute("data-theme", activeTheme);
-
-  // Show a compact floating quick-compare bar ONLY when previewing ?theme=s1|s2|s2t|s2o|s3
-  if (["s1", "s2", "s2t", "s2o", "s3"].includes(queryTheme) && !document.getElementById("scheme-compare-bar")) {
-    const bar = document.createElement("div");
-    bar.id = "scheme-compare-bar";
-    bar.className = "theme-compare-bar";
-    const schemes = [
-      { key: "s1", label: "系統一 · 石館墨黑", dot: "#262320" },
-      { key: "s2", label: "系統二 · 群青赭金", dot: "#b07d48" },
-      { key: "s2t", label: "系統二B · 群青赤褐", dot: "#243b55" },
-      { key: "s2o", label: "系統二C · 赭金赤褐", dot: "#9e4b35" },
-      { key: "s3", label: "系統三 · 暗夜展櫃", dot: "#c6ad79" }
-    ];
-    bar.innerHTML =
-      `<span class="theme-compare-label">美學預覽</span>` +
-      schemes
-        .map(
-          (s) =>
-            `<a href="?theme=${s.key}" class="theme-pill-link ${s.key === activeTheme ? "active" : ""}" data-theme-link="${s.key}"><span class="theme-swatch" style="background:${s.dot};"></span>${s.label}</a>`
-        )
-        .join("") +
-      `<a href="palette-preview.html" class="theme-pill-link">返回總覽</a>`;
-    document.body.appendChild(bar);
-  }
-
-  document.querySelectorAll("[data-theme-link]").forEach((link) => {
-    const key = link.getAttribute("data-theme-link");
-    link.classList.toggle("active", key === activeTheme);
-    // Preserve current hash route when clicking between preview themes!
-    link.addEventListener("click", (e) => {
-      if (window.location.hash) {
-        e.preventDefault();
-        window.location.href = `${link.getAttribute("href")}${window.location.hash}`;
-      }
-    });
-  });
 }
 
 function initGlobalSearch() {

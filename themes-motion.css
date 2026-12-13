@@ -289,13 +289,13 @@ html[data-theme="s2o"] .brand-logo {
   filter: saturate(1.14) contrast(1.04);
 }
 html[data-theme="s2o"] .dig-circle-btn {
-  background: #b5823c;
-  box-shadow: 0 3px 12px rgba(132, 92, 36, 0.28), 0 0 12px rgba(255, 240, 178, 0.34);
+  background: #9e4b35;
+  box-shadow: 0 3px 12px rgba(125, 56, 38, 0.30), 0 0 14px rgba(255, 240, 178, 0.34);
 }
 html[data-theme="s2o"] .dig-circle-btn:hover,
 html[data-theme="s2o"] .dig-card.is-dug .dig-circle-btn,
 html[data-theme="s2o"] .home-hero-content.is-expanded .dig-circle-btn {
-  background: #96682a;
+  background: #7d3826;
 }
 html[data-theme="s2o"] .card-role {
   color: #9e6d2c;
