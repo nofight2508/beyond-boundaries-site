@@ -191,19 +191,20 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
   const CLOUD_H = 192;
   const cloudSheetHigh = buildCloudTexture(CLOUD_W, CLOUD_H, {
     baseFreqX: 4, baseFreqY: 3, seed: 13.7, lowCut: 0.46, highCut: 0.78, softPower: 1.45,
-    vTop: 0.0, vMidTop: 0.16, vMidBot: 0.68, vBot: 0.96
+    vTop: 0.0, vMidTop: 0.16, vMidBot: 0.66, vBot: 0.94
   });
   const cloudSheetMid = buildCloudTexture(CLOUD_W, CLOUD_H, {
     baseFreqX: 5, baseFreqY: 4, seed: 57.2, lowCut: 0.49, highCut: 0.80, softPower: 1.25,
-    vTop: 0.08, vMidTop: 0.28, vMidBot: 0.78, vBot: 0.99
+    vTop: 0.08, vMidTop: 0.28, vMidBot: 0.72, vBot: 0.94
   });
   const cloudSheetLow = buildCloudTexture(CLOUD_W, CLOUD_H, {
     baseFreqX: 6, baseFreqY: 4, seed: 91.4, lowCut: 0.51, highCut: 0.81, softPower: 1.18,
-    vTop: 0.22, vMidTop: 0.45, vMidBot: 0.88, vBot: 1.0
+    vTop: 0.20, vMidTop: 0.42, vMidBot: 0.76, vBot: 0.95
   });
 
+  // Double-wide pre-tiled tint buffer (2 * CLOUD_W) so single-slice drawImage has ZERO vertical tile seam!
   const cloudTintBuf = document.createElement("canvas");
-  cloudTintBuf.width = CLOUD_W;
+  cloudTintBuf.width = CLOUD_W * 2;
   cloudTintBuf.height = CLOUD_H;
   const cloudTintCtx = cloudTintBuf.getContext("2d");
 
@@ -311,22 +312,24 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
 
   function drawTintedClouds(sheet, driftPx, yOffset, drawH, rgbStr, opacity) {
     if (opacity <= 0.01) return;
-    cloudTintCtx.clearRect(0, 0, CLOUD_W, CLOUD_H);
+    cloudTintCtx.clearRect(0, 0, CLOUD_W * 2, CLOUD_H);
     cloudTintCtx.globalCompositeOperation = "source-over";
     cloudTintCtx.drawImage(sheet, 0, 0);
+    cloudTintCtx.drawImage(sheet, CLOUD_W, 0);
     cloudTintCtx.globalCompositeOperation = "source-atop";
     cloudTintCtx.fillStyle = rgbStr;
-    cloudTintCtx.fillRect(0, 0, CLOUD_W, CLOUD_H);
+    cloudTintCtx.fillRect(0, 0, CLOUD_W * 2, CLOUD_H);
     cloudTintCtx.globalCompositeOperation = "multiply";
     cloudTintCtx.drawImage(sheet, 0, 0);
+    cloudTintCtx.drawImage(sheet, CLOUD_W, 0);
     cloudTintCtx.globalCompositeOperation = "source-over";
 
-    const tileW = W;
-    const shift = ((driftPx % tileW) + tileW) % tileW;
+    // Sample a single continuous window from the 2x pre-tiled strip -> 100% seam-free!
+    const normShift = ((((driftPx / W) * CLOUD_W) % CLOUD_W) + CLOUD_W) % CLOUD_W;
+    const srcX = CLOUD_W - normShift;
     skyCtx.save();
     skyCtx.globalAlpha = clamp01(opacity);
-    skyCtx.drawImage(cloudTintBuf, shift - tileW, yOffset, tileW, drawH);
-    skyCtx.drawImage(cloudTintBuf, shift, yOffset, tileW, drawH);
+    skyCtx.drawImage(cloudTintBuf, srcX, 0, CLOUD_W, CLOUD_H, 0, yOffset, W, drawH);
     skyCtx.restore();
   }
 

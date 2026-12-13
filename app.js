@@ -1,7 +1,6 @@
 import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js";
 import { ArchaeologyViewer } from "./viewer.js";
-import { initHeroTimeLapse } from "./timelapse.js?v=8";
-import { initSiteAudio } from "./audio.js?v=6";
+import { initHeroTimeLapse } from "./timelapse.js?v=9";
 
 const DIG_STRATA_PULSE_SVG = `<svg class="dig-svg ico-strata-pulse" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle class="sp-ring sp-ring-1" cx="16" cy="10.2" r="4.6" stroke="#ffffff" stroke-width="1.7"/><circle class="sp-ring sp-ring-2" cx="16" cy="10.2" r="4.6" stroke="#fff0a8" stroke-width="1.4"/><circle class="sp-halo" cx="16" cy="10.2" r="7.4" fill="#fff7cc" opacity="0.62"/><g class="sp-core"><circle cx="16" cy="10.2" r="3.4" fill="#ffffff"/><circle cx="16" cy="10.2" r="2.1" fill="#ffffff"/></g><path class="strata-top" d="M5.2 18.8c3.2-2.1 6.9-2.7 10.8-1.3 3.8 1.4 7.4 1 10.8-1.2" stroke="#f8e8c4" stroke-width="2.2" stroke-linecap="round"/><path class="strata-mid" d="M5.2 22.8c3.4-1.5 7.1-1.7 10.8-.4 3.7 1.3 7.3 1.1 10.8-.7" stroke="#d8be8a" stroke-width="2.2" stroke-linecap="round"/><path class="strata-bot" d="M6.6 26.4c3.1-1 6.3-1.1 9.4-.2 3.1.9 6.3.8 9.4-.4" stroke="#ac966a" stroke-width="2.1" stroke-linecap="round"/></svg>`;
 
@@ -1436,10 +1435,33 @@ function initThemeState() {
   const activeTheme = queryTheme || document.documentElement.getAttribute("data-theme") || "a";
   document.documentElement.setAttribute("data-theme", activeTheme);
 
+  // Show a compact floating quick-compare bar ONLY when previewing ?theme=s1|s2|s2t|s3
+  if (["s1", "s2", "s2t", "s3"].includes(queryTheme) && !document.getElementById("scheme-compare-bar")) {
+    const bar = document.createElement("div");
+    bar.id = "scheme-compare-bar";
+    bar.className = "theme-compare-bar";
+    const schemes = [
+      { key: "s1", label: "系統一 · 石館墨黑", dot: "#262320" },
+      { key: "s2", label: "系統二 · 群青赭金", dot: "#b07d48" },
+      { key: "s2t", label: "系統二B · 群青赤褐", dot: "#a34f38" },
+      { key: "s3", label: "系統三 · 暗夜展櫃", dot: "#c6ad79" }
+    ];
+    bar.innerHTML =
+      `<span class="theme-compare-label">美學預覽</span>` +
+      schemes
+        .map(
+          (s) =>
+            `<a href="?theme=${s.key}" class="theme-pill-link ${s.key === activeTheme ? "active" : ""}" data-theme-link="${s.key}"><span class="theme-swatch" style="background:${s.dot};"></span>${s.label}</a>`
+        )
+        .join("") +
+      `<a href="palette-preview.html" class="theme-pill-link">返回總覽</a>`;
+    document.body.appendChild(bar);
+  }
+
   document.querySelectorAll("[data-theme-link]").forEach((link) => {
     const key = link.getAttribute("data-theme-link");
     link.classList.toggle("active", key === activeTheme);
-    // Preserve current hash route when clicking between Theme A / B / C!
+    // Preserve current hash route when clicking between preview themes!
     link.addEventListener("click", (e) => {
       if (window.location.hash) {
         e.preventDefault();
@@ -1721,6 +1743,47 @@ function initHomeIntroReveal() {
   });
 }
 
+function initTrowelDigCursor() {
+  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  let releaseTimer = null;
+
+  const triggerDig = (e) => {
+    const target = e.target.closest(
+      "button, a, [role='button'], .cat-nav-btn, .cat-btn-21, .btn, .stage-btn, .seg-btn, .dig-circle-btn, .auth-circle-btn, .specimen-card, .hotspot-pin, .hotspot-list-btn, .page-top-btn"
+    );
+    if (!target) return;
+
+    clearTimeout(releaseTimer);
+    document.documentElement.classList.add("trowel-digging");
+
+    // Spawn 4 subtle playful sand/earth specks flying from the trowel tip!
+    const colors = ["#b89862", "#857451", "#d9c195", "#a34f38"];
+    const vectors = [
+      [-11, -13],
+      [9, -15],
+      [-6, -20],
+      [14, -9]
+    ];
+    vectors.forEach(([vx, vy], i) => {
+      const speck = document.createElement("span");
+      speck.className = "trowel-scoop-speck";
+      speck.style.left = `${e.clientX + (i % 2 ? 2 : -2)}px`;
+      speck.style.top = `${e.clientY + 2}px`;
+      speck.style.background = colors[i % colors.length];
+      speck.style.setProperty("--dx", `${vx + (Math.random() - 0.5) * 6}px`);
+      speck.style.setProperty("--dy", `${vy + (Math.random() - 0.5) * 5}px`);
+      document.body.appendChild(speck);
+      setTimeout(() => speck.remove(), 340);
+    });
+
+    releaseTimer = setTimeout(() => {
+      document.documentElement.classList.remove("trowel-digging");
+    }, 230);
+  };
+
+  document.addEventListener("pointerdown", triggerDig, { passive: true });
+}
+
 // =========================================================================
 // Boot
 // =========================================================================
@@ -1729,7 +1792,7 @@ initScrollEffects();
 initGlobalSearch();
 initHomeIntroReveal();
 bindDigCards(document);
-initSiteAudio(document.getElementById("sound-toggle-btn"));
+initTrowelDigCursor();
 bindNavSmoothScroll();
 getRegisteredUsers();
 renderAuthUI();
