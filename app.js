@@ -1,6 +1,7 @@
 import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js";
 import { ArchaeologyViewer } from "./viewer.js";
 import { initHomeHero3D } from "./hero3d.js";
+import { initHeroTimeLapse } from "./timelapse.js";
 
 // =========================================================================
 // Storage Keys & Credentials
@@ -1555,3 +1556,7 @@ renderPartnerMarquee();
 bindStageControls();
 handleRoute();
 initHomeHero3D(document.getElementById("home-hero-3d-canvas"), "assets/models/artefact_jar.glb");
+initHeroTimeLapse(document.getElementById("home-hero-timelapse"), {
+  imgSrc: "assets/images/cuhk_hero.jpg",
+  maskSrc: "assets/images/cuhk_sky_mask.png"
+});
