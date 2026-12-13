@@ -196,7 +196,7 @@ function handleRoute() {
   }
 
   if (parts[0] === "models") {
-    renderCategoryCards("models-hub-grid");
+    renderCategoryCards("models-hub-grid", "", true);
     renderPortfolios("models-portfolio-grid");
     setActiveView("view-models", "models", "models");
     return;
@@ -242,13 +242,27 @@ function handleRoute() {
 window.addEventListener("hashchange", handleRoute);
 
 // =========================================================================
-// 4-Column 21_21 Category Buttons Renderer (Home, 3D Models Hub, & Sub-Nav)
+// 4-Column 21_21 Category Buttons Renderer (Digital Archives Hub & Sub-Nav)
 // =========================================================================
-function renderCategoryCards(targetId, activeSlug = "") {
+function renderCategoryCards(targetId, activeSlug = "", withImages = false) {
   const container = document.getElementById(targetId);
   if (!container) return;
-  container.innerHTML = CATEGORIES.map((cat) => {
+  container.innerHTML = CATEGORIES.map((cat, idx) => {
     const isActive = cat.slug === activeSlug;
+    if (withImages && cat.image) {
+      return `
+        <div class="cat-bar-21-cell">
+          <a href="#/category/${cat.slug}" class="cat-btn-21 has-image reveal-stagger ${isActive ? "active" : ""}" style="animation-delay:${idx * 65}ms;">
+            <span class="cat-btn-21-img-wrap">
+              <img src="${cat.image}" alt="${cat.name}" class="cat-btn-21-img" loading="lazy" />
+            </span>
+            <span class="cat-btn-21-label">
+              <span class="cat-btn-21-title">${cat.name}</span>
+            </span>
+          </a>
+        </div>
+      `;
+    }
     return `
       <div class="cat-bar-21-cell">
         <a href="#/category/${cat.slug}" class="cat-btn-21 ${isActive ? "active" : ""}">
@@ -257,6 +271,10 @@ function renderCategoryCards(targetId, activeSlug = "") {
       </div>
     `;
   }).join("");
+
+  if (withImages) {
+    container.querySelectorAll(".cat-btn-21.has-image").forEach((card) => attachCardTilt(card));
+  }
 }
 
 function renderPartnerMarquee() {
