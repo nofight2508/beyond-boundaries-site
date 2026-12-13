@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=nav14" />
-  <link rel="stylesheet" href="themes-motion.css?v=24" />
+  <link rel="stylesheet" href="themes-motion.css?v=25" />
   <script type="importmap">
     {
       "imports": {
@@ -27,7 +27,8 @@
     <!-- Top Row: Left Beyond Boundaries Logo + Right Site-Wide Search & Circular Portal Button -->
     <div class="header-top">
       <a href="#/" class="brand-link" aria-label="Beyond Boundaries Home">
-        <img src="assets/logos/beyond_boundaries.png" alt="Beyond Boundaries" class="brand-logo" />
+        <img src="assets/logos/beyond_boundaries.png" alt="Beyond Boundaries" class="brand-logo brand-logo-full" />
+        <img src="assets/logos/beyond_boundaries_compact.png" alt="Beyond Boundaries" class="brand-logo brand-logo-compact" />
       </a>
       <div class="header-right">
         <div class="site-search-wrap" id="site-search-wrap">
@@ -41,9 +42,9 @@
         <div class="util-divider header-search-divider"></div>
         <div class="auth-bar" id="auth-bar">
           <button class="auth-circle-btn" id="open-auth-btn" title="Student Sign In" aria-label="Student Sign In">
-            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="8" r="3.6"></circle>
-              <path d="M5.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"></path>
+            <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="7.6" r="4.2"></circle>
+              <path d="M4.2 20.5c0-4.2 3.4-7 7.8-7s7.8 2.8 7.8 7"></path>
             </svg>
           </button>
         </div>
@@ -629,6 +630,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=tl17"></script>
+  <script type="module" src="app.js?v=tl18"></script>
 </body>
 </html>

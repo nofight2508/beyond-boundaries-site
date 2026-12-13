@@ -288,6 +288,7 @@ html[data-theme="s2o"] {
 html[data-theme="s2o"] .brand-logo {
   filter: saturate(1.14) contrast(1.04);
 }
+/* Keep s2o circular fill-sweep clean (no flat background overriding the left-to-right ::before sweep!) */
 html[data-theme="s2o"] .dig-circle-btn {
   background: transparent;
   border: 1.8px solid #9e4b35;
@@ -296,8 +297,14 @@ html[data-theme="s2o"] .dig-circle-btn {
 html[data-theme="s2o"] .dig-circle-btn:hover,
 html[data-theme="s2o"] .dig-card.is-dug .dig-circle-btn,
 html[data-theme="s2o"] .home-hero-content.is-expanded .dig-circle-btn {
-  background: rgba(158, 75, 53, 0.10);
-  border-color: #7d3826;
+  --strata-1: #f8e8c4;
+  --strata-2: #e3be84;
+  --strata-3: #d2a46b;
+  --beacon-core: #ffffff;
+  --beacon-ring: #fff2b2;
+  --beacon-halo: #ffe88a;
+  background: transparent;
+  border-color: #9e4b35;
 }
 html[data-theme="s2o"] .home-editorial-left .dig-circle-btn {
   background: transparent;
@@ -306,8 +313,8 @@ html[data-theme="s2o"] .home-editorial-left .dig-circle-btn {
 }
 html[data-theme="s2o"] .home-editorial-left .dig-circle-btn:hover,
 html[data-theme="s2o"] .home-hero-content.is-expanded .home-editorial-left .dig-circle-btn {
-  background: rgba(227, 149, 121, 0.16);
-  border-color: #f4b69d;
+  background: transparent;
+  border-color: #e39579;
 }
 html[data-theme="s2o"] .card-role {
   color: #9e6d2c;
@@ -480,13 +487,25 @@ html[data-theme="b"] .site-header.scrolled {
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
 }
 
+.brand-logo-compact {
+  display: none;
+}
+
 .site-header.scrolled .header-top {
   padding-top: 6px;
   padding-bottom: 5px;
 }
 
-.site-header.scrolled .brand-logo {
-  height: 54px;
+/* When scrolled: hide subtitle lines and maximize compact "Beyond Boundaries" logo in the available space */
+.site-header.scrolled .brand-logo-full {
+  display: none;
+}
+
+.site-header.scrolled .brand-logo-compact {
+  display: block;
+  height: 52px;
+  width: auto;
+  max-width: min(440px, 42vw);
 }
 
 .site-header.scrolled .site-search-input {
@@ -675,50 +694,87 @@ html[data-theme="b"] .site-header.scrolled {
 }
 
 /* ==========================================================================
-   TRANSPARENT OUTLINE CIRCULAR BUTTON SYSTEM (Airy Architectural Style)
+   TRANSPARENT OUTLINE CIRCULAR BUTTONS + DIGITAL ARCHIVES LEFT-TO-RIGHT FILL SWEEP
    ========================================================================== */
+.auth-circle-btn,
+.fav-header-btn,
+.card-fav-btn,
+.dig-circle-btn,
+.page-top-btn {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+}
+
+.auth-circle-btn::before,
+.fav-header-btn::before,
+.card-fav-btn::before,
+.dig-circle-btn::before,
+.page-top-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--key-blue);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.auth-circle-btn:hover::before,
+.fav-header-btn:hover::before,
+.card-fav-btn:hover::before,
+.dig-circle-btn:hover::before,
+.dig-card.is-dug .dig-circle-btn::before,
+.home-hero-content.is-expanded .dig-circle-btn::before,
+.page-top-btn:hover::before {
+  clip-path: inset(0 0 0 0);
+}
+
 .auth-circle-btn {
   background: transparent;
   color: var(--key-blue);
   border: 1.8px solid var(--key-blue);
-  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  transition: color 0.28s ease, border-color 0.28s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .auth-circle-btn:hover {
-  background: rgba(158, 75, 53, 0.10);
-  color: var(--key-blue-hover);
-  border-color: var(--key-blue-hover);
+  background: transparent;
+  color: #ffffff;
+  border-color: var(--key-blue);
   transform: scale(1.05);
 }
 
-.auth-circle-btn.is-signed-in {
-  position: relative;
-}
 .auth-circle-btn.is-signed-in::after {
   content: "";
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 5px;
+  right: 5px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: #b5823c;
   box-shadow: 0 0 0 1.5px var(--bg-white);
+  z-index: 2;
 }
 
 .page-top-btn {
+  position: fixed;
   background: rgba(246, 243, 236, 0.36);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   color: var(--key-blue);
   border: 1.8px solid var(--key-blue);
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.10);
+  transition: color 0.28s ease, border-color 0.28s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .page-top-btn:hover {
-  background: rgba(158, 75, 53, 0.12);
-  color: var(--key-blue-hover);
-  border-color: var(--key-blue-hover);
+  background: transparent;
+  color: #ffffff;
+  border-color: var(--key-blue);
+  transform: translateY(-2px);
 }
 
 .hs-num {
@@ -731,7 +787,6 @@ html[data-theme="b"] .site-header.scrolled {
    MY FAVOURITES HEART BUTTONS & MODAL (Visible When Signed In)
    ========================================================================== */
 .fav-header-btn {
-  position: relative;
   width: 46px;
   height: 46px;
   min-width: 46px;
@@ -743,7 +798,7 @@ html[data-theme="b"] .site-header.scrolled {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+  transition: color 0.28s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease;
 }
 
 .fav-header-btn.has-favs {
@@ -753,9 +808,9 @@ html[data-theme="b"] .site-header.scrolled {
 }
 
 .fav-header-btn:hover {
-  background: rgba(158, 75, 53, 0.10);
-  color: var(--key-blue-hover);
-  border-color: var(--key-blue-hover);
+  background: transparent;
+  color: #ffffff;
+  border-color: var(--key-blue);
   transform: scale(1.05);
 }
 
@@ -775,10 +830,10 @@ html[data-theme="b"] .site-header.scrolled {
   line-height: 19px;
   text-align: center;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  z-index: 3;
 }
 
 .card-fav-btn {
-  position: relative;
   z-index: 8;
   width: 32px;
   height: 32px;
@@ -791,7 +846,7 @@ html[data-theme="b"] .site-header.scrolled {
   justify-content: center;
   padding: 0;
   flex-shrink: 0;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), color 0.26s ease, border-color 0.26s ease;
 }
 
 .specimen-card-visual > div:first-child {
@@ -806,9 +861,9 @@ html[data-theme="b"] .site-header.scrolled {
 }
 
 .card-fav-btn:hover {
-  transform: scale(1.12);
-  background: rgba(158, 75, 53, 0.08);
-  color: var(--key-blue);
+  transform: scale(1.1);
+  background: transparent;
+  color: #ffffff;
   border-color: var(--key-blue);
 }
 
@@ -816,6 +871,10 @@ html[data-theme="b"] .site-header.scrolled {
   background: transparent;
   color: var(--key-blue);
   border-color: var(--key-blue);
+}
+
+.card-fav-btn.is-fav:hover {
+  color: #ffffff;
 }
 
 .fav-stage-btn {
@@ -1059,15 +1118,21 @@ html[data-theme="s3"] .fav-header-btn:hover {
 .dig-circle-btn:hover,
 .dig-card.is-dug .dig-circle-btn,
 .home-hero-content.is-expanded .dig-circle-btn {
-  background: rgba(158, 75, 53, 0.10);
-  border-color: var(--key-blue-hover);
-  transform: scale(1.08);
-  box-shadow: 0 4px 14px rgba(158, 75, 53, 0.20), 0 0 16px rgba(255, 224, 140, 0.42);
+  --strata-1: #f8e8c4;
+  --strata-2: #e3be84;
+  --strata-3: #d2a46b;
+  --beacon-core: #ffffff;
+  --beacon-ring: #fff2b2;
+  --beacon-halo: #ffe88a;
+  background: transparent;
+  border-color: var(--key-blue);
+  transform: scale(1.07);
+  box-shadow: 0 4px 14px rgba(158, 75, 53, 0.22), 0 0 16px rgba(255, 224, 140, 0.45);
 }
 
 .home-editorial-left .dig-circle-btn:hover,
 .home-hero-content.is-expanded .home-editorial-left .dig-circle-btn {
-  background: rgba(227, 149, 121, 0.16);
+  background: transparent;
   border-color: #f4b69d;
 }
 
@@ -1640,9 +1705,16 @@ html[data-theme="b"] .portfolio-card:hover {
   .cat-btn-21.has-image .cat-btn-21-title {
     font-size: 13px;
   }
-  .site-header.scrolled .brand-logo {
-    width: min(320px, 88vw);
-    max-height: 82px;
+  .site-header.scrolled .brand-logo-full,
+  .brand-link.mobile-scrolled .brand-logo-full {
+    display: none;
+  }
+  .site-header.scrolled .brand-logo-compact,
+  .brand-link.mobile-scrolled .brand-logo-compact {
+    display: block;
+    width: min(330px, 86vw);
+    height: auto;
+    max-height: 46px;
   }
   .site-header.scrolled .cat-nav-btn {
     min-height: 40px;
