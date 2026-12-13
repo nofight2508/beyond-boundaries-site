@@ -1301,12 +1301,14 @@ function attachCardTilt(card) {
 
 function initScrollEffects() {
   const header = document.querySelector(".site-header");
+  const brandLink = document.querySelector(".brand-link");
   const bar = document.getElementById("scroll-progress-bar");
   const heroImg = document.querySelector(".home-hero-photo img");
 
   const onScroll = () => {
     const y = window.scrollY || 0;
     if (header) header.classList.toggle("scrolled", y > 36);
+    if (brandLink) brandLink.classList.toggle("mobile-scrolled", y > 40);
     if (bar) {
       const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
       bar.style.width = `${Math.min(100, (y / maxScroll) * 100).toFixed(1)}%`;

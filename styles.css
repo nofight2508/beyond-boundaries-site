@@ -1853,29 +1853,45 @@ a:hover {
 }
 
 @media (max-width: 820px) {
-  /* Use normal document flow on mobile so the full stacked header never crowds content when scrolling */
-  .site-header {
-    position: relative;
-  }
+  /* Mobile sticky-logo + glide-away controls:
+     Logo stays pinned at top; Search, Sign In, and 4 nav buttons smoothly glide under it when pushing upward */
+  .site-header,
   .header-top {
-    padding: 12px 14px 8px;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
+    display: contents;
   }
   .brand-link {
+    position: sticky;
+    top: 0;
+    z-index: 2100;
     width: 100%;
+    padding: 10px 14px 8px;
+    background-color: var(--bg-white);
+    border-bottom: 1px solid var(--border-light);
     justify-content: center;
+    transition: padding 0.25s ease, box-shadow 0.25s ease;
+  }
+  .brand-link.mobile-scrolled {
+    padding: 7px 14px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   }
   .brand-logo {
     height: auto;
     width: min(320px, 88vw);
-    max-height: 82px;
+    max-height: 80px;
     max-width: 100%;
+    transition: width 0.25s ease, max-height 0.25s ease;
   }
-  /* Stack Search and Student Auth/Email as two separate full-width rows */
+  .brand-link.mobile-scrolled .brand-logo {
+    width: min(215px, 60vw);
+    max-height: 50px;
+  }
+  /* Search and Student Auth/Email glide away naturally underneath the sticky logo when scrolling down */
   .header-right {
+    position: relative;
+    z-index: 1500;
     width: 100%;
+    padding: 10px 14px 6px;
+    background-color: var(--bg-white);
     flex-direction: column;
     align-items: stretch;
     gap: 8px;
@@ -1934,9 +1950,13 @@ a:hover {
     padding: 0 12px;
   }
 
-  /* 1-per-row full-width buttons for all 4 main pages */
+  /* 1-per-row full-width buttons for all 4 main pages (glide away smoothly on scroll up) */
   .category-nav-bar {
-    padding: 2px 0 12px;
+    position: relative;
+    z-index: 1400;
+    background-color: var(--bg-white);
+    border-bottom: 1px solid var(--border-light);
+    padding: 4px 0 12px;
   }
   .category-nav-inner {
     display: grid;
