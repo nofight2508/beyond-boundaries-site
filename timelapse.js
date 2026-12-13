@@ -1,6 +1,10 @@
 // Seamless Looping Day -> Sunset -> Realistic Starry Night -> Dawn -> Day Time-Lapse Engine
 // Built directly on the real CUHK Humanities Building photo + pixel-accurate sky mask + mapped windows
-// Features: Tileable fBm drifting clouds (day/sunset/moonlit-night/dawn) + Earth-rotation polar starfield
+// Features:
+//  - 100% clean dynamic sky replacing all static photo clouds
+//  - 3 parallax tileable volumetric fBm drifting cloud layers (high wisps + mid cumulus + skyline cumulus)
+//  - Earth-rotation polar starfield with real-time horizon extinction
+//  - Organic evening window lights that gradually turn off late at night until ONLY ONE lone room remains lit
 
 const CYCLE_SECONDS = 280; // Calm, realistic 24-hour time-lapse loop (1/10 speed of 28s)
 
@@ -28,34 +32,36 @@ function buildRibbonWindows(x0, x1, yTop0, yTop1, yBot0, yBot1, count, gap = 0.0
 }
 
 const WINDOWS_DEF = [
-  // Left Wing 3F
+  // Left Wing 3F (indices 0..2)
   { quad: [[0.002, 0.348], [0.023, 0.356], [0.023, 0.415], [0.002, 0.408]], hue: "warm" },
   { quad: [[0.034, 0.364], [0.093, 0.386], [0.093, 0.440], [0.034, 0.420]], hue: "warm" },
   { quad: [[0.106, 0.393], [0.158, 0.413], [0.158, 0.464], [0.106, 0.447]], hue: "soft" },
-  // Left Wing 2F
+  // Left Wing 2F (indices 3..5)
   { quad: [[0.016, 0.564], [0.080, 0.576], [0.080, 0.627], [0.016, 0.616]], hue: "warm" },
   { quad: [[0.091, 0.580], [0.142, 0.590], [0.142, 0.638], [0.091, 0.629]], hue: "amber" },
   { quad: [[0.156, 0.594], [0.201, 0.602], [0.201, 0.648], [0.156, 0.641]], hue: "warm" },
-  // Left Wing 1F
+  // Left Wing 1F (indices 6..7)
   { quad: [[0.012, 0.764], [0.074, 0.768], [0.074, 0.818], [0.012, 0.816]], hue: "soft" },
   { quad: [[0.088, 0.768], [0.132, 0.771], [0.132, 0.820], [0.088, 0.818]], hue: "warm" },
-  // Middle Wing 8 office bays above "Innovate · Inspire"
+  // Middle Wing 8 Humanities Building office bays above "Innovate · Inspire" (indices 8..15)
+  // Bay 4 (idx === 4 -> global index 12) is the lone midnight researcher room that stays lit late into the night!
   ...buildRibbonWindows(0.290, 0.513, 0.494, 0.566, 0.553, 0.621, 8, 0.004).map((quad, idx) => ({
     quad,
-    hue: idx % 3 === 0 ? "soft" : idx % 2 === 0 ? "warm" : "amber"
+    hue: idx === 4 ? "warm" : idx % 3 === 0 ? "soft" : idx % 2 === 0 ? "warm" : "amber",
+    loneSurvivor: idx === 4
   })),
-  // Center Bridge windows
+  // Center Bridge windows (indices 16..17)
   { quad: [[0.575, 0.626], [0.591, 0.623], [0.591, 0.682], [0.575, 0.684]], hue: "warm" },
   { quad: [[0.596, 0.623], [0.605, 0.621], [0.605, 0.678], [0.596, 0.680]], hue: "soft" },
-  // Right Wing 2F Ribbon (4 bays)
+  // Right Wing 2F Ribbon (indices 18..21)
   { quad: [[0.607, 0.600], [0.628, 0.596], [0.628, 0.650], [0.607, 0.653]], hue: "warm" },
   { quad: [[0.637, 0.593], [0.667, 0.587], [0.667, 0.634], [0.637, 0.639]], hue: "amber" },
   { quad: [[0.672, 0.585], [0.703, 0.579], [0.703, 0.628], [0.672, 0.634]], hue: "warm" },
   { quad: [[0.708, 0.578], [0.741, 0.572], [0.741, 0.622], [0.708, 0.628]], hue: "soft" },
-  // Right Wing Iconic Square Window
+  // Right Wing Iconic Square Window (index 22)
   { quad: [[0.804, 0.596], [0.818, 0.596], [0.818, 0.620], [0.804, 0.620]], hue: "warm" },
-  // Ground-floor Glass Lobby Entrance (stays warmly lit at dusk/night)
-  { quad: [[0.777, 0.785], [0.878, 0.783], [0.878, 0.865], [0.777, 0.867]], hue: "lobby", alwaysEvening: true }
+  // Ground-floor Glass Lobby Entrance (index 23 — stays lit during evening, then turns off in deep midnight)
+  { quad: [[0.777, 0.785], [0.878, 0.783], [0.878, 0.865], [0.777, 0.867]], hue: "lobby", isLobby: true }
 ];
 
 // Real campus lampposts in the photo
@@ -115,8 +121,8 @@ function periodicNoise(x, y, periodX, seed) {
   return lerp(lerp(a, b, u), lerp(c, d, u), v);
 }
 
-// Generate a seamlessly tileable fibrous fBm cloud alpha canvas once on startup (<12ms)
-function buildCloudTexture(cw, ch, { baseFreqX, baseFreqY, seed, lowCut, highCut, softPower = 1.35 }) {
+// Generate a seamlessly tileable volumetric fBm cloud alpha canvas once on startup
+function buildCloudTexture(cw, ch, { baseFreqX, baseFreqY, seed, lowCut, highCut, softPower = 1.35, vTop = 0.02, vMidTop = 0.22, vMidBot = 0.72, vBot = 0.98 }) {
   const c = document.createElement("canvas");
   c.width = cw;
   c.height = ch;
@@ -126,8 +132,7 @@ function buildCloudTexture(cw, ch, { baseFreqX, baseFreqY, seed, lowCut, highCut
 
   for (let y = 0; y < ch; y++) {
     const ny = y / ch;
-    // Soft feather near very top and near roofline so clouds sit naturally in mid-upper sky
-    const vEnv = smoothstep(0.02, 0.22, ny) * (1 - smoothstep(0.70, 0.98, ny));
+    const vEnv = smoothstep(vTop, vMidTop, ny) * (1 - smoothstep(vMidBot, vBot, ny));
     for (let x = 0; x < cw; x++) {
       const nx = x / cw;
       let val = 0;
@@ -144,15 +149,15 @@ function buildCloudTexture(cw, ch, { baseFreqX, baseFreqY, seed, lowCut, highCut
       }
       val /= norm;
 
-      // Shape wispy cloud formations with realistic soft edges
       const shaped = smoothstep(lowCut, highCut, val) * vEnv;
       const alpha = Math.pow(shaped, softPower);
-      // Slight self-shading: brighter top of clouds, slightly softer underside
-      const shade = Math.round(lerp(222, 255, smoothstep(0.2, 0.8, 1 - ny * 0.5 + val * 0.35)));
+      // Natural volumetric self-shading: sunlit top crests brighter, cloud belly slightly cooler/softer
+      const lightShade = smoothstep(0.18, 0.85, (1 - ny * 0.62) + (val - 0.5) * 0.55);
+      const shade = Math.round(lerp(205, 255, lightShade));
       const idx = (y * cw + x) * 4;
       data[idx] = shade;
       data[idx + 1] = shade;
-      data[idx + 2] = shade;
+      data[idx + 2] = Math.min(255, shade + 4);
       data[idx + 3] = Math.round(clamp01(alpha) * 255);
     }
   }
@@ -169,7 +174,6 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
   const skyMaskImg = new Image();
   let loadedCount = 0;
 
-  // Offscreen compositing buffers (at crisp internal resolution matching photo 1024x598)
   const W = 1024;
   const H = 598;
   canvas.width = W;
@@ -180,38 +184,58 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
   skyBuf.height = H;
   const skyCtx = skyBuf.getContext("2d");
 
-  // Two parallax tileable photographic fBm cloud sheets (high wispy cirrus + fuller drifting cumulus)
+  // 3 parallax tileable volumetric fBm cloud decks (high wispy cirrus, mid billowing cumulus, low skyline cumulus)
+  // Every single cloud in the sky — including low cumulus passing right behind the CUHK roofs — drifts naturally!
   const CLOUD_W = 384;
   const CLOUD_H = 192;
-  const cloudSheetFar = buildCloudTexture(CLOUD_W, CLOUD_H, {
+  const cloudSheetHigh = buildCloudTexture(CLOUD_W, CLOUD_H, {
     baseFreqX: 4,
     baseFreqY: 3,
     seed: 13.7,
-    lowCut: 0.45,
+    lowCut: 0.46,
     highCut: 0.78,
-    softPower: 1.45
+    softPower: 1.45,
+    vTop: 0.0,
+    vMidTop: 0.16,
+    vMidBot: 0.68,
+    vBot: 0.96
   });
-  const cloudSheetNear = buildCloudTexture(CLOUD_W, CLOUD_H, {
+  const cloudSheetMid = buildCloudTexture(CLOUD_W, CLOUD_H, {
     baseFreqX: 5,
     baseFreqY: 4,
     seed: 57.2,
-    lowCut: 0.50,
-    highCut: 0.82,
-    softPower: 1.3
+    lowCut: 0.49,
+    highCut: 0.80,
+    softPower: 1.25,
+    vTop: 0.08,
+    vMidTop: 0.28,
+    vMidBot: 0.78,
+    vBot: 0.99
+  });
+  const cloudSheetLow = buildCloudTexture(CLOUD_W, CLOUD_H, {
+    baseFreqX: 6,
+    baseFreqY: 4,
+    seed: 91.4,
+    lowCut: 0.51,
+    highCut: 0.81,
+    softPower: 1.18,
+    vTop: 0.22,
+    vMidTop: 0.45,
+    vMidBot: 0.88,
+    vBot: 1.0
   });
 
-  // Reusable small offscreen buffer for dynamic cloud tinting (Day / Sunset / Moonlit Night / Dawn)
+  // Reusable small offscreen buffer for dynamic cloud tinting (preserving volumetric top/belly shading via multiply!)
   const cloudTintBuf = document.createElement("canvas");
   cloudTintBuf.width = CLOUD_W;
   cloudTintBuf.height = CLOUD_H;
   const cloudTintCtx = cloudTintBuf.getContext("2d");
 
-  // Realistic Astronomical Starfield in Polar Coordinates around Virtual Celestial Pole
-  // Simulates genuine Earth rotation: every star traces a smooth curved celestial arc across the CUHK sky!
+  // Realistic Astronomical Starfield in Polar Coordinates around Virtual Celestial Pole (Earth's rotation!)
   const POLE_X = W * 0.12;
   const POLE_Y = -H * 0.24;
   const MAX_STAR_R = Math.hypot(W - POLE_X, H * 0.64 - POLE_Y) * 1.04;
-  const EARTH_ROT_RAD_PER_SEC = 0.0085; // Gentle, unmistakable celestial rotation (~0.5 deg/sec)
+  const EARTH_ROT_RAD_PER_SEC = 0.0085;
 
   const STAR_PALETTE = [
     "214, 228, 255", // B/A blue-white
@@ -222,7 +246,6 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
   ];
 
   const stars = Array.from({ length: 760 }, (_, i) => {
-    // Uniform area distribution across full 2*PI disk around the Celestial Pole (zero edge seams!)
     const uR = hash01(i * 1.37 + 19.1);
     const theta0 = hash01(i * 2.71 + 43.7) * Math.PI * 2;
     const dist = Math.sqrt(uR) * MAX_STAR_R;
@@ -236,16 +259,13 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
     let hasHalo = false;
 
     if (rMag > 0.976) {
-      // ~18 brightest 1st-magnitude stars across full celestial sphere
-      radius = 0.98 + (rMag - 0.976) * 11.0; // ~0.98 - 1.24px
+      radius = 0.98 + (rMag - 0.976) * 11.0;
       baseAlpha = 0.74 + (rMag - 0.976) * 8.0;
       hasHalo = true;
     } else if (rMag > 0.88) {
-      // Medium 2nd-3rd magnitude stars
       radius = 0.66 + (rMag - 0.88) * 2.4;
       baseAlpha = 0.42 + (rMag - 0.88) * 2.4;
     } else {
-      // Faint natural field stars
       radius = 0.36 + Math.pow(rMag, 1.8) * 0.34;
       baseAlpha = 0.15 + rMag * 0.28;
     }
@@ -272,21 +292,34 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
   let meteor = { active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 0.55 };
   let nextMeteorIn = 14 + Math.random() * 16;
 
-  // Autonomous calm window light states (each window switches ON/OFF organically at night)
-  const winStates = WINDOWS_DEF.map((w, idx) => ({
-    ...w,
-    isOn: w.alwaysEvening ? true : idx % 3 === 0 || idx % 5 === 0,
-    level: 0,
-    nextToggle: 4.0 + ((idx * 3.17) % 14.0),
-    baseIntensity: w.alwaysEvening ? 0.86 : 0.62 + (idx % 4) * 0.09
-  }));
+  // Autonomous window states with staggered late-night wind-down:
+  // After the starry sky rotates for a while (t ~ 0.55..0.635), rooms across the Humanities Building
+  // switch off one by one until ONLY ONE lone office window (loneSurvivor) stays lit through deep midnight!
+  const winStates = WINDOWS_DEF.map((w, idx) => {
+    const orderJitter = hash01(idx * 5.73 + 17.2);
+    // Spread turn-off times across t = 0.555 .. 0.635 (lobby turns off around 0.625)
+    const extinguishAt = w.loneSurvivor
+      ? 0.99
+      : w.isLobby
+      ? 0.625
+      : 0.555 + orderJitter * 0.080;
+
+    return {
+      ...w,
+      isOn: w.loneSurvivor || w.isLobby ? true : idx % 3 === 0 || idx % 5 === 0,
+      level: 0,
+      nextToggle: 4.0 + ((idx * 3.17) % 14.0),
+      extinguishAt,
+      baseIntensity: w.loneSurvivor ? 0.94 : w.isLobby ? 0.84 : 0.64 + (idx % 4) * 0.09
+    };
+  });
 
   let running = true;
   let visible = true;
   let lastTime = performance.now();
-  let simTime = 0; // Continuous clock for clouds & Earth rotation (pauses smoothly when hidden)
+  let simTime = 0;
 
-  // Optional ?tl=0..1 URL param for quick phase inspection; default starts naturally in bright sunny CUHK day
+  // Optional ?tl=0..1 URL param for quick phase inspection; default starts in bright sunny CUHK day
   const urlTl = new URLSearchParams(window.location.search).get("tl");
   const startFrac = urlTl !== null && !Number.isNaN(parseFloat(urlTl)) ? clamp01(parseFloat(urlTl)) : 0.08;
   let elapsed = CYCLE_SECONDS * startFrac;
@@ -305,16 +338,18 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
 
   function drawTintedClouds(sheet, driftPx, yOffset, drawH, rgbStr, opacity) {
     if (opacity <= 0.01) return;
-    // Tint cloud mask cleanly in small offscreen canvas
+    // Tint cloud while keeping volumetric top-to-belly shading intact
     cloudTintCtx.clearRect(0, 0, CLOUD_W, CLOUD_H);
     cloudTintCtx.globalCompositeOperation = "source-over";
     cloudTintCtx.drawImage(sheet, 0, 0);
-    cloudTintCtx.globalCompositeOperation = "source-in";
+    cloudTintCtx.globalCompositeOperation = "source-atop";
     cloudTintCtx.fillStyle = rgbStr;
     cloudTintCtx.fillRect(0, 0, CLOUD_W, CLOUD_H);
+    // Restore subtle self-shading highlight using multiply with original sheet
+    cloudTintCtx.globalCompositeOperation = "multiply";
+    cloudTintCtx.drawImage(sheet, 0, 0);
     cloudTintCtx.globalCompositeOperation = "source-over";
 
-    // Tile seamlessly across the entire sky width W
     const tileW = W;
     const shift = ((driftPx % tileW) + tileW) % tileW;
     skyCtx.save();
@@ -328,59 +363,54 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
     skyCtx.clearRect(0, 0, W, H);
 
     const warmAmt = Math.max(sunsetAmt, dawnAmt);
-    const skyColorBlend = Math.max(nightAmt * 0.88, sunsetAmt * 0.86, dawnAmt * 0.82);
 
-    // 1. Dynamic atmospheric sky backdrop (sunset / starry night / dawn)
-    if (skyColorBlend > 0.01) {
-      skyCtx.save();
-      skyCtx.globalAlpha = clamp01(skyColorBlend);
+    // 1. 100% Opaque Dynamic Atmospheric Sky Backdrop (Day Azure -> Golden Sunset -> Deep Night -> Rose Dawn)
+    // Completely replaces the frozen static clouds from the original photo so ALL visible clouds drift naturally!
+    const grad = skyCtx.createLinearGradient(0, 0, 0, H * 0.62);
 
-      const grad = skyCtx.createLinearGradient(0, 0, 0, H * 0.60);
-      const topR = Math.round(lerp(lerp(44, 56, warmAmt), 7, nightAmt));
-      const topG = Math.round(lerp(lerp(116, 68, warmAmt), 12, nightAmt));
-      const topB = Math.round(lerp(lerp(192, 128, warmAmt), 28, nightAmt));
+    const topR = Math.round(lerp(lerp(36, 56, warmAmt), 7, nightAmt));
+    const topG = Math.round(lerp(lerp(106, 68, warmAmt), 12, nightAmt));
+    const topB = Math.round(lerp(lerp(186, 128, warmAmt), 28, nightAmt));
 
-      const midR = Math.round(lerp(lerp(82, 128, warmAmt), 13, nightAmt));
-      const midG = Math.round(lerp(lerp(148, 96, warmAmt), 22, nightAmt));
-      const midB = Math.round(lerp(lerp(212, 134, warmAmt), 44, nightAmt));
+    const midR = Math.round(lerp(lerp(76, 128, warmAmt), 13, nightAmt));
+    const midG = Math.round(lerp(lerp(148, 96, warmAmt), 22, nightAmt));
+    const midB = Math.round(lerp(lerp(214, 134, warmAmt), 44, nightAmt));
 
-      const hWarmR = sunsetAmt >= dawnAmt ? 236 : 226;
-      const hWarmG = sunsetAmt >= dawnAmt ? 132 : 148;
-      const hWarmB = sunsetAmt >= dawnAmt ? 78 : 162;
+    const hWarmR = sunsetAmt >= dawnAmt ? 236 : 226;
+    const hWarmG = sunsetAmt >= dawnAmt ? 132 : 148;
+    const hWarmB = sunsetAmt >= dawnAmt ? 78 : 162;
 
-      const botR = Math.round(lerp(lerp(132, hWarmR, warmAmt), 25, nightAmt));
-      const botG = Math.round(lerp(lerp(182, hWarmG, warmAmt), 37, nightAmt));
-      const botB = Math.round(lerp(lerp(226, hWarmB, warmAmt), 60, nightAmt));
+    const botR = Math.round(lerp(lerp(146, hWarmR, warmAmt), 24, nightAmt));
+    const botG = Math.round(lerp(lerp(194, hWarmG, warmAmt), 36, nightAmt));
+    const botB = Math.round(lerp(lerp(232, hWarmB, warmAmt), 58, nightAmt));
 
-      grad.addColorStop(0, `rgb(${topR},${topG},${topB})`);
-      grad.addColorStop(0.54, `rgb(${midR},${midG},${midB})`);
-      grad.addColorStop(1, `rgb(${botR},${botG},${botB})`);
+    grad.addColorStop(0, `rgb(${topR},${topG},${topB})`);
+    grad.addColorStop(0.52, `rgb(${midR},${midG},${midB})`);
+    grad.addColorStop(1, `rgb(${botR},${botG},${botB})`);
 
-      skyCtx.fillStyle = grad;
+    skyCtx.fillStyle = grad;
+    skyCtx.fillRect(0, 0, W, H * 0.66);
+
+    // Soft warm horizon sun glow during Sunset / Sunrise
+    if (warmAmt > 0.02) {
+      const sunX = sunsetAmt >= dawnAmt ? W * 0.68 : W * 0.34;
+      const sunY = H * 0.46;
+      const sunGrad = skyCtx.createRadialGradient(sunX, sunY, 10, sunX, sunY, W * 0.48);
+      sunGrad.addColorStop(0, `rgba(255, 194, 124, ${(warmAmt * 0.56).toFixed(3)})`);
+      sunGrad.addColorStop(0.5, `rgba(230, 118, 86, ${(warmAmt * 0.24).toFixed(3)})`);
+      sunGrad.addColorStop(1, "rgba(230, 118, 86, 0)");
+      skyCtx.fillStyle = sunGrad;
       skyCtx.fillRect(0, 0, W, H * 0.66);
+    }
 
-      // Soft warm horizon sun glow during Sunset / Sunrise
-      if (warmAmt > 0.02) {
-        const sunX = sunsetAmt >= dawnAmt ? W * 0.68 : W * 0.34;
-        const sunY = H * 0.46;
-        const sunGrad = skyCtx.createRadialGradient(sunX, sunY, 10, sunX, sunY, W * 0.48);
-        sunGrad.addColorStop(0, `rgba(255, 194, 124, ${(warmAmt * 0.56).toFixed(3)})`);
-        sunGrad.addColorStop(0.5, `rgba(230, 118, 86, ${(warmAmt * 0.24).toFixed(3)})`);
-        sunGrad.addColorStop(1, "rgba(230, 118, 86, 0)");
-        skyCtx.fillStyle = sunGrad;
-        skyCtx.fillRect(0, 0, W, H * 0.66);
-      }
-
-      // Subtle Shatin horizon light-dome glow at night
-      if (nightAmt > 0.08) {
-        const dome = skyCtx.createLinearGradient(0, H * 0.28, 0, H * 0.62);
-        dome.addColorStop(0, "rgba(42, 58, 88, 0)");
-        dome.addColorStop(0.65, `rgba(48, 64, 92, ${(nightAmt * 0.16).toFixed(3)})`);
-        dome.addColorStop(1, `rgba(74, 82, 98, ${(nightAmt * 0.28).toFixed(3)})`);
-        skyCtx.fillStyle = dome;
-        skyCtx.fillRect(0, H * 0.26, W, H * 0.40);
-      }
-      skyCtx.restore();
+    // Subtle Shatin horizon light-dome glow at night
+    if (nightAmt > 0.08) {
+      const dome = skyCtx.createLinearGradient(0, H * 0.28, 0, H * 0.62);
+      dome.addColorStop(0, "rgba(42, 58, 88, 0)");
+      dome.addColorStop(0.65, `rgba(48, 64, 92, ${(nightAmt * 0.16).toFixed(3)})`);
+      dome.addColorStop(1, `rgba(74, 82, 98, ${(nightAmt * 0.28).toFixed(3)})`);
+      skyCtx.fillStyle = dome;
+      skyCtx.fillRect(0, H * 0.26, W, H * 0.40);
     }
 
     // 2. Photorealistic Astronomical Starfield slowly rotating with Earth's rotation around Celestial Pole
@@ -405,13 +435,11 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       skyCtx.fill();
       skyCtx.restore();
 
-      // Polar-rotated stars: smooth curved celestial arcs with real-time horizon extinction
       for (const s of stars) {
         const ang = s.theta0 + rotAngle;
         const sx = POLE_X + Math.cos(ang) * s.dist;
         const sy = POLE_Y + Math.sin(ang) * s.dist;
 
-        // Skip off-sky stars for speed
         if (sx < -4 || sx > W + 4 || sy < -4 || sy > H * 0.60) continue;
 
         const horizonFade = smoothstep(H * 0.56, H * 0.10, sy);
@@ -438,7 +466,6 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
         skyCtx.fill();
       }
 
-      // Delicate, ultra-thin realistic meteor
       if (meteor.active) {
         const p = meteor.life / meteor.maxLife;
         const mAlpha = starVis * Math.sin(p * Math.PI) * 0.65;
@@ -458,31 +485,34 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       }
     }
 
-    // 3. Natural Drifting Parallax Clouds (ALWAYS moving in Day, Sunset, Moonlit Night, & Dawn!)
-    // Drawn AFTER stars so drifting night clouds realistically pass in front of the rotating starfield!
+    // 3. Three Parallax Volumetric Drifting Cloud Layers (high wisps + mid cumulus + low skyline cumulus)
+    // All clouds — including low clouds passing right behind the building roofs — drift smoothly!
     const dayCloudW = clamp01(1 - nightAmt - warmAmt * 0.7);
     const cWarmR = sunsetAmt >= dawnAmt ? 255 : 246;
     const cWarmG = sunsetAmt >= dawnAmt ? 186 : 190;
     const cWarmB = sunsetAmt >= dawnAmt ? 136 : 204;
 
-    const cloudR = Math.round(lerp(lerp(255, cWarmR, warmAmt), 34, nightAmt));
-    const cloudG = Math.round(lerp(lerp(255, cWarmG, warmAmt), 46, nightAmt));
-    const cloudB = Math.round(lerp(lerp(255, cWarmB, warmAmt), 70, nightAmt));
-    const cloudRGB = `rgb(${cloudR},${cloudG},${cloudB})`;
+    const hiR = Math.round(lerp(lerp(248, cWarmR, warmAmt), 46, nightAmt));
+    const hiG = Math.round(lerp(lerp(251, cWarmG, warmAmt), 60, nightAmt));
+    const hiB = Math.round(lerp(lerp(255, cWarmB, warmAmt), 88, nightAmt));
 
-    // Subtle silvery-blue edge tint for higher wispy layer
-    const farR = Math.round(lerp(lerp(245, cWarmR, warmAmt), 48, nightAmt));
-    const farG = Math.round(lerp(lerp(250, cWarmG, warmAmt), 62, nightAmt));
-    const farB = Math.round(lerp(lerp(255, cWarmB, warmAmt), 90, nightAmt));
-    const farRGB = `rgb(${farR},${farG},${farB})`;
+    const midCR = Math.round(lerp(lerp(255, cWarmR, warmAmt), 34, nightAmt));
+    const midCG = Math.round(lerp(lerp(254, cWarmG, warmAmt), 46, nightAmt));
+    const midCB = Math.round(lerp(lerp(252, cWarmB, warmAmt), 70, nightAmt));
 
-    const farAlpha = 0.34 * dayCloudW + 0.44 * warmAmt + 0.34 * nightAmt;
-    const nearAlpha = 0.44 * dayCloudW + 0.52 * warmAmt + 0.42 * nightAmt;
+    const lowCR = Math.round(lerp(lerp(252, cWarmR, warmAmt), 30, nightAmt));
+    const lowCG = Math.round(lerp(lerp(250, cWarmG, warmAmt), 40, nightAmt));
+    const lowCB = Math.round(lerp(lerp(248, cWarmB, warmAmt), 64, nightAmt));
 
-    drawTintedClouds(cloudSheetFar, timeSec * 5.6, -H * 0.02, H * 0.54, farRGB, farAlpha);
-    drawTintedClouds(cloudSheetNear, timeSec * 10.4 + 260, H * 0.08, H * 0.56, cloudRGB, nearAlpha);
+    const hiAlpha = 0.42 * dayCloudW + 0.44 * warmAmt + 0.30 * nightAmt;
+    const midAlpha = 0.62 * dayCloudW + 0.56 * warmAmt + 0.36 * nightAmt;
+    const lowAlpha = 0.72 * dayCloudW + 0.58 * warmAmt + 0.38 * nightAmt;
 
-    // 4. Clip the entire sky + rotating stars + drifting clouds strictly behind CUHK rooftops & trees
+    drawTintedClouds(cloudSheetHigh, timeSec * 4.8 + 80, -H * 0.02, H * 0.48, `rgb(${hiR},${hiG},${hiB})`, hiAlpha);
+    drawTintedClouds(cloudSheetMid, timeSec * 8.4 + 340, H * 0.06, H * 0.52, `rgb(${midCR},${midCG},${midCB})`, midAlpha);
+    drawTintedClouds(cloudSheetLow, timeSec * 12.2 + 610, H * 0.16, H * 0.48, `rgb(${lowCR},${lowCG},${lowCB})`, lowAlpha);
+
+    // 4. Clip entire sky + rotating stars + all drifting clouds strictly behind CUHK rooftops & trees
     skyCtx.globalCompositeOperation = "destination-in";
     skyCtx.drawImage(skyMaskImg, 0, 0, W, H);
     skyCtx.globalCompositeOperation = "source-over";
@@ -501,9 +531,9 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       // 1. Soft exterior bloom halo around the lit window
       const cx = (w.quad[0][0] + w.quad[1][0] + w.quad[2][0] + w.quad[3][0]) * 0.25 * W;
       const cy = (w.quad[0][1] + w.quad[1][1] + w.quad[2][1] + w.quad[3][1]) * 0.25 * H;
-      const rad = w.alwaysEvening ? 68 : 26;
+      const rad = w.isLobby ? 68 : w.loneSurvivor ? 34 : 26;
       const halo = ctx.createRadialGradient(cx, cy, 2, cx, cy, rad);
-      halo.addColorStop(0, `rgba(${r},${g},${b},${(glow * 0.36).toFixed(3)})`);
+      halo.addColorStop(0, `rgba(${r},${g},${b},${(glow * 0.38).toFixed(3)})`);
       halo.addColorStop(1, `rgba(${r},${g},${b},0)`);
       ctx.globalCompositeOperation = "screen";
       ctx.fillStyle = halo;
@@ -550,6 +580,39 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
     ctx.restore();
   }
 
+  function updateWindowStateForTime(t, dt, eveningFactor, instant = false) {
+    for (const w of winStates) {
+      if (eveningFactor <= 0.12) {
+        // Daytime / post-sunrise: all interior lights off
+        w.isOn = false;
+      } else if (w.loneSurvivor) {
+        // The ONE dedicated late-night Humanities Building room stays lit through deep midnight until dawn!
+        w.isOn = true;
+      } else if (t >= w.extinguishAt) {
+        // Late-night wind-down: after the starry sky rotates for a while, rooms extinguish one by one
+        // until ONLY the loneSurvivor room remains lit across the Humanities Building!
+        w.isOn = false;
+      } else if (w.isLobby) {
+        w.isOn = true;
+      } else {
+        // Dusk & early starry night: organic random room light activity
+        w.nextToggle -= dt;
+        if (w.nextToggle <= 0) {
+          const targetProb = t < 0.50 ? 0.62 : 0.48;
+          w.isOn = Math.random() < targetProb;
+          w.nextToggle = 6.0 + Math.random() * 14.0;
+        }
+      }
+
+      const targetLevel = w.isOn ? 1 : 0;
+      if (instant) {
+        w.level = targetLevel;
+      } else {
+        w.level += (targetLevel - w.level) * Math.min(1, dt * 2.2);
+      }
+    }
+  }
+
   function frame(now) {
     if (!running) return;
     requestAnimationFrame(frame);
@@ -568,23 +631,8 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
     const dawnAmt = smoothstep(0.73, 0.84, t) * (1 - smoothstep(0.86, 0.97, t));
     const eveningFactor = smoothstep(0.27, 0.43, t) * (1 - smoothstep(0.76, 0.89, t));
 
-    // Calm, natural autonomous window light switching during dusk & night
-    for (const w of winStates) {
-      if (w.alwaysEvening) {
-        w.isOn = true;
-      } else if (eveningFactor > 0.14) {
-        w.nextToggle -= dt;
-        if (w.nextToggle <= 0) {
-          const targetProb = t < 0.62 ? 0.62 : 0.38;
-          w.isOn = Math.random() < targetProb;
-          w.nextToggle = 6.0 + Math.random() * 16.0;
-        }
-      } else {
-        w.isOn = false;
-      }
-      const targetLevel = w.isOn ? 1 : 0;
-      w.level += (targetLevel - w.level) * Math.min(1, dt * 2.2);
-    }
+    // Update organic evening lights + staggered late-night wind-down to ONE lone Humanities Building room
+    updateWindowStateForTime(t, dt, eveningFactor, false);
 
     // Rare subtle meteor during deep starry night
     if (nightAmt > 0.70) {
@@ -647,11 +695,11 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       ctx.fillRect(0, 0, W, H);
     }
 
-    // 3. Always composite pixel-masked drifting clouds (+ sunset/night/dawn sky & Earth-rotation stars)
+    // 3. Always composite pixel-masked clean sky + drifting clouds (+ rotating stars at night)
     drawSkyLayer(nightAmt, sunsetAmt, dawnAmt, simTime);
     ctx.drawImage(skyBuf, 0, 0, W, H);
 
-    // 4. Render calmly switching warm interior building window lights + glowing campus lampposts
+    // 4. Render building window lights + glowing campus lampposts
     drawWindowLights(eveningFactor);
 
     if (onPhaseUpdate) {
@@ -668,11 +716,7 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
     if (loadedCount === 2) {
       const initT = elapsed / CYCLE_SECONDS;
       const initEvening = smoothstep(0.27, 0.43, initT) * (1 - smoothstep(0.76, 0.89, initT));
-      if (initEvening > 0.15) {
-        for (const w of winStates) {
-          w.level = w.isOn ? 1 : 0;
-        }
-      }
+      updateWindowStateForTime(initT, 0, initEvening, true);
       lastTime = performance.now();
       requestAnimationFrame(frame);
     }

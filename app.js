@@ -1,6 +1,6 @@
 import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js";
 import { ArchaeologyViewer } from "./viewer.js";
-import { initHeroTimeLapse } from "./timelapse.js?v=3";
+import { initHeroTimeLapse } from "./timelapse.js?v=4";
 
 // =========================================================================
 // Storage Keys & Credentials
@@ -1647,5 +1647,5 @@ bindStageControls();
 handleRoute();
 initHeroTimeLapse(document.getElementById("home-hero-timelapse"), {
   imgSrc: "assets/images/cuhk_hero.jpg",
-  maskSrc: "assets/images/cuhk_sky_mask.png"
+  maskSrc: "assets/images/cuhk_sky_mask.png?v=2"
 });
