@@ -1179,7 +1179,7 @@ function renderAuthUI() {
     `;
     document.getElementById("signout-btn").addEventListener("click", () => setCurrentUser(null));
   } else {
-    bar.innerHTML = `<button class="auth-circle-btn" id="open-auth-btn" title="Student Sign In">SIGN<br />IN</button>`;
+    bar.innerHTML = `<button class="auth-circle-btn" id="open-auth-btn" title="Student Sign In">SIGN <br />IN</button>`;
     document.getElementById("open-auth-btn").addEventListener("click", () => openAuthModal("signin"));
   }
 }
