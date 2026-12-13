@@ -171,18 +171,49 @@ function syncAutoSpinButton(spinning) {
 }
 
 // =========================================================================
-// Hash Router (Home, 3D Models Hub, 4 Category Pages, Specimen 3D, Portfolios, Team, Contact)
+// Hybrid Router: Continuous Flow (Home -> Digital Archives -> Team -> Contact)
+// + Dedicated Sub-Views for Individual Categories & 3D Specimen Lab
 // =========================================================================
-function setActiveView(viewId, topCatKey, utilKey) {
-  document.querySelectorAll(".view-panel").forEach((el) => {
-    el.classList.toggle("active", el.id === viewId);
-  });
+let isFlowMode = true;
+
+function highlightTopNav(topCatKey) {
   document.querySelectorAll(".cat-nav-btn").forEach((a) => {
     a.classList.toggle("active", a.getAttribute("data-topcat") === topCatKey);
   });
-  document.querySelectorAll(".util-link").forEach((a) => {
-    a.classList.toggle("active", a.getAttribute("data-util") === utilKey);
+}
+
+function showContinuousFlow(targetSectionId = null, navKey = "home", smooth = true) {
+  const wasFlow = isFlowMode;
+  isFlowMode = true;
+
+  // Render all flow sections so continuous scrolling always has fresh content
+  renderCategoryCards("models-hub-grid", "", true);
+  renderPortfolios("models-portfolio-grid");
+  renderTeamPage();
+
+  document.querySelectorAll(".view-panel").forEach((el) => {
+    el.classList.toggle("active", el.classList.contains("flow-section"));
   });
+  highlightTopNav(navKey);
+
+  requestAnimationFrame(() => {
+    if (!targetSectionId || targetSectionId === "view-home") {
+      window.scrollTo({ top: 0, behavior: smooth && wasFlow ? "smooth" : "instant" });
+    } else {
+      const target = document.getElementById(targetSectionId);
+      if (target) {
+        target.scrollIntoView({ behavior: smooth && wasFlow ? "smooth" : "instant", block: "start" });
+      }
+    }
+  });
+}
+
+function setActiveSubView(viewId, topCatKey) {
+  isFlowMode = false;
+  document.querySelectorAll(".view-panel").forEach((el) => {
+    el.classList.toggle("active", el.id === viewId);
+  });
+  highlightTopNav(topCatKey);
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
@@ -191,20 +222,33 @@ function handleRoute() {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
 
   if (parts.length === 0) {
-    setActiveView("view-home", "home", "home");
+    showContinuousFlow("view-home", "home", true);
     return;
   }
 
   if (parts[0] === "models") {
-    renderCategoryCards("models-hub-grid", "", true);
-    renderPortfolios("models-portfolio-grid");
-    setActiveView("view-models", "models", "models");
+    showContinuousFlow("view-models", "models", true);
+    return;
+  }
+
+  if (parts[0] === "portfolios") {
+    showContinuousFlow("section-student-portfolios", "models", true);
+    return;
+  }
+
+  if (parts[0] === "team") {
+    showContinuousFlow("view-team", "team", true);
+    return;
+  }
+
+  if (parts[0] === "contact") {
+    showContinuousFlow("view-contact", "contact", true);
     return;
   }
 
   if (parts[0] === "category" && parts[1]) {
     renderCategoryPage(parts[1]);
-    setActiveView("view-category", "models", "models");
+    setActiveSubView("view-category", "models");
     return;
   }
 
@@ -214,32 +258,36 @@ function handleRoute() {
       window.location.hash = "#/models";
       return;
     }
-    setActiveView("view-specimen", "models", "models");
+    setActiveSubView("view-specimen", "models");
     openSpecimenPage(getSpecimenData(baseSp));
     return;
   }
 
-  if (parts[0] === "portfolios") {
-    renderPortfolios("portfolio-grid");
-    setActiveView("view-portfolios", "models", "models");
-    return;
-  }
-
-  if (parts[0] === "team") {
-    renderTeamPage();
-    setActiveView("view-team", "team", "team");
-    return;
-  }
-
-  if (parts[0] === "contact") {
-    setActiveView("view-contact", "contact", "contact");
-    return;
-  }
-
-  setActiveView("view-home", "home", "home");
+  showContinuousFlow("view-home", "home", true);
 }
 
 window.addEventListener("hashchange", handleRoute);
+
+// Ensure clicking a nav button scrolls smoothly even if the hash is already active
+function bindNavSmoothScroll() {
+  const routeMap = {
+    "#/": ["view-home", "home"],
+    "#/models": ["view-models", "models"],
+    "#/portfolios": ["section-student-portfolios", "models"],
+    "#/team": ["view-team", "team"],
+    "#/contact": ["view-contact", "contact"]
+  };
+  document.querySelectorAll(".cat-nav-btn, .footer-nav-list a, .brand-link").forEach((link) => {
+    link.addEventListener("click", (e) => {
+      const href = link.getAttribute("href");
+      if (routeMap[href] && window.location.hash === href) {
+        e.preventDefault();
+        const [secId, key] = routeMap[href];
+        showContinuousFlow(secId, key, true);
+      }
+    });
+  });
+}
 
 // =========================================================================
 // 4-Column 21_21 Category Buttons Renderer (Digital Archives Hub & Sub-Nav)
@@ -1313,8 +1361,28 @@ function initScrollEffects() {
       const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
       bar.style.width = `${Math.min(100, (y / maxScroll) * 100).toFixed(1)}%`;
     }
-    if (heroImg && y < 400) {
-      heroImg.style.objectPosition = `center ${52 + y * 0.04}%`;
+    if (heroImg && y < 500) {
+      heroImg.style.objectPosition = `center ${50 + y * 0.04}%`;
+    }
+
+    // Live scroll-spy for the continuous flow sections
+    if (isFlowMode) {
+      const sections = [
+        { id: "view-contact", key: "contact" },
+        { id: "view-team", key: "team" },
+        { id: "view-models", key: "models" },
+        { id: "view-home", key: "home" }
+      ];
+      const probeY = y + 240;
+      let currentKey = "home";
+      for (const s of sections) {
+        const el = document.getElementById(s.id);
+        if (el && el.offsetTop <= probeY) {
+          currentKey = s.key;
+          break;
+        }
+      }
+      highlightTopNav(currentKey);
     }
   };
   window.addEventListener("scroll", onScroll, { passive: true });
@@ -1480,9 +1548,9 @@ function initGlobalSearch() {
 initThemeState();
 initScrollEffects();
 initGlobalSearch();
+bindNavSmoothScroll();
 getRegisteredUsers();
 renderAuthUI();
-renderCategoryCards("home-category-grid");
 renderPartnerMarquee();
 bindStageControls();
 handleRoute();

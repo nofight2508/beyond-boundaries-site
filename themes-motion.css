@@ -641,7 +641,31 @@ html[data-theme="b"] .portfolio-card:hover {
 }
 
 /* Mobile responsiveness for new dynamic blocks */
+/* Continuous Single-Page Scroll Rhythm (Beyond Boundaries -> Digital Archives -> The Team -> Contact) */
+.flow-section {
+  scroll-margin-top: 132px;
+}
+
+.flow-area {
+  padding-top: 28px;
+  padding-bottom: 12px;
+}
+
+#view-contact .flow-area {
+  padding-bottom: 52px;
+}
+
 @media (max-width: 820px) {
+  .flow-section {
+    scroll-margin-top: 74px;
+  }
+  .flow-area {
+    padding-top: 14px;
+    padding-bottom: 6px;
+  }
+  #view-contact .flow-area {
+    padding-bottom: 28px;
+  }
   .home-hero-stage {
     min-height: 0;
   }
