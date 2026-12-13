@@ -1303,7 +1303,7 @@ function initScrollEffects() {
   const header = document.querySelector(".site-header");
   const brandLink = document.querySelector(".brand-link");
   const bar = document.getElementById("scroll-progress-bar");
-  const heroImg = document.querySelector(".home-hero-photo img");
+  const heroImg = document.querySelector(".home-hero-bg-img");
 
   const onScroll = () => {
     const y = window.scrollY || 0;

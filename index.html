@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=nav14" />
-  <link rel="stylesheet" href="themes-motion.css?v=7" />
+  <link rel="stylesheet" href="themes-motion.css?v=8" />
   <script type="importmap">
     {
       "imports": {
@@ -71,19 +71,16 @@
          ================================================================== -->
     <main id="view-home" class="view-panel">
       <div class="home-viewport">
-        <!-- 21_21 Signature Full-Bleed Architectural Campus Banner -->
-        <div class="home-hero-photo">
-          <img src="assets/images/cuhk_hero.jpg" alt="Department of Anthropology, Humanities Building, The Chinese University of Hong Kong" />
-        </div>
+        <!-- Immersive Blended Hero Stage: CUHK Campus Photo as Living Background for Intro & Live 3D -->
+        <section class="home-hero-stage">
+          <img src="assets/images/cuhk_hero.jpg" alt="Department of Anthropology, Humanities Building, The Chinese University of Hong Kong" class="home-hero-bg-img" />
+          <div class="home-hero-scrim"></div>
 
-        <div class="home-main-area">
-          <!-- Centered White Editorial Card with Live Interactive 3D Artifact Showcase -->
-          <article class="home-clm-area">
+          <div class="home-hero-content">
             <div class="home-editorial-split">
               <div class="home-editorial-left">
-                <div class="cnt-ttl">
-                  <h2>A 3D model repository for archaeological learning</h2>
-                </div>
+                <div class="home-hero-kicker">Department of Anthropology · CUHK</div>
+                <h1 class="home-hero-title">A 3D model repository for archaeological learning</h1>
                 <p class="home-intro-copy">
                   Our project “Beyond Boundaries: Expanding Archaeological Learning through Technology” aims to make archaeological resources accessible to everyone interested in learning more about archaeology, regardless of their background or ability. We present a repository with an accessible collection of 3D-scanned archaeological materials from diverse contexts, helping students explore and learn beyond the limits of physical access.
                 </p>
@@ -98,8 +95,8 @@
                 </div>
               </div>
             </div>
-          </article>
-        </div>
+          </div>
+        </section>
 
         <!-- Partner Institutions Logo-Only Seamless Marquee (Immediately Visible at Bottom of Opening Screen) -->
         <section class="partners-band" aria-label="Collaborating Institutions">

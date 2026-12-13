@@ -223,60 +223,115 @@ html[data-theme="b"] .site-header.scrolled {
 }
 
 /* ==========================================================================
-   DYNAMIC EFFECT #1: Ken Burns Campus Banner + Live Interactive 3D Hero Box
+   DYNAMIC EFFECT #1: Immersive Blended CUHK Campus Background + Live 3D Vitrine
    ========================================================================== */
-.home-hero-photo {
+.home-hero-stage {
   position: relative;
-  height: 225px;
+  flex: 1;
+  width: 100%;
+  min-height: 440px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1d2220;
 }
 
-.home-hero-photo img {
+.home-hero-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 50%;
   will-change: transform;
-  animation: ken-burns-slow 24s ease-in-out infinite alternate;
+  animation: ken-burns-slow 26s ease-in-out infinite alternate;
+  z-index: 0;
+}
+
+.home-hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(
+      105deg,
+      rgba(16, 22, 20, 0.80) 0%,
+      rgba(22, 31, 28, 0.64) 52%,
+      rgba(18, 25, 23, 0.44) 100%
+    ),
+    linear-gradient(
+      to top,
+      rgba(16, 20, 18, 0.45) 0%,
+      transparent 40%
+    );
+}
+
+.home-hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 1145px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 44px 36px;
 }
 
 @keyframes ken-burns-slow {
   0% { transform: scale(1.0) translateY(0px); }
-  100% { transform: scale(1.075) translateY(-6px); }
+  100% { transform: scale(1.08) translateY(-6px); }
 }
 
 .home-editorial-split {
   display: grid;
-  grid-template-columns: 1.3fr 0.7fr;
-  gap: 32px;
+  grid-template-columns: 1.28fr 0.72fr;
+  gap: 40px;
   align-items: center;
   margin-bottom: 0;
 }
 
-.home-editorial-left .cnt-ttl {
-  margin: 0 0 14px;
-  text-align: left;
-}
-
-.home-editorial-left .cnt-ttl::before {
-  display: none;
-}
-
-.home-editorial-left .cnt-ttl h2 {
-  padding: 0 0 10px;
-  border-bottom: 2px solid var(--key-blue);
+.home-hero-kicker {
   display: inline-block;
-  font-size: 21px;
-  line-height: 1.35;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e4d4b3;
+  margin-bottom: 12px;
+}
+
+.home-hero-title {
+  margin: 0 0 18px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid rgba(228, 212, 179, 0.65);
+  font-size: clamp(24px, 2.8vw, 34px);
+  line-height: 1.25;
+  font-weight: 500;
+  color: #ffffff;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
 }
 
 .home-editorial-left .home-intro-copy {
   text-align: left;
   margin: 0;
-  max-width: none;
+  max-width: 650px;
+  font-size: 15.5px;
+  line-height: 1.9;
+  color: rgba(250, 248, 243, 0.94);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.38);
 }
 
+/* Floating Frosted-Glass Live 3D Showcase Vitrine over the Campus Photo */
 .home-hero-3d-card {
   position: relative;
-  height: 220px;
-  border: 1px solid var(--border-light);
+  height: 280px;
+  border: 1px solid rgba(255, 255, 255, 0.30);
   border-radius: var(--radius);
-  background: var(--stage-light);
+  background: rgba(248, 245, 238, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -303,26 +358,30 @@ html[data-theme="b"] .site-header.scrolled {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
-  color: var(--ink-gray);
+  font-size: 12px;
+  color: #f4efe6;
 }
 
 .hero3d-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 5px 10px;
-  font-size: 11px;
-  background: var(--bg-white);
-  border-top: 1px solid var(--border-light);
-  color: var(--ink-gray);
+  padding: 8px 12px;
+  font-size: 11.5px;
+  background: rgba(20, 24, 22, 0.72);
+  border-top: 1px solid rgba(255, 255, 255, 0.20);
+  color: rgba(244, 239, 230, 0.88);
   line-height: 1.3;
 }
 
 .hero3d-bar a {
   font-weight: 600;
-  color: var(--key-blue);
-  font-size: 11px;
+  color: #e4d4b3;
+  font-size: 11.5px;
+}
+
+.hero3d-bar a:hover {
+  color: #ffffff;
 }
 
 /* ==========================================================================
@@ -572,15 +631,31 @@ html[data-theme="b"] .portfolio-card:hover {
 
 /* Mobile responsiveness for new dynamic blocks */
 @media (max-width: 820px) {
+  .home-hero-stage {
+    min-height: 0;
+  }
+  .home-hero-content {
+    padding: 24px 16px 26px;
+  }
   .home-editorial-split {
     grid-template-columns: 1fr;
-    gap: 14px;
+    gap: 18px;
   }
-  .home-hero-photo {
-    height: 140px;
+  .home-hero-kicker {
+    font-size: 10px;
+    margin-bottom: 8px;
+  }
+  .home-hero-title {
+    font-size: 21px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+  }
+  .home-editorial-left .home-intro-copy {
+    font-size: 13.5px;
+    line-height: 1.8;
   }
   .home-hero-3d-card {
-    height: 165px;
+    height: 215px;
   }
   .cat-btn-21.has-image {
     min-height: 196px;
@@ -622,7 +697,7 @@ html[data-theme="b"] .portfolio-card:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-hero-photo img,
+  .home-hero-bg-img,
   .reveal-stagger,
   .view-panel.active .clm-area,
   .view-panel.active .home-clm-area {
