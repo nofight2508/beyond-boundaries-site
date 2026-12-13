@@ -22,24 +22,24 @@ export const CATEGORIES = [
     description: "Comparative faunal remains from Hong Kong and regional archaeological sites."
   },
   {
-    slug: "features",
-    index: "03",
-    name: "Archaeological Features/Sites",
-    image: "assets/thumbnails/feature_tholos_a.png",
-    shortDesc: "Tombs & site architecture",
-    subtitle: "Spatial Architecture",
-    restricted: false,
-    description: "Metre-scale 3D recordings of architectural structures and excavation contexts."
-  },
-  {
     slug: "artefacts",
-    index: "04",
+    index: "03",
     name: "Artefacts",
     image: "assets/thumbnails/artefact_jar.png",
     shortDesc: "Ceramics & material culture",
     subtitle: "Portable Material Culture",
     restricted: false,
     description: "Digitized portable ceramics and worked artefacts for typology and surface study."
+  },
+  {
+    slug: "features",
+    index: "04",
+    name: "Archaeological Features/Sites",
+    image: "assets/thumbnails/feature_tholos_a.png",
+    shortDesc: "Tombs & site architecture",
+    subtitle: "Spatial Architecture",
+    restricted: false,
+    description: "Metre-scale 3D recordings of architectural structures and excavation contexts."
   }
 ];
 
