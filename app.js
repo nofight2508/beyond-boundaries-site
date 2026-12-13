@@ -1338,11 +1338,146 @@ function initThemeState() {
   });
 }
 
+function initGlobalSearch() {
+  const input = document.getElementById("site-search-input");
+  const dropdown = document.getElementById("site-search-dropdown");
+  const wrap = document.getElementById("site-search-wrap");
+  if (!input || !dropdown || !wrap) return;
+
+  const buildSearchIndex = () => {
+    const entries = [];
+    // 1. All 3D Specimens (with live professor overrides!)
+    SPECIMENS.forEach((base) => {
+      const sp = getSpecimenData(base);
+      entries.push({
+        type: "3D Model",
+        title: sp.titleHtml || sp.title,
+        subtitle: `${sp.category} · ${sp.sampleNo} · ${sp.site}`,
+        thumb: sp.thumbnail,
+        hash: `#/specimen/${sp.id}`,
+        haystack: `${sp.title} ${sp.sampleNo} ${sp.site} ${sp.period} ${sp.category} ${sp.material} ${sp.species || ""} ${sp.element || ""} ${sp.scannedBy} ${sp.summary}`.toLowerCase()
+      });
+    });
+    // 2. All 4 Categories
+    CATEGORIES.forEach((c) => {
+      entries.push({
+        type: "Category",
+        title: c.name,
+        subtitle: c.description,
+        thumb: c.image,
+        hash: `#/category/${c.slug}`,
+        haystack: `${c.name} ${c.subtitle} ${c.description} digital archives 3d models`.toLowerCase()
+      });
+    });
+    // 3. Student Portfolios
+    STUDENT_PORTFOLIOS.forEach((p) => {
+      const sp = SPECIMENS.find((s) => s.id === p.specimenId);
+      entries.push({
+        type: "Portfolio",
+        title: p.title,
+        subtitle: `${p.student} · ${p.category}`,
+        thumb: sp?.thumbnail || "",
+        hash: `#/models`,
+        haystack: `${p.title} ${p.student} ${p.method} ${p.excerpt} ${p.category} portfolio`.toLowerCase()
+      });
+    });
+    // 4. The Team (Lead, Collaborators, Students)
+    [...(TEAM_DATA.lead || []), ...(TEAM_DATA.faculty || []), ...(TEAM_DATA.students || [])].forEach((m) => {
+      entries.push({
+        type: "Team",
+        title: m.name,
+        subtitle: m.role || m.affiliation || "The Team",
+        thumb: "",
+        hash: `#/team`,
+        haystack: `${m.name} ${m.role || ""} ${m.affiliation || ""} ${m.bio || ""} ${m.focus || ""} ${m.contribution || ""} team professor`.toLowerCase()
+      });
+    });
+    // 5. Contact & Home quick matches
+    entries.push({
+      type: "Page",
+      title: "Contact the Professor",
+      subtitle: "Department of Anthropology, CUHK · Inquiries & Access",
+      thumb: "",
+      hash: `#/contact`,
+      haystack: "contact email professor inquiry anthropology cuhk message".toLowerCase()
+    });
+    return entries;
+  };
+
+  const renderResults = (query) => {
+    const q = query.trim().toLowerCase();
+    if (!q) {
+      dropdown.classList.remove("open");
+      dropdown.innerHTML = "";
+      return;
+    }
+    const terms = q.split(/\s+/).filter(Boolean);
+    const matches = buildSearchIndex()
+      .filter((item) => terms.every((t) => item.haystack.includes(t)))
+      .slice(0, 8);
+
+    if (!matches.length) {
+      dropdown.innerHTML = `<div class="search-empty">No results for "${query.replace(/</g, "&lt;")}"</div>`;
+      dropdown.classList.add("open");
+      return;
+    }
+
+    dropdown.innerHTML = matches
+      .map(
+        (m) => `
+      <a href="${m.hash}" class="search-result-item" role="option">
+        ${m.thumb ? `<img src="${m.thumb}" alt="" class="search-result-thumb" />` : ""}
+        <div class="search-result-body">
+          <div class="search-result-title">${m.title}</div>
+          <div class="search-result-sub">${m.subtitle}</div>
+        </div>
+        <span class="search-result-type">${m.type}</span>
+      </a>
+    `
+      )
+      .join("");
+
+    dropdown.querySelectorAll(".search-result-item").forEach((a) => {
+      a.addEventListener("click", () => {
+        dropdown.classList.remove("open");
+        input.blur();
+      });
+    });
+    dropdown.classList.add("open");
+  };
+
+  input.addEventListener("input", () => renderResults(input.value));
+  input.addEventListener("focus", () => {
+    if (input.value.trim()) renderResults(input.value);
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      dropdown.classList.remove("open");
+      input.blur();
+    } else if (e.key === "Enter") {
+      const first = dropdown.querySelector(".search-result-item");
+      if (first) {
+        e.preventDefault();
+        window.location.hash = first.getAttribute("href");
+        dropdown.classList.remove("open");
+        input.blur();
+      }
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!wrap.contains(e.target)) {
+      dropdown.classList.remove("open");
+    }
+  });
+}
+
 // =========================================================================
 // Boot
 // =========================================================================
 initThemeState();
 initScrollEffects();
+initGlobalSearch();
 getRegisteredUsers();
 renderAuthUI();
 renderCategoryCards("home-category-grid");

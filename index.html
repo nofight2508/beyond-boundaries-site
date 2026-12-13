@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=nav8" />
-  <link rel="stylesheet" href="themes-motion.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=nav9" />
+  <link rel="stylesheet" href="themes-motion.css?v=4" />
   <script type="importmap">
     {
       "imports": {
@@ -24,12 +24,21 @@
 
   <!-- Exact 21_21 DESIGN SIGHT Dual-Tier Fixed Header -->
   <header class="site-header">
-    <!-- Top Row: Centered Beyond Boundaries Logo + Right Circular Portal Button -->
+    <!-- Top Row: Left Beyond Boundaries Logo + Right Site-Wide Search & Circular Portal Button -->
     <div class="header-top">
       <a href="#/" class="brand-link" aria-label="Beyond Boundaries Home">
         <img src="assets/logos/beyond_boundaries.png" alt="Beyond Boundaries" class="brand-logo" />
       </a>
       <div class="header-right">
+        <div class="site-search-wrap" id="site-search-wrap">
+          <svg class="site-search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="search" id="site-search-input" class="site-search-input" placeholder="Search 3D models, sites, team..." autocomplete="off" aria-label="Search entire website" />
+          <div class="site-search-dropdown" id="site-search-dropdown" role="listbox" aria-label="Search results"></div>
+        </div>
+        <div class="util-divider header-search-divider"></div>
         <div class="auth-bar" id="auth-bar">
           <button class="auth-circle-btn" id="open-auth-btn" title="Student Sign In">SIGN<br />IN</button>
         </div>
