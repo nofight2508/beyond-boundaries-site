@@ -234,7 +234,7 @@ html[data-theme="b"] .site-header.scrolled {
   display: flex;
   align-items: stretch;
   justify-content: center;
-  background: #141a24 url("assets/images/cuhk_hero_neutral.jpg") center 50% / cover no-repeat;
+  background: #141a24 url("assets/images/cuhk_hero_neutral.jpg?v=2") center 50% / cover no-repeat;
 }
 
 .home-hero-bg-img {
@@ -338,24 +338,147 @@ html[data-theme="b"] .site-header.scrolled {
 
 .home-hero-title {
   margin: 0;
-  padding-bottom: 0;
-  border-bottom: 2px solid transparent;
   font-size: clamp(22px, 2.5vw, 31px);
   line-height: 1.25;
   font-weight: 500;
   color: #ffffff;
   letter-spacing: 0.01em;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.42);
+}
+
+.home-intro-heading-zone {
+  padding-bottom: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: 0;
   transition:
     margin-bottom 0.45s cubic-bezier(0.22, 1, 0.36, 1),
     padding-bottom 0.45s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.4s ease;
 }
 
-.home-hero-content.is-expanded .home-hero-title {
+.home-hero-content.is-expanded .home-intro-heading-zone {
   margin-bottom: 16px;
   padding-bottom: 14px;
   border-bottom-color: rgba(239, 225, 194, 0.72);
+}
+
+/* ==========================================================================
+   SITE-WIDE ARCHAEOLOGICAL "DIG" REVEAL SYSTEM (Circular Button Matching SIGN IN)
+   ========================================================================== */
+.dig-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.dig-head-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.dig-circle-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 50%;
+  background: var(--key-blue);
+  color: #ffffff;
+  border: none;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  align-self: flex-end;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dig-circle-btn:hover,
+.dig-card.is-dug .dig-circle-btn,
+.home-hero-content.is-expanded .dig-circle-btn {
+  background: var(--key-blue-hover);
+  transform: scale(1.07);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.24);
+}
+
+/* Subtle crisp ring on dark hero background so DIG pops cleanly against night sky */
+.home-editorial-left .dig-circle-btn {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.30), 0 0 0 1.5px rgba(255, 255, 255, 0.28);
+}
+
+.dig-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.34s ease;
+}
+
+.dig-body > .dig-body-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.dig-card.is-dug .dig-body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* Keep cards compact & sleek when collapsed, smoothly expanding when dug */
+.portfolio-card.dig-card,
+.team-card.dig-card {
+  justify-content: flex-start;
+  gap: 0;
+}
+
+.portfolio-card.dig-card .dig-body-inner,
+.team-card.dig-card .dig-body-inner {
+  padding-top: 0;
+  transition: padding-top 0.36s ease;
+}
+
+.portfolio-card.dig-card.is-dug .dig-body-inner,
+.team-card.dig-card.is-dug .dig-body-inner {
+  padding-top: 12px;
+}
+
+.specimen-card.dig-card .specimen-card-body {
+  padding: 16px 18px;
+}
+
+.specimen-card.dig-card .dig-body-inner {
+  padding-top: 0;
+  transition: padding-top 0.36s ease;
+}
+
+.specimen-card.dig-card.is-dug .dig-body-inner {
+  padding-top: 12px;
+}
+
+.dig-sidebar-card {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.portfolio-grid,
+.team-grid,
+.specimen-grid {
+  align-items: start;
+}
+
+.dig-contact-card {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  padding: 18px 22px;
+  background: var(--bg-white);
+  margin-bottom: 30px;
 }
 
 .home-intro-body-wrap {
@@ -739,9 +862,24 @@ html[data-theme="b"] .portfolio-card:hover {
   .home-hero-title {
     font-size: 19px;
   }
-  .home-hero-content.is-expanded .home-hero-title {
+  .home-hero-content.is-expanded .home-intro-heading-zone {
     margin-bottom: 10px;
     padding-bottom: 8px;
+  }
+  .dig-circle-btn {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    font-size: 10px;
+  }
+  .portfolio-grid,
+.team-grid,
+.specimen-grid {
+  align-items: start;
+}
+
+.dig-contact-card {
+    padding: 14px 16px;
   }
   .home-editorial-left .home-intro-copy {
     font-size: 13.5px;

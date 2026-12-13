@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=nav14" />
-  <link rel="stylesheet" href="themes-motion.css?v=14" />
+  <link rel="stylesheet" href="themes-motion.css?v=15" />
   <script type="importmap">
     {
       "imports": {
@@ -77,10 +77,13 @@
           <div class="home-hero-scrim"></div>
 
           <div class="home-hero-content" id="home-hero-content">
-            <div class="home-editorial-left" id="home-intro-card" tabindex="0" aria-expanded="false">
-              <div class="home-intro-heading-zone">
-                <div class="home-hero-kicker">Department of Anthropology · CUHK</div>
-                <h1 class="home-hero-title">A 3D model repository for archaeological learning</h1>
+            <div class="home-editorial-left" id="home-intro-card" aria-expanded="false">
+              <div class="home-intro-heading-zone dig-head">
+                <div class="dig-head-text">
+                  <div class="home-hero-kicker">Department of Anthropology · CUHK</div>
+                  <h1 class="home-hero-title">A 3D model repository for archaeological learning</h1>
+                </div>
+                <button type="button" class="dig-circle-btn" id="home-dig-btn" aria-label="Dig to reveal project overview">DIG</button>
               </div>
               <div class="home-intro-body-wrap">
                 <p class="home-intro-copy">
@@ -249,13 +252,21 @@
 
             <!-- Right Sidebar -->
             <aside class="lab-sidebar">
-              <div>
-                <div style="font-size:11px; font-weight:600; color:var(--key-blue); text-transform:uppercase;" id="side-category">Category</div>
-                <h3 style="font-size:18px; font-weight:600; margin:4px 0 8px; line-height:1.35;" id="side-title">Specimen</h3>
-                <p style="font-size:13px; color:var(--ink-nav); margin:0;" id="side-summary"></p>
+              <div class="dig-card dig-sidebar-card" aria-expanded="false">
+                <div class="dig-head">
+                  <div class="dig-head-text">
+                    <div style="font-size:11px; font-weight:600; color:var(--key-blue); text-transform:uppercase;" id="side-category">Category</div>
+                    <h3 style="font-size:18px; font-weight:600; margin:4px 0 0; line-height:1.35;" id="side-title">Specimen</h3>
+                  </div>
+                  <button type="button" class="dig-circle-btn" aria-label="Dig to reveal specimen details">DIG</button>
+                </div>
+                <div class="dig-body">
+                  <div class="dig-body-inner">
+                    <p style="font-size:13px; color:var(--ink-nav); margin:12px 0 14px;" id="side-summary"></p>
+                    <table class="spec-meta-table" id="side-meta-table"></table>
+                  </div>
+                </div>
               </div>
-
-              <table class="spec-meta-table" id="side-meta-table"></table>
 
               <div>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -328,24 +339,38 @@
             <h2>CONTACT</h2>
           </div>
 
-          <dl class="info-dl">
-            <div class="info-dl-row">
-              <dt>Project Lead</dt>
-              <dd>Prof. Christina Cheung — Assistant Professor, Department of Anthropology, CUHK</dd>
+          <div class="dig-card dig-contact-card" aria-expanded="false">
+            <div class="dig-head">
+              <div class="dig-head-text">
+                <div class="card-role">Department of Anthropology · CUHK</div>
+                <h3 style="font-size:18px; font-weight:600; margin:2px 0 4px;">Project &amp; Department Information</h3>
+                <div class="card-affil" style="margin-bottom:0;">Humanities Building, New Asia College, The Chinese University of Hong Kong</div>
+              </div>
+              <button type="button" class="dig-circle-btn" aria-label="Dig to reveal contact information">DIG</button>
             </div>
-            <div class="info-dl-row">
-              <dt>Department</dt>
-              <dd>Department of Anthropology, Faculty of Arts, The Chinese University of Hong Kong</dd>
+            <div class="dig-body">
+              <div class="dig-body-inner">
+                <dl class="info-dl" style="margin-top:16px; margin-bottom:0;">
+                  <div class="info-dl-row">
+                    <dt>Project Lead</dt>
+                    <dd>Prof. Christina Cheung — Assistant Professor, Department of Anthropology, CUHK</dd>
+                  </div>
+                  <div class="info-dl-row">
+                    <dt>Department</dt>
+                    <dd>Department of Anthropology, Faculty of Arts, The Chinese University of Hong Kong</dd>
+                  </div>
+                  <div class="info-dl-row">
+                    <dt>Location</dt>
+                    <dd>Humanities Building, New Asia College, Shatin, New Territories, Hong Kong</dd>
+                  </div>
+                  <div class="info-dl-row">
+                    <dt>Student Access</dt>
+                    <dd>Registered student email &amp; password required for the Human Bones collection.</dd>
+                  </div>
+                </dl>
+              </div>
             </div>
-            <div class="info-dl-row">
-              <dt>Location</dt>
-              <dd>Humanities Building, New Asia College, Shatin, New Territories, Hong Kong</dd>
-            </div>
-            <div class="info-dl-row">
-              <dt>Student Access</dt>
-              <dd>Registered student email &amp; password required for the Human Bones collection.</dd>
-            </div>
-          </dl>
+          </div>
 
           <h3 class="sub-ttl">Send a Message to the Professor</h3>
           <form id="contact-form">
@@ -584,6 +609,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=tl5"></script>
+  <script type="module" src="app.js?v=tl6"></script>
 </body>
 </html>

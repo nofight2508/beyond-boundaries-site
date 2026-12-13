@@ -1,6 +1,6 @@
 import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js";
 import { ArchaeologyViewer } from "./viewer.js";
-import { initHeroTimeLapse } from "./timelapse.js?v=5";
+import { initHeroTimeLapse } from "./timelapse.js?v=6";
 
 // =========================================================================
 // Storage Keys & Credentials
@@ -416,7 +416,7 @@ function renderCategoryPage(slug) {
             ? `${sp.dimsMeters.x.toFixed(1)} × ${sp.dimsMeters.y.toFixed(1)} m`
             : `${(sp.dimsMeters.x * 100).toFixed(1)} × ${(sp.dimsMeters.y * 100).toFixed(1)} cm`;
         return `
-        <article class="specimen-card" data-go-specimen="${sp.id}">
+        <article class="specimen-card dig-card" data-go-specimen="${sp.id}" aria-expanded="false">
           <div class="specimen-card-visual">
             <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; font-weight:600;">
               <span style="color:var(--key-blue);">${sp.sampleNo}</span>
@@ -428,11 +428,21 @@ function renderCategoryPage(slug) {
             <div style="font-size:11px; color:var(--ink-gray); text-align:center;">${sp.site} · ${sp.period}</div>
           </div>
           <div class="specimen-card-body">
-            <h3>${sp.titleHtml || sp.title}</h3>
-            <p>${sp.summaryHtml || sp.summary}</p>
-            <div class="specimen-card-meta">
-              <span>${sp.element || sp.material}</span>
-              <span style="color:var(--key-blue); font-weight:600;">Inspect 3D &gt;&gt;</span>
+            <div class="dig-head">
+              <div class="dig-head-text">
+                <h3 style="margin:0 0 4px;">${sp.titleHtml || sp.title}</h3>
+                <div class="card-affil" style="margin-bottom:0;">${sp.element || sp.material} · ${sp.site}</div>
+              </div>
+              <button type="button" class="dig-circle-btn" aria-label="Dig to reveal specimen details">DIG</button>
+            </div>
+            <div class="dig-body">
+              <div class="dig-body-inner">
+                <p style="margin:0 0 12px;">${sp.summaryHtml || sp.summary}</p>
+                <div class="specimen-card-meta">
+                  <span>${sp.element || sp.material}</span>
+                  <span style="color:var(--key-blue); font-weight:600;">Inspect 3D &gt;&gt;</span>
+                </div>
+              </div>
             </div>
           </div>
         </article>
@@ -444,10 +454,12 @@ function renderCategoryPage(slug) {
       card.classList.add("reveal-stagger");
       card.style.animationDelay = `${idx * 65}ms`;
       attachCardTilt(card);
-      card.addEventListener("click", () => {
+      card.addEventListener("click", (e) => {
+        if (e.target.closest(".dig-circle-btn")) return;
         window.location.hash = `#/specimen/${card.getAttribute("data-go-specimen")}`;
       });
     });
+    bindDigCards(grid);
   };
 
   document.getElementById("cat-search-input").addEventListener("input", renderGrid);
@@ -1085,22 +1097,29 @@ function renderPortfolios(targetId = "portfolio-grid") {
   grid.innerHTML = STUDENT_PORTFOLIOS.map((p) => {
     const linkedSp = SPECIMENS.find((s) => s.id === p.specimenId);
     return `
-    <article class="portfolio-card">
-      <div>
-        ${linkedSp && linkedSp.thumbnail ? `<div class="portfolio-thumb-wrap"><img src="${linkedSp.thumbnail}" alt="${linkedSp.title}" /></div>` : ""}
-        <div class="card-role">${p.student} · ${p.year}</div>
-        <h3>${p.title}</h3>
-        <div class="card-affil">${p.method}</div>
-        <p>${p.excerpt}</p>
-        <div class="metric-chips">
-          ${p.metrics.map((m) => `<span class="metric-chip">${m}</span>`).join("")}
+    <article class="portfolio-card dig-card" aria-expanded="false">
+      ${linkedSp && linkedSp.thumbnail ? `<div class="portfolio-thumb-wrap"><img src="${linkedSp.thumbnail}" alt="${linkedSp.title}" /></div>` : ""}
+      <div class="dig-head">
+        <div class="dig-head-text">
+          <div class="card-role">${p.student} · ${p.year}</div>
+          <h3 style="margin:2px 0 4px;">${p.title}</h3>
+          <div class="card-affil" style="margin-bottom:0;">${p.method}</div>
         </div>
+        <button type="button" class="dig-circle-btn" aria-label="Dig to reveal portfolio details">DIG</button>
       </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="btn btn-primary btn-sm" data-view-dossier="${p.id}">
-          ${user ? "Full Dossier" : "Student Login"}
-        </button>
-        <a href="#/specimen/${p.specimenId}" class="btn btn-sm">3D Model</a>
+      <div class="dig-body">
+        <div class="dig-body-inner">
+          <p>${p.excerpt}</p>
+          <div class="metric-chips" style="margin-bottom:14px;">
+            ${p.metrics.map((m) => `<span class="metric-chip">${m}</span>`).join("")}
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" data-view-dossier="${p.id}">
+              ${user ? "Full Dossier" : "Student Login"}
+            </button>
+            <a href="#/specimen/${p.specimenId}" class="btn btn-sm">3D Model</a>
+          </div>
+        </div>
       </div>
     </article>
   `;
@@ -1111,6 +1130,7 @@ function renderPortfolios(targetId = "portfolio-grid") {
     card.style.animationDelay = `${idx * 75}ms`;
     attachCardTilt(card);
   });
+  bindDigCards(grid);
 
   grid.querySelectorAll("[data-view-dossier]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1158,16 +1178,23 @@ function renderTeamPage() {
     leadEl.innerHTML = TEAM_DATA.lead
       .map(
         (p) => `
-      <article class="team-card">
-        <div>
-          <div class="card-role">${p.role}</div>
-          <h3>${p.name}</h3>
-          <div class="card-affil">${p.affiliation}</div>
-          <p>${p.bio}</p>
+      <article class="team-card dig-card" aria-expanded="false">
+        <div class="dig-head">
+          <div class="dig-head-text">
+            <div class="card-role">${p.role}</div>
+            <h3 style="margin:2px 0 4px;">${p.name}</h3>
+            <div class="card-affil" style="margin-bottom:0;">${p.affiliation}</div>
+          </div>
+          <button type="button" class="dig-circle-btn" aria-label="Dig to reveal biography">DIG</button>
         </div>
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid var(--border-light); padding-top:12px;">
-          <span style="font-size:12px; color:var(--ink-gray);">Research: ${p.focus}</span>
-          ${p.specimenId ? `<a href="#/specimen/${p.specimenId}" class="btn btn-sm">Inspect 3D Model &gt;&gt;</a>` : ""}
+        <div class="dig-body">
+          <div class="dig-body-inner">
+            <p>${p.bio}</p>
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid var(--border-light); padding-top:12px; margin-top:12px;">
+              <span style="font-size:12px; color:var(--ink-gray);">Research: ${p.focus}</span>
+              ${p.specimenId ? `<a href="#/specimen/${p.specimenId}" class="btn btn-sm">Inspect 3D Model &gt;&gt;</a>` : ""}
+            </div>
+          </div>
         </div>
       </article>
     `
@@ -1198,20 +1225,29 @@ function renderTeamPage() {
   document.getElementById("team-students-grid").innerHTML = TEAM_DATA.students
     .map(
       (s) => `
-    <article class="team-card">
-      <div>
-        <div class="card-role">${s.role}</div>
-        <h3>${s.name}</h3>
-        <div class="card-affil">${s.affiliation}</div>
-        <p>${s.contribution}</p>
+    <article class="team-card dig-card" aria-expanded="false">
+      <div class="dig-head">
+        <div class="dig-head-text">
+          <div class="card-role">${s.role}</div>
+          <h3 style="margin:2px 0 4px;">${s.name}</h3>
+          <div class="card-affil" style="margin-bottom:0;">${s.affiliation}</div>
+        </div>
+        <button type="button" class="dig-circle-btn" aria-label="Dig to reveal student contribution">DIG</button>
       </div>
-      <div style="border-top:1px solid var(--border-light); padding-top:12px;">
-        <a href="#/specimen/${s.specimenId}" class="btn btn-sm">Inspect 3D Model &gt;&gt;</a>
+      <div class="dig-body">
+        <div class="dig-body-inner">
+          <p>${s.contribution}</p>
+          <div style="border-top:1px solid var(--border-light); padding-top:12px; margin-top:12px;">
+            <a href="#/specimen/${s.specimenId}" class="btn btn-sm">Inspect 3D Model &gt;&gt;</a>
+          </div>
+        </div>
       </div>
     </article>
   `
     )
     .join("");
+
+  bindDigCards(document.getElementById("view-team"));
 }
 
 // =========================================================================
@@ -1542,20 +1578,80 @@ function initGlobalSearch() {
   });
 }
 
+function bindDigCards(root = document) {
+  if (!root) return;
+  root.querySelectorAll(".dig-card").forEach((card) => {
+    if (card.dataset.digBound === "1") return;
+    card.dataset.digBound = "1";
+    const btn = card.querySelector(".dig-circle-btn");
+    if (!btn) return;
+
+    let closeTimer = null;
+    let pinnedByTap = false;
+
+    const openDig = () => {
+      clearTimeout(closeTimer);
+      card.classList.add("is-dug");
+      card.setAttribute("aria-expanded", "true");
+    };
+
+    const closeDig = () => {
+      clearTimeout(closeTimer);
+      pinnedByTap = false;
+      card.classList.remove("is-dug");
+      card.setAttribute("aria-expanded", "false");
+    };
+
+    // Only touching the circular DIG button reveals the detailed content
+    btn.addEventListener("mouseenter", openDig);
+
+    // Keep open smoothly while reading or clicking links inside the revealed panel
+    card.addEventListener("mouseenter", () => {
+      if (card.classList.contains("is-dug")) clearTimeout(closeTimer);
+    });
+
+    card.addEventListener("mouseleave", () => {
+      if (!pinnedByTap && card.classList.contains("is-dug")) {
+        clearTimeout(closeTimer);
+        closeTimer = setTimeout(closeDig, 180);
+      }
+    });
+
+    // Touch / keyboard toggle on the DIG button
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      if (card.classList.contains("is-dug") && pinnedByTap) {
+        closeDig();
+      } else {
+        pinnedByTap = true;
+        openDig();
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (pinnedByTap && !card.contains(e.target)) {
+        closeDig();
+      }
+    });
+  });
+}
+
 function initHomeIntroReveal() {
   const stage = document.getElementById("home-hero-stage");
   const content = document.getElementById("home-hero-content");
   const card = document.getElementById("home-intro-card");
-  if (!stage || !content || !card) return;
+  const digBtn = document.getElementById("home-dig-btn");
+  if (!stage || !content || !card || !digBtn) return;
 
-  let restRect = null;
+  let restDigRect = null;
   let closeTimer = null;
   let pinnedByTap = false;
 
   const openCard = () => {
     clearTimeout(closeTimer);
     if (!content.classList.contains("is-expanded")) {
-      restRect = card.getBoundingClientRect();
+      restDigRect = digBtn.getBoundingClientRect();
       content.classList.add("is-expanded");
       card.setAttribute("aria-expanded", "true");
     }
@@ -1566,7 +1662,7 @@ function initHomeIntroReveal() {
     pinnedByTap = false;
     content.classList.remove("is-expanded");
     card.setAttribute("aria-expanded", "false");
-    restRect = null;
+    restDigRect = null;
   };
 
   const inRect = (x, y, rect, pad = 12) =>
@@ -1576,17 +1672,19 @@ function initHomeIntroReveal() {
     y >= rect.top - pad &&
     y <= rect.bottom + pad;
 
-  card.addEventListener("mouseenter", () => {
+  // Trigger strictly when mouse touches the DIG button!
+  digBtn.addEventListener("mouseenter", () => {
     openCard();
   });
 
+  // While expanded, keep open smoothly if pointer stays on the original DIG spot OR moves into the revealed card (zero jitter)
   stage.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse" || pinnedByTap) return;
     if (!content.classList.contains("is-expanded")) return;
-    const liveRect = card.getBoundingClientRect();
-    const insideCard = inRect(e.clientX, e.clientY, liveRect, 14);
-    const insideRest = inRect(e.clientX, e.clientY, restRect, 10);
-    if (insideCard || insideRest) {
+    const liveCardRect = card.getBoundingClientRect();
+    const insideCard = inRect(e.clientX, e.clientY, liveCardRect, 14);
+    const insideRestDig = inRect(e.clientX, e.clientY, restDigRect, 14);
+    if (insideCard || insideRestDig) {
       clearTimeout(closeTimer);
     } else {
       clearTimeout(closeTimer);
@@ -1601,27 +1699,13 @@ function initHomeIntroReveal() {
     }
   });
 
-  card.addEventListener("click", (e) => {
-    if (window.matchMedia("(hover: none)").matches || e.detail === 0) {
-      if (content.classList.contains("is-expanded")) {
-        closeCard();
-      } else {
-        pinnedByTap = true;
-        openCard();
-      }
-    }
-  });
-
-  card.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      if (content.classList.contains("is-expanded")) closeCard();
-      else {
-        pinnedByTap = true;
-        openCard();
-      }
-    } else if (e.key === "Escape") {
+  digBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (content.classList.contains("is-expanded") && pinnedByTap) {
       closeCard();
+    } else {
+      pinnedByTap = true;
+      openCard();
     }
   });
 
@@ -1639,6 +1723,7 @@ initThemeState();
 initScrollEffects();
 initGlobalSearch();
 initHomeIntroReveal();
+bindDigCards(document);
 bindNavSmoothScroll();
 getRegisteredUsers();
 renderAuthUI();
@@ -1646,6 +1731,6 @@ renderPartnerMarquee();
 bindStageControls();
 handleRoute();
 initHeroTimeLapse(document.getElementById("home-hero-timelapse"), {
-  imgSrc: "assets/images/cuhk_hero_neutral.jpg",
+  imgSrc: "assets/images/cuhk_hero_neutral.jpg?v=2",
   maskSrc: "assets/images/cuhk_sky_mask.png?v=2"
 });

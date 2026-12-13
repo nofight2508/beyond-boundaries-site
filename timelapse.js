@@ -330,110 +330,144 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
   }
 
   // =========================================================================
-  // REAL-TIME DIRECTIONAL ARCHITECTURAL SUNLIGHT & MOVING CAST SHADOWS
+  // REAL-TIME CONTINUOUS SUNRISE -> NOON -> SUNSET LIGHTING & MOVING SHADOWS
+  // Shadow begins moving right as the morning sun rises and disappears at sunset!
   // =========================================================================
   function drawDynamicBuildingLighting(t, nightAmt, sunsetAmt, dawnAmt, timeSec) {
-    // Map daytime cycle smoothly into a continuous solar progress s in [0 .. 1]:
-    //   s = 0.00 : Dawn / Early Morning (t = 0.78) — Sun low on the RIGHT/EAST -> illuminates Left & Middle Wings directly!
-    //   s = 0.50 : High Noon (t = 0.11) — Sun overhead -> both buildings evenly bright, shadows tucked short!
-    //   s = 1.00 : Late Afternoon / Sunset (t = 0.44) — Sun low on the LEFT/WEST -> Left Wing shades, Library glows gold & diagonal cast shadow sweeps across Library & Courtyard!
-    const wrappedDay = (t - 0.78 + 1.0) % 1.0; // 0.0 at t=0.78, 0.33 at t=0.11, 0.66 at t=0.44
+    // Map daytime cycle smoothly into continuous solar progress s in [0 .. 1]:
+    //   s = 0.00 : Sunrise (t = 0.78) — Sun rises on RIGHT/EAST
+    //   s = 0.50 : High Noon (t = 0.11) — Sun overhead
+    //   s = 1.00 : Sunset (t = 0.44) — Sun sets on LEFT/WEST
+    const wrappedDay = (t - 0.78 + 1.0) % 1.0;
     const s = clamp01(wrappedDay / 0.66);
     const isDaytimeSun = wrappedDay <= 0.68;
 
-    // Direct solar strength (0 at night, smooth bell curve peaking mid-morning through late afternoon)
-    const sunStrength = isDaytimeSun
-      ? smoothstep(0.0, 0.14, s) * (1 - smoothstep(0.86, 1.0, s))
+    // Continuous solar presence envelope: fades in at sunrise (0..0.08), stays active all day, fades out at sunset (0.92..1.0)
+    const sunPresence = isDaytimeSun
+      ? smoothstep(0.0, 0.09, s) * (1 - smoothstep(0.91, 1.0, s))
       : 0;
 
-    // Morning bias (1 in morning when sun is on Right/East -> Left Wing bright, Right Building shaded)
-    const morningShadeRight = isDaytimeSun
-      ? smoothstep(0.02, 0.14, s) * (1 - smoothstep(0.28, 0.50, s))
-      : 0;
+    // Morning phase (s: 0.0 -> 0.50, Sun on Right/East -> morning shadows cast LEFTWARD & recede toward noon)
+    const morningProg = isDaytimeSun ? clamp01(s / 0.50) : 0; // 0 at sunrise -> 1 at noon
+    const morningWeight = isDaytimeSun ? sunPresence * (1 - smoothstep(0.36, 0.52, s)) : 0;
 
-    // Afternoon bias (1 in afternoon/sunset when sun moves Left/West -> Left Wing shades, Right Building sunlit + moving cast shadow!)
-    const afternoonProg = isDaytimeSun
-      ? smoothstep(0.46, 0.94, s)
-      : 0;
-    const afternoonDirect = afternoonProg * (1 - smoothstep(0.90, 1.0, s));
+    // Afternoon phase (s: 0.50 -> 1.0, Sun on Left/West -> afternoon shadows cast RIGHTWARD & lengthen until sunset)
+    const afternoonProg = isDaytimeSun ? clamp01((s - 0.48) / 0.52) : 0; // 0 at noon -> 1 at sunset
+    const afternoonWeight = isDaytimeSun ? sunPresence * smoothstep(0.46, 0.62, s) : 0;
 
-    // ---- PASS A: Directional Facade Shading + Moving Cast Shadows (drawn into lightBuf, multiplied onto buildings) ----
+    // ---- PASS A: Directional Facade Light/Dark + Continuous Moving Cast Shadows (multiplied onto buildings) ----
     lightCtx.clearRect(0, 0, W, H);
-    // Start neutral white (no darkening in multiply)
     lightCtx.fillStyle = "#ffffff";
     lightCtx.fillRect(0, 0, W, H);
 
-    // 1. Morning Cool Shade on the Right Building (while Left & Middle Wings glow in direct eastern morning sun!)
-    if (morningShadeRight > 0.01) {
+    // 1. CONTINUOUS MOVING SHADOW ON THE RIGHT BUILDING (LIBRARY) WHITE FACADE — ACTIVE FROM SUNRISE TO SUNSET!
+    if (sunPresence > 0.01) {
+      lightCtx.save();
+      // Clip strictly to the Right Library white facade & lower entrance walls (never leaking into sky!)
+      lightCtx.beginPath();
+      lightCtx.moveTo(W * 0.590, H * 0.430);
+      lightCtx.lineTo(W * 0.905, H * 0.400);
+      lightCtx.lineTo(W * 0.905, H * 0.875);
+      lightCtx.lineTo(W * 0.590, H * 0.875);
+      lightCtx.closePath();
+      lightCtx.clip();
+
+      // 1A. Morning (Sunrise -> Noon): Sun from RIGHT/EAST casts pine-tree & right-edge morning shadow LEFTWARD across Library wall,
+      //     continuously retreating rightward as the sun climbs higher toward High Noon!
+      if (morningWeight > 0.01) {
+        const mReachTopX = lerp(W * 0.615, W * 0.895, smoothstep(0.0, 0.96, morningProg));
+        const mReachBotX = lerp(W * 0.592, W * 0.870, smoothstep(0.0, 0.96, morningProg));
+        const mTopY = lerp(H * 0.460, H * 0.690, morningProg);
+
+        lightCtx.filter = "blur(6px)";
+        lightCtx.fillStyle = `rgba(116, 136, 174, ${(morningWeight * 0.36).toFixed(3)})`;
+        lightCtx.beginPath();
+        lightCtx.moveTo(W * 0.920, mTopY);
+        lightCtx.lineTo(mReachTopX, H * 0.640);
+        lightCtx.lineTo(mReachBotX, H * 0.880);
+        lightCtx.lineTo(W * 0.920, H * 0.880);
+        lightCtx.closePath();
+        lightCtx.fill();
+        lightCtx.filter = "none";
+      }
+
+      // 1B. Continuous Overhang / Cornice Shadow beneath the upper Library fascia (shifts horizontally & vertically from Sunrise -> Noon -> Sunset!)
+      const eaveShiftX = lerp(-W * 0.035, W * 0.045, s);
+      const eaveDrop = lerp(H * 0.032, H * 0.014, Math.sin(s * Math.PI)); // Deeper at low morning/evening sun, tighter at noon
+      const eaveAlpha = sunPresence * 0.24;
+      const eaveGrad = lightCtx.createLinearGradient(0, H * 0.688, 0, H * 0.692 + eaveDrop);
+      eaveGrad.addColorStop(0, `rgba(104, 120, 152, ${eaveAlpha.toFixed(3)})`);
+      eaveGrad.addColorStop(1, "rgba(104, 120, 152, 0)");
+      lightCtx.fillStyle = eaveGrad;
+      lightCtx.fillRect(W * 0.595 + eaveShiftX, H * 0.688, W * 0.30, eaveDrop + 6);
+
+      // 1C. Afternoon (Noon -> Sunset): Sun moves LEFT/WEST behind Humanities Building ->
+      //     Crisp-soft diagonal shadow emerges from left edge and sweeps continuously RIGHTWARD & UPWARD across the white Library wall until Sunset!
+      if (afternoonWeight > 0.01) {
+        const aProg = smoothstep(0.0, 0.95, afternoonProg);
+        const topX = lerp(W * 0.592, W * 0.775, aProg);
+        const midX = lerp(W * 0.606, W * 0.825, aProg);
+        const botX = lerp(W * 0.620, W * 0.895, aProg);
+        const topY = lerp(H * 0.652, H * 0.545, aProg);
+
+        lightCtx.filter = "blur(4px)";
+        lightCtx.fillStyle = `rgba(100, 118, 156, ${(afternoonWeight * 0.46).toFixed(3)})`;
+        lightCtx.beginPath();
+        lightCtx.moveTo(W * 0.580, topY);
+        lightCtx.lineTo(topX, topY);
+        lightCtx.lineTo(midX, H * 0.715);
+        lightCtx.lineTo(botX, H * 0.880);
+        lightCtx.lineTo(W * 0.580, H * 0.880);
+        lightCtx.closePath();
+        lightCtx.fill();
+        lightCtx.filter = "none";
+      }
+
+      lightCtx.restore();
+    }
+
+    // 2. CONTINUOUS FACADE SHADING: Morning cools Right Building while Left Wing glows; Afternoon cools Left Wing while Right Library glows!
+    if (morningWeight > 0.01) {
       const mGrad = lightCtx.createLinearGradient(W * 0.52, 0, W * 0.94, 0);
-      const a = morningShadeRight * 0.34;
+      const a = morningWeight * 0.24;
       mGrad.addColorStop(0, "rgba(185, 200, 224, 0)");
       mGrad.addColorStop(0.24, `rgba(148, 168, 206, ${(a * 0.95).toFixed(3)})`);
       mGrad.addColorStop(1, `rgba(136, 158, 198, ${(a * 0.80).toFixed(3)})`);
       lightCtx.fillStyle = mGrad;
       lightCtx.fillRect(W * 0.52, H * 0.38, W * 0.48, H * 0.54);
 
-      // Morning shadow cast across the courtyard road toward the LEFT (slowly retreating rightward as sun climbs!)
-      const mSweepX = lerp(W * 0.08, W * 0.54, smoothstep(0.0, 0.45, s));
-      const mGround = lightCtx.createLinearGradient(mSweepX - 110, H * 0.82, mSweepX + 120, H * 0.96);
-      mGround.addColorStop(0, `rgba(128, 148, 185, ${(morningShadeRight * 0.30).toFixed(3)})`);
-      mGround.addColorStop(1, "rgba(128, 148, 185, 0)");
-      lightCtx.fillStyle = mGround;
-      lightCtx.fillRect(0, H * 0.82, W, H * 0.18);
+      // Morning courtyard ground shadow stretching LEFTWARD from right trees/building, smoothly receding rightward toward noon!
+      const mGroundLeft = lerp(W * 0.14, W * 0.86, smoothstep(0.0, 0.95, morningProg));
+      lightCtx.save();
+      lightCtx.filter = "blur(9px)";
+      lightCtx.fillStyle = `rgba(110, 128, 164, ${(morningWeight * 0.36).toFixed(3)})`;
+      lightCtx.beginPath();
+      lightCtx.moveTo(W * 1.02, H * 0.835);
+      lightCtx.lineTo(mGroundLeft + 65, H * 0.840);
+      lightCtx.lineTo(mGroundLeft - 85, H * 1.02);
+      lightCtx.lineTo(W * 1.02, H * 1.02);
+      lightCtx.closePath();
+      lightCtx.fill();
+      lightCtx.filter = "none";
+      lightCtx.restore();
     }
 
-    // 2. Afternoon Progressive Cool Shade sweeping across Left Wing -> Middle Wing as sun sinks behind the Left Wing
-    if (afternoonDirect > 0.01) {
-      // Left wing shades first, then shadow creeps smoothly rightward across the Middle Wing
-      const shadeEdgeX = lerp(W * 0.26, W * 0.59, afternoonProg);
+    if (afternoonWeight > 0.01) {
+      // Progressive afternoon shade sweeping across Left Wing -> Middle Wing
+      const shadeEdgeX = lerp(W * 0.24, W * 0.59, afternoonProg);
       const lGrad = lightCtx.createLinearGradient(0, 0, shadeEdgeX + 95, 0);
-      const lAlpha = afternoonDirect * 0.38;
-      lGrad.addColorStop(0, `rgba(120, 140, 178, ${(lAlpha * 1.05).toFixed(3)})`);
-      lGrad.addColorStop(0.68, `rgba(132, 150, 186, ${(lAlpha * 0.85).toFixed(3)})`);
-      lGrad.addColorStop(1, "rgba(132, 150, 186, 0)");
+      const lAlpha = afternoonWeight * 0.38;
+      lGrad.addColorStop(0, `rgba(118, 138, 176, ${(lAlpha * 1.05).toFixed(3)})`);
+      lGrad.addColorStop(0.68, `rgba(130, 148, 184, ${(lAlpha * 0.85).toFixed(3)})`);
+      lGrad.addColorStop(1, "rgba(130, 148, 184, 0)");
       lightCtx.fillStyle = lGrad;
       lightCtx.fillRect(0, H * 0.15, shadeEdgeX + 110, H * 0.78);
 
-      // 3. MOVING DIAGONAL CAST SHADOW ON THE RIGHT BUILDING (LIBRARY) WHITE FACADE!
-      // Smoothly creeps from tucked high-left near noon -> slicing diagonally downward & rightward across the white Library wall & stairs!
-      const castVis = smoothstep(0.05, 0.28, afternoonProg) * (1 - smoothstep(0.90, 1.0, s));
-      if (castVis > 0.01) {
-        // Clip strictly to the Right Building lower/mid facade & stairs so the shadow hugs the architecture naturally
-        lightCtx.save();
-        lightCtx.beginPath();
-        lightCtx.moveTo(W * 0.590, H * 0.540);
-        lightCtx.lineTo(W * 0.888, H * 0.540);
-        lightCtx.lineTo(W * 0.888, H * 0.875);
-        lightCtx.lineTo(W * 0.590, H * 0.875);
-        lightCtx.closePath();
-        lightCtx.clip();
-
-        // Diagonal shadow geometry smoothly moving with sun angle (from tucked far-left at noon to sweeping across the Library facade!)
-        const topX = lerp(W * 0.592, W * 0.715, afternoonProg);
-        const midX = lerp(W * 0.608, W * 0.768, afternoonProg);
-        const botX = lerp(W * 0.625, W * 0.852, afternoonProg);
-        const topY = lerp(H * 0.648, H * 0.585, afternoonProg);
-
-        // Soft penumbra edge + crisp core shadow (cool sky-lit blue-gray shadow tone)
-        lightCtx.filter = "blur(4px)";
-        lightCtx.fillStyle = `rgba(104, 122, 158, ${(castVis * 0.48).toFixed(3)})`;
-        lightCtx.beginPath();
-        lightCtx.moveTo(W * 0.580, topY);
-        lightCtx.lineTo(topX, topY);
-        lightCtx.lineTo(midX, H * 0.720);
-        lightCtx.lineTo(botX, H * 0.880);
-        lightCtx.lineTo(W * 0.580, H * 0.880);
-        lightCtx.closePath();
-        lightCtx.fill();
-        lightCtx.filter = "none";
-        lightCtx.restore();
-      }
-
-      // 4. MOVING FOREGROUND COURTYARD & LAWN DIAGONAL SHADOW SWEEP (stretching progressively left -> right toward sunset!)
-      const roadShadowX = lerp(W * 0.16, W * 0.96, afternoonProg);
+      // Afternoon courtyard ground shadow stretching RIGHTWARD from Left Humanities Building until sunset!
+      const roadShadowX = lerp(W * 0.14, W * 0.98, afternoonProg);
       lightCtx.save();
       lightCtx.filter = "blur(9px)";
-      lightCtx.fillStyle = `rgba(98, 114, 148, ${(afternoonDirect * 0.44).toFixed(3)})`;
+      lightCtx.fillStyle = `rgba(98, 114, 148, ${(afternoonWeight * 0.44).toFixed(3)})`;
       lightCtx.beginPath();
       lightCtx.moveTo(0, H * 0.835);
       lightCtx.lineTo(roadShadowX - 95, H * 0.840);
@@ -445,9 +479,9 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       lightCtx.restore();
     }
 
-    // 5. Subtle Drifting Cloud Shadows gliding gently across all buildings & courtyard lawn during sunny daytime!
-    if (sunStrength > 0.12) {
-      const cloudShadowAlpha = sunStrength * 0.11;
+    // 3. Subtle Drifting Cloud Shadows gliding gently across all buildings & courtyard lawn during sunny daytime!
+    if (sunPresence > 0.15) {
+      const cloudShadowAlpha = sunPresence * 0.11;
       for (let k = 0; k < 2; k++) {
         const bandW = W * (0.34 + k * 0.14);
         const cx = ((timeSec * (16.8 + k * 6.5) + k * 540) % (W + bandW * 1.4)) - bandW * 0.7;
@@ -460,7 +494,7 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       }
     }
 
-    // Apply base global time-of-day multiply (Warm Sunset / Deep Moonlit Night / Rose Dawn)
+    // Apply global time-of-day multiply (Warm Sunset / Deep Moonlit Night / Rose Dawn)
     const warmR = sunsetAmt >= dawnAmt ? 255 : 250;
     const warmG = sunsetAmt >= dawnAmt ? 186 : 196;
     const warmB = sunsetAmt >= dawnAmt ? 138 : 212;
@@ -483,10 +517,9 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
     ctx.drawImage(lightBuf, 0, 0, W, H);
     ctx.restore();
 
-    // ---- PASS B: Directional Warm Sunlight Grazing Highlights (Warm Light vs Cool Shadows!) ----
-    // Morning golden-rose sunlight kissing the Left & Middle Wings directly!
-    if (dawnAmt > 0.02 || morningShadeRight > 0.02) {
-      const mGlow = Math.max(dawnAmt * 0.85, morningShadeRight * 0.55);
+    // ---- PASS B: Directional Warm Sunlight Grazing Highlights ----
+    if (dawnAmt > 0.02 || morningWeight > 0.02) {
+      const mGlow = Math.max(dawnAmt * 0.85, morningWeight * 0.55);
       const sunL = ctx.createLinearGradient(0, H * 0.18, W * 0.64, H * 0.78);
       sunL.addColorStop(0, `rgba(255, 214, 168, ${(mGlow * 0.22).toFixed(3)})`);
       sunL.addColorStop(0.55, `rgba(255, 196, 154, ${(mGlow * 0.14).toFixed(3)})`);
@@ -498,9 +531,8 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       ctx.restore();
     }
 
-    // Golden-Hour Afternoon/Sunset warm raking sunlight glowing on the Right Building (Library) facade & pine tree!
-    if (sunsetAmt > 0.02 || afternoonDirect > 0.15) {
-      const gGlow = Math.max(sunsetAmt * 0.95, smoothstep(0.35, 0.85, afternoonProg) * 0.35);
+    if (sunsetAmt > 0.02 || afternoonWeight > 0.15) {
+      const gGlow = Math.max(sunsetAmt * 0.95, smoothstep(0.25, 0.85, afternoonProg) * 0.35);
       const sunR = ctx.createLinearGradient(W * 0.96, H * 0.36, W * 0.50, H * 0.82);
       sunR.addColorStop(0, `rgba(255, 178, 96, ${(gGlow * 0.24).toFixed(3)})`);
       sunR.addColorStop(0.6, `rgba(255, 146, 78, ${(gGlow * 0.12).toFixed(3)})`);
@@ -512,7 +544,6 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       ctx.restore();
     }
 
-    // Subtle atmospheric depth wash at night / sunset / dawn
     if (sunsetAmt > 0.01) {
       ctx.fillStyle = `rgba(232, 108, 42, ${(sunsetAmt * 0.10).toFixed(3)})`;
       ctx.fillRect(0, 0, W, H);
