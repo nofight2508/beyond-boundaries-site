@@ -244,6 +244,7 @@ html[data-theme="b"] .site-header.scrolled {
   height: 100%;
   object-fit: cover;
   object-position: center 50%;
+  filter: brightness(1.08) saturate(1.05);
   will-change: transform;
   animation: ken-burns-slow 26s ease-in-out infinite alternate;
   z-index: 0;
@@ -255,15 +256,15 @@ html[data-theme="b"] .site-header.scrolled {
   z-index: 1;
   background:
     linear-gradient(
-      105deg,
-      rgba(16, 22, 20, 0.80) 0%,
-      rgba(22, 31, 28, 0.64) 52%,
-      rgba(18, 25, 23, 0.44) 100%
+      100deg,
+      rgba(16, 22, 20, 0.48) 0%,
+      rgba(20, 28, 25, 0.26) 48%,
+      rgba(18, 24, 22, 0.10) 100%
     ),
     linear-gradient(
       to top,
-      rgba(16, 20, 18, 0.45) 0%,
-      transparent 40%
+      rgba(16, 20, 18, 0.26) 0%,
+      transparent 35%
     );
 }
 
@@ -289,6 +290,16 @@ html[data-theme="b"] .site-header.scrolled {
   margin-bottom: 0;
 }
 
+.home-editorial-left {
+  background: rgba(16, 22, 20, 0.36);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--radius);
+  padding: 26px 30px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+
 .home-hero-kicker {
   display: inline-block;
   font-family: var(--font-mono);
@@ -296,20 +307,20 @@ html[data-theme="b"] .site-header.scrolled {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #e4d4b3;
+  color: #efe1c2;
   margin-bottom: 12px;
 }
 
 .home-hero-title {
-  margin: 0 0 18px;
+  margin: 0 0 16px;
   padding-bottom: 14px;
-  border-bottom: 2px solid rgba(228, 212, 179, 0.65);
-  font-size: clamp(24px, 2.8vw, 34px);
+  border-bottom: 2px solid rgba(239, 225, 194, 0.72);
+  font-size: clamp(24px, 2.7vw, 33px);
   line-height: 1.25;
   font-weight: 500;
   color: #ffffff;
   letter-spacing: 0.01em;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.42);
 }
 
 .home-editorial-left .home-intro-copy {
@@ -318,8 +329,8 @@ html[data-theme="b"] .site-header.scrolled {
   max-width: 650px;
   font-size: 15.5px;
   line-height: 1.9;
-  color: rgba(250, 248, 243, 0.94);
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.38);
+  color: rgba(255, 255, 255, 0.96);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.42);
 }
 
 /* Floating Frosted-Glass Live 3D Showcase Vitrine over the Campus Photo */
@@ -640,6 +651,9 @@ html[data-theme="b"] .portfolio-card:hover {
   .home-editorial-split {
     grid-template-columns: 1fr;
     gap: 18px;
+  }
+  .home-editorial-left {
+    padding: 18px 16px;
   }
   .home-hero-kicker {
     font-size: 10px;
