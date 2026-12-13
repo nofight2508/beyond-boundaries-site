@@ -254,7 +254,7 @@ function renderCategoryCards(targetId, activeSlug = "", withImages = false) {
         <div class="cat-bar-21-cell">
           <a href="#/category/${cat.slug}" class="cat-btn-21 has-image reveal-stagger ${isActive ? "active" : ""}" style="animation-delay:${idx * 65}ms;">
             <span class="cat-btn-21-img-wrap">
-              <img src="${cat.image}" alt="${cat.name}" class="cat-btn-21-img" loading="lazy" />
+              <img src="${cat.image}" alt="${cat.name}" class="cat-btn-21-img" />
             </span>
             <span class="cat-btn-21-label">
               <span class="cat-btn-21-title">${cat.name}</span>
@@ -375,7 +375,7 @@ function renderCategoryPage(slug) {
               <span style="color:var(--ink-gray);">3D GLB · ${dimText}</span>
             </div>
             <div class="specimen-thumb-wrap">
-              <img src="${sp.thumbnail}" alt="${sp.title}" class="specimen-thumb-img" loading="lazy" />
+              <img src="${sp.thumbnail}" alt="${sp.title}" class="specimen-thumb-img" />
             </div>
             <div style="font-size:11px; color:var(--ink-gray); text-align:center;">${sp.site} · ${sp.period}</div>
           </div>
@@ -1039,7 +1039,7 @@ function renderPortfolios(targetId = "portfolio-grid") {
     return `
     <article class="portfolio-card">
       <div>
-        ${linkedSp && linkedSp.thumbnail ? `<div class="portfolio-thumb-wrap"><img src="${linkedSp.thumbnail}" alt="${linkedSp.title}" loading="lazy" /></div>` : ""}
+        ${linkedSp && linkedSp.thumbnail ? `<div class="portfolio-thumb-wrap"><img src="${linkedSp.thumbnail}" alt="${linkedSp.title}" /></div>` : ""}
         <div class="card-role">${p.student} · ${p.year}</div>
         <h3>${p.title}</h3>
         <div class="card-affil">${p.method}</div>

@@ -371,11 +371,10 @@ html[data-theme="b"] .site-header.scrolled {
 
 /* Real 3D Specimen Cutout Visuals inside Digital Archives 4-Column Category Buttons */
 .cat-btn-21.has-image {
-  padding: 0;
+  padding: 0 !important;
   min-height: 224px;
   justify-content: space-between;
   background: var(--bg-white);
-  transform-style: preserve-3d;
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.25s ease;
 }
 
@@ -391,22 +390,22 @@ html[data-theme="b"] .site-header.scrolled {
 
 .cat-btn-21-img-wrap {
   width: 100%;
-  height: 150px;
+  height: 148px;
   background: var(--thumb-bg);
   border-bottom: 1px solid var(--border-light);
-  padding: 16px 14px;
+  padding: 14px 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 .cat-btn-21-img {
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
+  width: 100%;
+  height: 120px;
   object-fit: contain;
+  display: block;
   filter: drop-shadow(0 8px 14px rgba(24, 22, 20, 0.18));
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
 }
@@ -479,13 +478,20 @@ html[data-theme="b"] .site-header.scrolled {
 }
 
 /* ==========================================================================
-   DYNAMIC EFFECT #2: 3D Card Tilt & Floating Cutout
+   DYNAMIC EFFECT #2: 3D Card Tilt & Floating Cutout (Desktop Hover Only to avoid iOS Safari 3D clipping)
    ========================================================================== */
 .specimen-card,
 .portfolio-card {
-  transform-style: preserve-3d;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.25s ease;
-  will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .specimen-card,
+  .portfolio-card,
+  .cat-btn-21.has-image {
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
 }
 
 .specimen-card:hover,
@@ -575,6 +581,23 @@ html[data-theme="b"] .portfolio-card:hover {
   }
   .home-hero-3d-card {
     height: 165px;
+  }
+  .cat-btn-21.has-image {
+    min-height: 196px;
+  }
+  .cat-btn-21-img-wrap {
+    height: 124px;
+    padding: 10px;
+  }
+  .cat-btn-21-img {
+    height: 102px;
+  }
+  .cat-btn-21.has-image .cat-btn-21-label {
+    min-height: 58px;
+    padding: 8px 6px;
+  }
+  .cat-btn-21.has-image .cat-btn-21-title {
+    font-size: 13px;
   }
   .site-header.scrolled .brand-logo {
     width: min(320px, 88vw);
