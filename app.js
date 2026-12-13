@@ -1,6 +1,7 @@
 import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js";
 import { ArchaeologyViewer } from "./viewer.js";
-import { initHeroTimeLapse } from "./timelapse.js?v=6";
+import { initHeroTimeLapse } from "./timelapse.js?v=7";
+import { initSiteAudio } from "./audio.js?v=1";
 
 // =========================================================================
 // Storage Keys & Credentials
@@ -433,7 +434,7 @@ function renderCategoryPage(slug) {
                 <h3 style="margin:0 0 4px;">${sp.titleHtml || sp.title}</h3>
                 <div class="card-affil" style="margin-bottom:0;">${sp.element || sp.material} · ${sp.site}</div>
               </div>
-              <button type="button" class="dig-circle-btn" aria-label="Dig to reveal specimen details">DIG</button>
+              <button type="button" class="dig-circle-btn" aria-label="Dig to reveal specimen details" title="Hover to dig & read details"><img src="assets/cursors/trowel.svg" alt="Dig" class="dig-trowel-icon" /></button>
             </div>
             <div class="dig-body">
               <div class="dig-body-inner">
@@ -1105,7 +1106,7 @@ function renderPortfolios(targetId = "portfolio-grid") {
           <h3 style="margin:2px 0 4px;">${p.title}</h3>
           <div class="card-affil" style="margin-bottom:0;">${p.method}</div>
         </div>
-        <button type="button" class="dig-circle-btn" aria-label="Dig to reveal portfolio details">DIG</button>
+        <button type="button" class="dig-circle-btn" aria-label="Dig to reveal portfolio details" title="Hover to dig & read details"><img src="assets/cursors/trowel.svg" alt="Dig" class="dig-trowel-icon" /></button>
       </div>
       <div class="dig-body">
         <div class="dig-body-inner">
@@ -1185,7 +1186,7 @@ function renderTeamPage() {
             <h3 style="margin:2px 0 4px;">${p.name}</h3>
             <div class="card-affil" style="margin-bottom:0;">${p.affiliation}</div>
           </div>
-          <button type="button" class="dig-circle-btn" aria-label="Dig to reveal biography">DIG</button>
+          <button type="button" class="dig-circle-btn" aria-label="Dig to reveal biography" title="Hover to dig & read details"><img src="assets/cursors/trowel.svg" alt="Dig" class="dig-trowel-icon" /></button>
         </div>
         <div class="dig-body">
           <div class="dig-body-inner">
@@ -1232,7 +1233,7 @@ function renderTeamPage() {
           <h3 style="margin:2px 0 4px;">${s.name}</h3>
           <div class="card-affil" style="margin-bottom:0;">${s.affiliation}</div>
         </div>
-        <button type="button" class="dig-circle-btn" aria-label="Dig to reveal student contribution">DIG</button>
+        <button type="button" class="dig-circle-btn" aria-label="Dig to reveal student contribution" title="Hover to dig & read details"><img src="assets/cursors/trowel.svg" alt="Dig" class="dig-trowel-icon" /></button>
       </div>
       <div class="dig-body">
         <div class="dig-body-inner">
@@ -1724,6 +1725,7 @@ initScrollEffects();
 initGlobalSearch();
 initHomeIntroReveal();
 bindDigCards(document);
+initSiteAudio(document.getElementById("sound-toggle-btn"));
 bindNavSmoothScroll();
 getRegisteredUsers();
 renderAuthUI();

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=nav14" />
-  <link rel="stylesheet" href="themes-motion.css?v=15" />
+  <link rel="stylesheet" href="themes-motion.css?v=16" />
   <script type="importmap">
     {
       "imports": {
@@ -39,8 +39,11 @@
           <div class="site-search-dropdown" id="site-search-dropdown" role="listbox" aria-label="Search results"></div>
         </div>
         <div class="util-divider header-search-divider"></div>
-        <div class="auth-bar" id="auth-bar">
-          <button class="auth-circle-btn" id="open-auth-btn" title="Student Sign In">SIGN <br />IN</button>
+        <div class="header-actions-row">
+          <div class="auth-bar" id="auth-bar">
+            <button class="auth-circle-btn" id="open-auth-btn" title="Student Sign In">SIGN <br />IN</button>
+          </div>
+          <button type="button" class="sound-circle-btn" id="sound-toggle-btn" aria-pressed="true" title="Sound & Music: ON (Click to mute)" aria-label="Toggle background music and sound effects"></button>
         </div>
       </div>
     </div>
@@ -83,7 +86,7 @@
                   <div class="home-hero-kicker">Department of Anthropology · CUHK</div>
                   <h1 class="home-hero-title">A 3D model repository for archaeological learning</h1>
                 </div>
-                <button type="button" class="dig-circle-btn" id="home-dig-btn" aria-label="Dig to reveal project overview">DIG</button>
+                <button type="button" class="dig-circle-btn" id="home-dig-btn" aria-label="Dig to reveal project overview" title="Hover to dig & read details"><img src="assets/cursors/trowel.svg" alt="Dig" class="dig-trowel-icon" /></button>
               </div>
               <div class="home-intro-body-wrap">
                 <p class="home-intro-copy">
@@ -258,7 +261,7 @@
                     <div style="font-size:11px; font-weight:600; color:var(--key-blue); text-transform:uppercase;" id="side-category">Category</div>
                     <h3 style="font-size:18px; font-weight:600; margin:4px 0 0; line-height:1.35;" id="side-title">Specimen</h3>
                   </div>
-                  <button type="button" class="dig-circle-btn" aria-label="Dig to reveal specimen details">DIG</button>
+                  <button type="button" class="dig-circle-btn" aria-label="Dig to reveal specimen details" title="Hover to dig & read details"><img src="assets/cursors/trowel.svg" alt="Dig" class="dig-trowel-icon" /></button>
                 </div>
                 <div class="dig-body">
                   <div class="dig-body-inner">
@@ -346,7 +349,7 @@
                 <h3 style="font-size:18px; font-weight:600; margin:2px 0 4px;">Project &amp; Department Information</h3>
                 <div class="card-affil" style="margin-bottom:0;">Humanities Building, New Asia College, The Chinese University of Hong Kong</div>
               </div>
-              <button type="button" class="dig-circle-btn" aria-label="Dig to reveal contact information">DIG</button>
+              <button type="button" class="dig-circle-btn" aria-label="Dig to reveal contact information" title="Hover to dig & read details"><img src="assets/cursors/trowel.svg" alt="Dig" class="dig-trowel-icon" /></button>
             </div>
             <div class="dig-body">
               <div class="dig-body-inner">
@@ -609,6 +612,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=tl6"></script>
+  <script type="module" src="app.js?v=tl7"></script>
 </body>
 </html>

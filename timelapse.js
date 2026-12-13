@@ -558,7 +558,7 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
     }
   }
 
-  function drawSkyLayer(nightAmt, sunsetAmt, dawnAmt, timeSec) {
+  function drawSkyLayer(t, nightAmt, sunsetAmt, dawnAmt, timeSec) {
     skyCtx.clearRect(0, 0, W, H);
 
     const warmAmt = Math.max(sunsetAmt, dawnAmt);
@@ -610,8 +610,8 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       skyCtx.fillRect(0, H * 0.26, W, H * 0.40);
     }
 
-    // 2. Earth-Rotation Polar Starfield
-    const starVis = smoothstep(0.36, 0.88, nightAmt);
+    // 2. Crystal-Clear Cloudless Earth-Rotation Polar Starfield
+    const starVis = smoothstep(0.32, 0.82, nightAmt);
     if (starVis > 0.01) {
       const rotAngle = timeSec * EARTH_ROT_RAD_PER_SEC;
 
@@ -621,9 +621,9 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       skyCtx.translate(W * 0.44, H * 0.44);
       skyCtx.rotate(-0.36);
       const mw = skyCtx.createRadialGradient(0, 0, 8, 0, 0, W * 0.44);
-      mw.addColorStop(0, `rgba(148, 174, 224, ${(starVis * 0.06).toFixed(3)})`);
-      mw.addColorStop(0.45, `rgba(116, 142, 198, ${(starVis * 0.028).toFixed(3)})`);
-      mw.addColorStop(1, "rgba(116, 142, 198, 0)");
+      mw.addColorStop(0, `rgba(156, 184, 236, ${(starVis * 0.085).toFixed(3)})`);
+      mw.addColorStop(0.45, `rgba(122, 150, 208, ${(starVis * 0.040).toFixed(3)})`);
+      mw.addColorStop(1, "rgba(122, 150, 208, 0)");
       skyCtx.scale(2.1, 0.34);
       skyCtx.fillStyle = mw;
       skyCtx.beginPath();
@@ -641,14 +641,14 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
         const horizonFade = smoothstep(H * 0.56, H * 0.10, sy);
         const twinkleDepth = 0.14 + (1 - horizonFade) * 0.22;
         const twinkle = (1 - twinkleDepth) + twinkleDepth * (0.5 + 0.5 * Math.sin(timeSec * s.speed + s.phase));
-        const alpha = starVis * s.baseAlpha * (0.26 + 0.74 * horizonFade) * twinkle;
+        const alpha = clamp01(starVis * s.baseAlpha * 1.24 * (0.28 + 0.72 * horizonFade) * twinkle);
         if (alpha <= 0.015) continue;
 
         if (s.hasHalo) {
-          const haloR = s.radius * 3.5;
+          const haloR = s.radius * 3.8;
           const hg = skyCtx.createRadialGradient(sx, sy, 0, sx, sy, haloR);
-          hg.addColorStop(0, `rgba(${s.rgb}, ${(alpha * 0.42).toFixed(3)})`);
-          hg.addColorStop(0.45, `rgba(${s.rgb}, ${(alpha * 0.11).toFixed(3)})`);
+          hg.addColorStop(0, `rgba(${s.rgb}, ${(alpha * 0.48).toFixed(3)})`);
+          hg.addColorStop(0.45, `rgba(${s.rgb}, ${(alpha * 0.13).toFixed(3)})`);
           hg.addColorStop(1, `rgba(${s.rgb}, 0)`);
           skyCtx.fillStyle = hg;
           skyCtx.beginPath();
@@ -664,16 +664,16 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
 
       if (meteor.active) {
         const p = meteor.life / meteor.maxLife;
-        const mAlpha = starVis * Math.sin(p * Math.PI) * 0.65;
-        const tailLen = 38;
+        const mAlpha = starVis * Math.sin(p * Math.PI) * 0.72;
+        const tailLen = 40;
         const mag = Math.hypot(meteor.vx, meteor.vy) || 1;
         const tx = meteor.x - (meteor.vx / mag) * tailLen;
         const ty = meteor.y - (meteor.vy / mag) * tailLen;
         const mg = skyCtx.createLinearGradient(meteor.x, meteor.y, tx, ty);
-        mg.addColorStop(0, `rgba(235, 244, 255, ${mAlpha.toFixed(3)})`);
-        mg.addColorStop(1, "rgba(235, 244, 255, 0)");
+        mg.addColorStop(0, `rgba(238, 246, 255, ${mAlpha.toFixed(3)})`);
+        mg.addColorStop(1, "rgba(238, 246, 255, 0)");
         skyCtx.strokeStyle = mg;
-        skyCtx.lineWidth = 0.9;
+        skyCtx.lineWidth = 0.95;
         skyCtx.beginPath();
         skyCtx.moveTo(meteor.x, meteor.y);
         skyCtx.lineTo(tx, ty);
@@ -681,31 +681,32 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       }
     }
 
-    // 3. Three Parallax Volumetric Drifting Cloud Layers (2x brisker drift to match 140s cycle)
-    const dayCloudW = clamp01(1 - nightAmt - warmAmt * 0.7);
-    const cWarmR = sunsetAmt >= dawnAmt ? 255 : 246;
-    const cWarmG = sunsetAmt >= dawnAmt ? 186 : 190;
-    const cWarmB = sunsetAmt >= dawnAmt ? 136 : 204;
+    // 3. Three Parallax Volumetric Drifting Cloud Layers during Daylight/Morning:
+    //    Smoothly dissipate into a completely cloudless ("萬里無雲") sky from Sunset through Starry Night!
+    const clearDuskAndNight = smoothstep(0.16, 0.27, t) * (1 - smoothstep(0.84, 0.96, t));
+    const cloudPresence = clamp01(1 - clearDuskAndNight);
 
-    const hiR = Math.round(lerp(lerp(248, cWarmR, warmAmt), 46, nightAmt));
-    const hiG = Math.round(lerp(lerp(251, cWarmG, warmAmt), 60, nightAmt));
-    const hiB = Math.round(lerp(lerp(255, cWarmB, warmAmt), 88, nightAmt));
+    if (cloudPresence > 0.01) {
+      const cWarmR = sunsetAmt >= dawnAmt ? 255 : 246;
+      const cWarmG = sunsetAmt >= dawnAmt ? 186 : 190;
+      const cWarmB = sunsetAmt >= dawnAmt ? 136 : 204;
 
-    const midCR = Math.round(lerp(lerp(255, cWarmR, warmAmt), 34, nightAmt));
-    const midCG = Math.round(lerp(lerp(254, cWarmG, warmAmt), 46, nightAmt));
-    const midCB = Math.round(lerp(lerp(252, cWarmB, warmAmt), 70, nightAmt));
+      const hiR = Math.round(lerp(248, cWarmR, warmAmt));
+      const hiG = Math.round(lerp(251, cWarmG, warmAmt));
+      const hiB = Math.round(lerp(255, cWarmB, warmAmt));
 
-    const lowCR = Math.round(lerp(lerp(252, cWarmR, warmAmt), 30, nightAmt));
-    const lowCG = Math.round(lerp(lerp(250, cWarmG, warmAmt), 40, nightAmt));
-    const lowCB = Math.round(lerp(lerp(248, cWarmB, warmAmt), 64, nightAmt));
+      const midCR = Math.round(lerp(255, cWarmR, warmAmt));
+      const midCG = Math.round(lerp(254, cWarmG, warmAmt));
+      const midCB = Math.round(lerp(252, cWarmB, warmAmt));
 
-    const hiAlpha = 0.42 * dayCloudW + 0.44 * warmAmt + 0.30 * nightAmt;
-    const midAlpha = 0.62 * dayCloudW + 0.56 * warmAmt + 0.36 * nightAmt;
-    const lowAlpha = 0.72 * dayCloudW + 0.58 * warmAmt + 0.38 * nightAmt;
+      const lowCR = Math.round(lerp(252, cWarmR, warmAmt));
+      const lowCG = Math.round(lerp(250, cWarmG, warmAmt));
+      const lowCB = Math.round(lerp(248, cWarmB, warmAmt));
 
-    drawTintedClouds(cloudSheetHigh, timeSec * 9.6 + 80, -H * 0.02, H * 0.48, `rgb(${hiR},${hiG},${hiB})`, hiAlpha);
-    drawTintedClouds(cloudSheetMid, timeSec * 16.8 + 340, H * 0.06, H * 0.52, `rgb(${midCR},${midCG},${midCB})`, midAlpha);
-    drawTintedClouds(cloudSheetLow, timeSec * 24.4 + 610, H * 0.16, H * 0.48, `rgb(${lowCR},${lowCG},${lowCB})`, lowAlpha);
+      drawTintedClouds(cloudSheetHigh, timeSec * 9.6 + 80, -H * 0.02, H * 0.48, `rgb(${hiR},${hiG},${hiB})`, 0.42 * cloudPresence);
+      drawTintedClouds(cloudSheetMid, timeSec * 16.8 + 340, H * 0.06, H * 0.52, `rgb(${midCR},${midCG},${midCB})`, 0.62 * cloudPresence);
+      drawTintedClouds(cloudSheetLow, timeSec * 24.4 + 610, H * 0.16, H * 0.48, `rgb(${lowCR},${lowCG},${lowCB})`, 0.72 * cloudPresence);
+    }
 
     // 4. Clip entire sky + rotating stars + all drifting clouds strictly behind CUHK rooftops & trees
     skyCtx.globalCompositeOperation = "destination-in";
@@ -852,8 +853,8 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
     // 2. Apply real-time directional sunlight, moving Library diagonal cast shadow, courtyard shadow sweep, & drifting cloud shadows
     drawDynamicBuildingLighting(t, nightAmt, sunsetAmt, dawnAmt, simTime);
 
-    // 3. Composite pixel-masked dynamic sky + 3 layers of drifting clouds + Earth-rotation stars strictly behind rooftops
-    drawSkyLayer(nightAmt, sunsetAmt, dawnAmt, simTime);
+    // 3. Composite pixel-masked dynamic sky + daytime drifting clouds + cloudless sunset/starry sky
+    drawSkyLayer(t, nightAmt, sunsetAmt, dawnAmt, simTime);
     ctx.drawImage(skyBuf, 0, 0, W, H);
 
     // 4. Render building window lights + glowing campus lampposts

@@ -363,7 +363,49 @@ html[data-theme="b"] .site-header.scrolled {
 }
 
 /* ==========================================================================
-   SITE-WIDE ARCHAEOLOGICAL "DIG" REVEAL SYSTEM (Circular Button Matching SIGN IN)
+   HEADER SOUND / MUSIC NOTE CIRCULAR BUTTON (Matching SIGN IN Circle)
+   ========================================================================== */
+.header-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.sound-circle-btn {
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  border-radius: 50%;
+  background: var(--key-blue);
+  color: #ffffff;
+  border: 1.5px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sound-circle-btn:hover {
+  background: var(--key-blue-hover);
+  transform: scale(1.05);
+}
+
+.sound-circle-btn.sound-off {
+  background: var(--bg-page);
+  color: var(--ink-gray);
+  border-color: var(--border-rule);
+}
+
+.sound-circle-btn.sound-off:hover {
+  background: var(--key-tint);
+  color: var(--key-blue);
+  border-color: var(--key-blue);
+}
+
+/* ==========================================================================
+   SITE-WIDE ARCHAEOLOGICAL "DIG" REVEAL SYSTEM (Circular Cartoon Trowel Button)
    ========================================================================== */
 .dig-head {
   display: flex;
@@ -385,18 +427,24 @@ html[data-theme="b"] .site-header.scrolled {
   background: var(--key-blue);
   color: #ffffff;
   border: none;
-  font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   align-self: flex-end;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dig-trowel-icon {
+  width: 24px;
+  height: 24px;
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.48)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dig-circle-btn:hover,
@@ -405,6 +453,12 @@ html[data-theme="b"] .site-header.scrolled {
   background: var(--key-blue-hover);
   transform: scale(1.07);
   box-shadow: 0 5px 14px rgba(0, 0, 0, 0.24);
+}
+
+.dig-circle-btn:hover .dig-trowel-icon,
+.dig-card.is-dug .dig-trowel-icon,
+.home-hero-content.is-expanded .dig-trowel-icon {
+  transform: rotate(-14deg) translate(-1px, 1px) scale(1.08);
 }
 
 /* Subtle crisp ring on dark hero background so DIG pops cleanly against night sky */
@@ -866,11 +920,22 @@ html[data-theme="b"] .portfolio-card:hover {
     margin-bottom: 10px;
     padding-bottom: 8px;
   }
+  .header-actions-row {
+    width: 100%;
+    justify-content: center;
+  }
+  .header-actions-row .auth-bar {
+    width: auto;
+    flex: 1;
+  }
   .dig-circle-btn {
     width: 40px;
     height: 40px;
     min-width: 40px;
-    font-size: 10px;
+  }
+  .dig-trowel-icon {
+    width: 21px;
+    height: 21px;
   }
   .portfolio-grid,
 .team-grid,
