@@ -289,13 +289,25 @@ html[data-theme="s2o"] .brand-logo {
   filter: saturate(1.14) contrast(1.04);
 }
 html[data-theme="s2o"] .dig-circle-btn {
-  background: #9e4b35;
-  box-shadow: 0 3px 12px rgba(125, 56, 38, 0.30), 0 0 14px rgba(255, 240, 178, 0.34);
+  background: transparent;
+  border: 1.8px solid #9e4b35;
+  box-shadow: 0 2px 10px rgba(158, 75, 53, 0.14);
 }
 html[data-theme="s2o"] .dig-circle-btn:hover,
 html[data-theme="s2o"] .dig-card.is-dug .dig-circle-btn,
 html[data-theme="s2o"] .home-hero-content.is-expanded .dig-circle-btn {
-  background: #7d3826;
+  background: rgba(158, 75, 53, 0.10);
+  border-color: #7d3826;
+}
+html[data-theme="s2o"] .home-editorial-left .dig-circle-btn {
+  background: transparent;
+  border: 1.8px solid #e39579;
+  box-shadow: 0 0 14px rgba(255, 232, 168, 0.28);
+}
+html[data-theme="s2o"] .home-editorial-left .dig-circle-btn:hover,
+html[data-theme="s2o"] .home-hero-content.is-expanded .home-editorial-left .dig-circle-btn {
+  background: rgba(227, 149, 121, 0.16);
+  border-color: #f4b69d;
 }
 html[data-theme="s2o"] .card-role {
   color: #9e6d2c;
@@ -503,7 +515,7 @@ html[data-theme="b"] .site-header.scrolled {
   display: flex;
   align-items: stretch;
   justify-content: center;
-  background: #141a24 url("assets/images/cuhk_hero_neutral.jpg?v=2") center 50% / cover no-repeat;
+  background: #141a24 url("assets/images/cuhk_hero_neutral.png") center 50% / cover no-repeat;
 }
 
 .home-hero-bg-img {
@@ -527,9 +539,9 @@ html[data-theme="b"] .site-header.scrolled {
   background:
     linear-gradient(
       to top,
-      rgba(12, 18, 22, 0.34) 0%,
-      rgba(12, 18, 22, 0.08) 38%,
-      transparent 72%
+      rgba(12, 18, 22, 0.14) 0%,
+      rgba(12, 18, 22, 0.03) 32%,
+      transparent 65%
     );
 }
 
@@ -563,7 +575,7 @@ html[data-theme="b"] .site-header.scrolled {
 
 @keyframes ken-burns-slow {
   0% { transform: scale(1.0) translateY(0px); }
-  100% { transform: scale(1.08) translateY(-6px); }
+  100% { transform: scale(1.038) translateY(-4px); }
 }
 
 .home-editorial-left {
@@ -662,20 +674,57 @@ html[data-theme="b"] .site-header.scrolled {
   animation: scoop-speck-fly 0.32s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
 }
 
-/* Minimalist human icon active indicator when signed in */
+/* ==========================================================================
+   TRANSPARENT OUTLINE CIRCULAR BUTTON SYSTEM (Airy Architectural Style)
+   ========================================================================== */
+.auth-circle-btn {
+  background: transparent;
+  color: var(--key-blue);
+  border: 1.8px solid var(--key-blue);
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.auth-circle-btn:hover {
+  background: rgba(158, 75, 53, 0.10);
+  color: var(--key-blue-hover);
+  border-color: var(--key-blue-hover);
+  transform: scale(1.05);
+}
+
 .auth-circle-btn.is-signed-in {
   position: relative;
 }
 .auth-circle-btn.is-signed-in::after {
   content: "";
   position: absolute;
-  top: 7px;
-  right: 7px;
+  top: 6px;
+  right: 6px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #f5df9c;
-  box-shadow: 0 0 0 1.5px var(--key-blue);
+  background: #b5823c;
+  box-shadow: 0 0 0 1.5px var(--bg-white);
+}
+
+.page-top-btn {
+  background: rgba(246, 243, 236, 0.36);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  color: var(--key-blue);
+  border: 1.8px solid var(--key-blue);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.10);
+}
+
+.page-top-btn:hover {
+  background: rgba(158, 75, 53, 0.12);
+  color: var(--key-blue-hover);
+  border-color: var(--key-blue-hover);
+}
+
+.hs-num {
+  background: transparent;
+  color: var(--key-blue);
+  border: 1.5px solid var(--key-blue);
 }
 
 /* ==========================================================================
@@ -687,9 +736,9 @@ html[data-theme="b"] .site-header.scrolled {
   height: 46px;
   min-width: 46px;
   border-radius: 50%;
-  background: var(--bg-white);
+  background: transparent;
   color: var(--key-blue);
-  border: 1.5px solid var(--key-blue);
+  border: 1.8px solid var(--key-blue);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -697,14 +746,16 @@ html[data-theme="b"] .site-header.scrolled {
   transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
 }
 
-.fav-header-btn:hover,
 .fav-header-btn.has-favs {
-  background: var(--key-blue);
-  color: #ffffff;
+  background: transparent;
+  color: var(--key-blue);
   border-color: var(--key-blue);
 }
 
 .fav-header-btn:hover {
+  background: rgba(158, 75, 53, 0.10);
+  color: var(--key-blue-hover);
+  border-color: var(--key-blue-hover);
   transform: scale(1.05);
 }
 
@@ -716,14 +767,14 @@ html[data-theme="b"] .site-header.scrolled {
   height: 19px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #c84b31;
+  background: var(--key-blue);
   color: #ffffff;
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 700;
   line-height: 19px;
   text-align: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
 }
 
 .card-fav-btn {
@@ -732,9 +783,9 @@ html[data-theme="b"] .site-header.scrolled {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.96);
+  background: transparent;
   color: var(--ink-gray);
-  border: 1px solid var(--border-light);
+  border: 1.5px solid var(--border-rule);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -756,14 +807,15 @@ html[data-theme="b"] .site-header.scrolled {
 
 .card-fav-btn:hover {
   transform: scale(1.12);
-  color: #c84b31;
-  border-color: #c84b31;
+  background: rgba(158, 75, 53, 0.08);
+  color: var(--key-blue);
+  border-color: var(--key-blue);
 }
 
 .card-fav-btn.is-fav {
-  background: #fdf0ed;
-  color: #c84b31;
-  border-color: #c84b31;
+  background: transparent;
+  color: var(--key-blue);
+  border-color: var(--key-blue);
 }
 
 .fav-stage-btn {
@@ -910,22 +962,41 @@ html[data-theme="s3"] .fav-header-btn:hover {
 }
 
 .dig-circle-btn {
+  --strata-1: #9e4b35;
+  --strata-2: #b5823c;
+  --strata-3: #857451;
+  --beacon-core: #e59322;
+  --beacon-ring: #d68524;
+  --beacon-halo: #ffcb57;
   position: relative;
   width: 44px;
   height: 44px;
   min-width: 44px;
   border-radius: 50%;
-  background: var(--key-blue);
-  color: #ffffff;
-  border: none;
+  background: transparent;
+  color: var(--key-blue);
+  border: 1.8px solid var(--key-blue);
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   align-self: flex-end;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18), 0 0 12px rgba(255, 243, 186, 0.24);
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.24s ease;
+  box-shadow: 0 2px 10px rgba(158, 75, 53, 0.12);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.24s ease, border-color 0.2s ease;
+}
+
+/* On dark frosted Home Hero card: luminous light terracotta & radiant white-gold beacon */
+.home-editorial-left .dig-circle-btn {
+  --strata-1: #f8e8c4;
+  --strata-2: #e0af78;
+  --strata-3: #cf7a5d;
+  --beacon-core: #ffffff;
+  --beacon-ring: #fff2b2;
+  --beacon-halo: #ffe88a;
+  background: transparent;
+  border: 1.8px solid #e39579;
+  box-shadow: 0 0 14px rgba(255, 232, 168, 0.28);
 }
 
 .dig-svg {
@@ -988,9 +1059,16 @@ html[data-theme="s3"] .fav-header-btn:hover {
 .dig-circle-btn:hover,
 .dig-card.is-dug .dig-circle-btn,
 .home-hero-content.is-expanded .dig-circle-btn {
-  background: var(--key-blue-hover);
+  background: rgba(158, 75, 53, 0.10);
+  border-color: var(--key-blue-hover);
   transform: scale(1.08);
-  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.24), 0 0 18px rgba(255, 240, 165, 0.55);
+  box-shadow: 0 4px 14px rgba(158, 75, 53, 0.20), 0 0 16px rgba(255, 224, 140, 0.42);
+}
+
+.home-editorial-left .dig-circle-btn:hover,
+.home-hero-content.is-expanded .home-editorial-left .dig-circle-btn {
+  background: rgba(227, 149, 121, 0.16);
+  border-color: #f4b69d;
 }
 
 .dig-circle-btn:hover .ico-strata-pulse .strata-top,

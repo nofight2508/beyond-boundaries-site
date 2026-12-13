@@ -174,6 +174,8 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
   const H = 598;
   canvas.width = W;
   canvas.height = H;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
 
   const skyBuf = document.createElement("canvas");
   skyBuf.width = W;
