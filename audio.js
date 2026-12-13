@@ -1,54 +1,53 @@
-// Beyond Boundaries — Soft Solo Felt Piano Ambient Music & Realistic Sand-Excavation Foley SFX
-// Pure Web Audio API (zero external dependencies, calibrated for warm museum listening)
+// Beyond Boundaries — Ultra-Soft Solo Concert Harp Ambient Music & Realistic Sand-Excavation Foley SFX
+// Pure Web Audio API (zero external dependencies, whisper-soft museum gallery ambience)
 
 const SOUND_PREF_KEY = "bb_cuhk_sound_enabled_v1";
 
-// Gentle, warm solo piano piece in F Major (Fmaj7 -> Dm9 -> Bbmaj7 -> C6add9)
-// Each bar has 8 eighth-note steps (~68 BPM, soft lyrical left-hand arpeggio + right-hand melody)
-const PIANO_SCORE = [
-  // Bar 1: Fmaj7
+// Dreamy, ultra-soft solo concert harp flowing arpeggios in D Major (Dmaj9 -> Bm11 -> Gmaj9 -> Aadd9)
+const HARP_SCORE = [
+  // Bar 1: Dmaj9 (flowing upward & drifting down)
   [
-    { notes: [174.61, 261.63, 440.0], vel: 0.28, dur: 3.2 }, // F3 C4 A4
-    { notes: [329.63], vel: 0.18, dur: 2.1 },                // E4
-    { notes: [349.23, 523.25], vel: 0.24, dur: 2.6 },        // F4 C5
-    { notes: [440.0], vel: 0.17, dur: 2.0 },                 // A4
-    { notes: [261.63, 587.33], vel: 0.25, dur: 2.8 },        // C4 D5
-    { notes: [523.25], vel: 0.20, dur: 2.2 },                // C5
-    { notes: [440.0], vel: 0.16, dur: 2.1 },                 // A4
-    { notes: [329.63], vel: 0.15, dur: 2.0 }                 // E4
+    { notes: [146.83, 220.0], vel: 0.24, dur: 4.0 },   // D3 + A3
+    { notes: [293.66], vel: 0.19, dur: 3.4 },          // D4
+    { notes: [329.63], vel: 0.19, dur: 3.4 },          // E4
+    { notes: [369.99], vel: 0.21, dur: 3.6 },          // F#4
+    { notes: [440.0], vel: 0.22, dur: 3.8 },           // A4
+    { notes: [587.33], vel: 0.21, dur: 4.0 },          // D5
+    { notes: [440.0], vel: 0.16, dur: 3.2 },           // A4
+    { notes: [369.99], vel: 0.15, dur: 3.2 }           // F#4
   ],
-  // Bar 2: Dm9
+  // Bar 2: Bm11
   [
-    { notes: [146.83, 220.0, 392.0], vel: 0.27, dur: 3.2 },  // D3 A3 G4
-    { notes: [293.66], vel: 0.17, dur: 2.1 },                // D4
-    { notes: [329.63, 440.0], vel: 0.23, dur: 2.5 },         // E4 A4
-    { notes: [349.23], vel: 0.17, dur: 2.0 },                // F4
-    { notes: [220.0, 523.25], vel: 0.24, dur: 2.8 },         // A3 C5
-    { notes: [440.0], vel: 0.19, dur: 2.2 },                 // A4
-    { notes: [392.0], vel: 0.16, dur: 2.1 },                 // G4
-    { notes: [349.23], vel: 0.15, dur: 2.0 }                 // F4
+    { notes: [123.47, 246.94], vel: 0.23, dur: 4.0 },  // B2 + B3
+    { notes: [293.66], vel: 0.18, dur: 3.4 },          // D4
+    { notes: [369.99], vel: 0.19, dur: 3.4 },          // F#4
+    { notes: [440.0], vel: 0.21, dur: 3.6 },           // A4
+    { notes: [493.88], vel: 0.20, dur: 3.8 },          // B4
+    { notes: [659.25], vel: 0.20, dur: 4.0 },          // E5
+    { notes: [587.33], vel: 0.16, dur: 3.3 },          // D5
+    { notes: [], vel: 0, dur: 0 }                      // Gentle airy breath
   ],
-  // Bar 3: Bbmaj7
+  // Bar 3: Gmaj9
   [
-    { notes: [116.54, 233.08, 440.0], vel: 0.27, dur: 3.2 }, // Bb2 Bb3 A4
-    { notes: [293.66], vel: 0.18, dur: 2.1 },                // D4
-    { notes: [349.23, 523.25], vel: 0.24, dur: 2.6 },        // F4 C5
-    { notes: [440.0], vel: 0.17, dur: 2.0 },                 // A4
-    { notes: [293.66, 659.25], vel: 0.23, dur: 2.8 },        // D4 E5
-    { notes: [587.33], vel: 0.19, dur: 2.2 },                // D5
-    { notes: [523.25], vel: 0.16, dur: 2.1 },                // C5
-    { notes: [440.0], vel: 0.15, dur: 2.0 }                  // A4
+    { notes: [196.0, 293.66], vel: 0.23, dur: 4.0 },   // G3 + D4
+    { notes: [369.99], vel: 0.18, dur: 3.4 },          // F#4
+    { notes: [440.0], vel: 0.20, dur: 3.5 },           // A4
+    { notes: [493.88], vel: 0.21, dur: 3.6 },          // B4
+    { notes: [587.33], vel: 0.22, dur: 3.9 },          // D5
+    { notes: [739.99], vel: 0.19, dur: 4.0 },          // F#5
+    { notes: [587.33], vel: 0.16, dur: 3.3 },          // D5
+    { notes: [493.88], vel: 0.15, dur: 3.2 }           // B4
   ],
-  // Bar 4: C6add9 -> gentle resolution
+  // Bar 4: Aadd9 (delicate luminous cadence)
   [
-    { notes: [130.81, 261.63, 392.0], vel: 0.27, dur: 3.3 }, // C3 C4 G4
-    { notes: [329.63], vel: 0.17, dur: 2.1 },                // E4
-    { notes: [392.0, 440.0], vel: 0.22, dur: 2.5 },          // G4 A4
-    { notes: [523.25], vel: 0.21, dur: 2.4 },                // C5
-    { notes: [261.63, 587.33], vel: 0.23, dur: 2.8 },        // C4 D5
-    { notes: [523.25], vel: 0.18, dur: 2.2 },                // C5
-    { notes: [392.0], vel: 0.15, dur: 2.2 },                 // G4
-    { notes: [], vel: 0, dur: 0 }                            // Gentle breath before next phrase
+    { notes: [110.0, 220.0], vel: 0.23, dur: 4.2 },   // A2 + A3
+    { notes: [329.63], vel: 0.18, dur: 3.5 },          // E4
+    { notes: [369.99], vel: 0.19, dur: 3.5 },          // F#4
+    { notes: [440.0], vel: 0.20, dur: 3.7 },           // A4
+    { notes: [493.88], vel: 0.21, dur: 3.9 },          // B4
+    { notes: [659.25], vel: 0.19, dur: 4.1 },          // E5
+    { notes: [440.0], vel: 0.15, dur: 3.4 },           // A4
+    { notes: [], vel: 0, dur: 0 }                      // Peaceful pause before loop
   ]
 ];
 
@@ -76,7 +75,7 @@ export function initSiteAudio(toggleBtn) {
   let musicGain = null;
   let sfxGain = null;
   let roomSend = null;
-  let feltHammerBuffer = null;
+  let fingerPluckBuffer = null;
   let sandBuffer = null;
 
   let enabled = localStorage.getItem(SOUND_PREF_KEY) !== "off";
@@ -103,26 +102,26 @@ export function initSiteAudio(toggleBtn) {
     masterGain.gain.value = enabled ? 1.0 : 0.0;
     masterGain.connect(compressor);
 
-    // Soft Felt Piano bus — reduced by half to a calm, intimate 0.27 level
+    // Whisper-soft Solo Concert Harp bus (halved again from 0.27 -> 0.135)
     musicGain = ctx.createGain();
-    musicGain.gain.value = 0.27;
+    musicGain.gain.value = 0.135;
     musicGain.connect(masterGain);
 
-    // Subtle warm piano hall reflections (dual-tap soft reverb echo)
+    // Airy, velvety harp shimmer reverb (soft dual-tap acoustic hall reflections)
     roomSend = ctx.createGain();
-    roomSend.gain.value = 0.30;
+    roomSend.gain.value = 0.42;
 
     const d1 = ctx.createDelay(1.0);
-    d1.delayTime.value = 0.24;
+    d1.delayTime.value = 0.31;
     const d2 = ctx.createDelay(1.0);
-    d2.delayTime.value = 0.39;
+    d2.delayTime.value = 0.49;
     const fb1 = ctx.createGain();
-    fb1.gain.value = 0.26;
+    fb1.gain.value = 0.34;
     const fb2 = ctx.createGain();
-    fb2.gain.value = 0.22;
+    fb2.gain.value = 0.28;
     const hallLP = ctx.createBiquadFilter();
     hallLP.type = "lowpass";
-    hallLP.frequency.value = 1550;
+    hallLP.frequency.value = 1400;
 
     roomSend.connect(d1);
     roomSend.connect(d2);
@@ -141,22 +140,21 @@ export function initSiteAudio(toggleBtn) {
 
     const sr = ctx.sampleRate;
 
-    // Tiny 35ms soft felt-hammer thump buffer for authentic acoustic felt piano attack
-    feltHammerBuffer = ctx.createBuffer(1, Math.floor(sr * 0.035), sr);
-    const fData = feltHammerBuffer.getChannelData(0);
+    // Ultra-soft 14ms fingertip nylon-string brush buffer
+    fingerPluckBuffer = ctx.createBuffer(1, Math.floor(sr * 0.014), sr);
+    const fData = fingerPluckBuffer.getChannelData(0);
     for (let i = 0; i < fData.length; i++) {
       const env = Math.sin((i / fData.length) * Math.PI);
       fData[i] = (Math.random() * 2 - 1) * env;
     }
 
-    // 0.7s fine dry archaeological sand & tiny quartz-grain noise buffer (zero metallic beep!)
+    // 0.7s fine dry archaeological sand & tiny quartz-grain noise buffer
     const sandLen = Math.floor(sr * 0.7);
     sandBuffer = ctx.createBuffer(1, sandLen, sr);
     const sData = sandBuffer.getChannelData(0);
     let prev = 0;
     for (let i = 0; i < sandLen; i++) {
       const w = Math.random() * 2 - 1;
-      // High-frequency crisp sand friction + occasional micro-grain sparkle
       const hp = w - prev * 0.62;
       prev = w;
       const microGrain = Math.random() > 0.91 ? (Math.random() * 2 - 1) * 0.65 : 0;
@@ -166,90 +164,79 @@ export function initSiteAudio(toggleBtn) {
     return ctx;
   }
 
-  // Synthesize a single warm, intimate acoustic Felt Piano note with unison string warmth
-  function playFeltPianoNote(freq, time, dur = 2.4, vel = 0.24) {
+  // Synthesize a whisper-soft, liquid acoustic Concert Harp string pluck
+  function playSoftHarpString(freq, time, dur = 3.6, vel = 0.20) {
     if (!ctx || !musicGain) return;
 
-    // Gentle felt-piano lowpass filter that closes warmly as the string rings out
-    const bodyFilter = ctx.createBiquadFilter();
-    bodyFilter.type = "lowpass";
-    bodyFilter.Q.value = 0.6;
-    const brightPeak = Math.min(2400, freq * 4.4);
-    bodyFilter.frequency.setValueAtTime(brightPeak, time);
-    bodyFilter.frequency.exponentialRampToValueAtTime(Math.max(420, freq * 1.35), time + dur * 0.75);
+    // Warm wooden harp soundboard filter (round, silky, never bright or harsh)
+    const soundboard = ctx.createBiquadFilter();
+    soundboard.type = "lowpass";
+    soundboard.Q.value = 0.5;
+    soundboard.frequency.setValueAtTime(Math.min(1850, freq * 3.1), time);
+    soundboard.frequency.exponentialRampToValueAtTime(Math.max(360, freq * 1.12), time + dur * 0.7);
 
-    const noteEnv = ctx.createGain();
-    noteEnv.gain.setValueAtTime(0.0001, time);
-    // Soft felt hammer strike (8ms gentle bloom -> singing piano decay)
-    noteEnv.gain.linearRampToValueAtTime(vel, time + 0.009);
-    noteEnv.gain.exponentialRampToValueAtTime(vel * 0.42, time + 0.35);
-    noteEnv.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, time);
+    // Silky smooth finger-plucked harp bloom (14ms soft attack -> long singing decay)
+    env.gain.linearRampToValueAtTime(vel, time + 0.014);
+    env.gain.exponentialRampToValueAtTime(vel * 0.38, time + 0.48);
+    env.gain.exponentialRampToValueAtTime(0.0001, time + dur);
 
-    bodyFilter.connect(noteEnv);
-    noteEnv.connect(musicGain);
-    noteEnv.connect(roomSend);
+    soundboard.connect(env);
+    env.connect(musicGain);
+    env.connect(roomSend);
 
-    // Unison piano strings: dual slightly detuned fundamentals for lush acoustic resonance
-    const oscA = ctx.createOscillator();
-    oscA.type = "triangle";
-    oscA.frequency.setValueAtTime(freq, time);
+    // Pure liquid harp fundamental (sine)
+    const osc1 = ctx.createOscillator();
+    osc1.type = "sine";
+    osc1.frequency.setValueAtTime(freq, time);
+    const g1 = ctx.createGain();
+    g1.gain.value = 0.80;
 
-    const oscB = ctx.createOscillator();
-    oscB.type = "sine";
-    oscB.frequency.setValueAtTime(freq * 1.0012, time); // Natural piano string beating
-
-    // Warm 2nd harmonic (decays faster than fundamental, key to piano realism)
+    // Delicate 2nd harmonic (characteristic nylon/gut harp sweetness, fades gently)
     const osc2 = ctx.createOscillator();
     osc2.type = "sine";
     osc2.frequency.setValueAtTime(freq * 2, time);
     const g2 = ctx.createGain();
-    g2.gain.setValueAtTime(0.24, time);
-    g2.gain.exponentialRampToValueAtTime(0.001, time + dur * 0.55);
+    g2.gain.setValueAtTime(0.22, time);
+    g2.gain.exponentialRampToValueAtTime(0.001, time + dur * 0.42);
 
-    // Subtle 3rd harmonic for crispness on attack only
+    // Whisper-subtle 3rd harmonic on initial pluck only
     const osc3 = ctx.createOscillator();
     osc3.type = "sine";
     osc3.frequency.setValueAtTime(freq * 3, time);
     const g3 = ctx.createGain();
-    g3.gain.setValueAtTime(0.07, time);
-    g3.gain.exponentialRampToValueAtTime(0.001, time + 0.24);
+    g3.gain.setValueAtTime(0.045, time);
+    g3.gain.exponentialRampToValueAtTime(0.0005, time + 0.22);
 
-    const gA = ctx.createGain();
-    gA.gain.value = 0.58;
-    const gB = ctx.createGain();
-    gB.gain.value = 0.48;
-
-    oscA.connect(gA);
-    oscB.connect(gB);
+    osc1.connect(g1);
     osc2.connect(g2);
     osc3.connect(g3);
-    gA.connect(bodyFilter);
-    gB.connect(bodyFilter);
-    g2.connect(bodyFilter);
-    g3.connect(bodyFilter);
+    g1.connect(soundboard);
+    g2.connect(soundboard);
+    g3.connect(soundboard);
 
-    // Tiny muffled felt-hammer impact noise
-    if (feltHammerBuffer) {
-      const hSrc = ctx.createBufferSource();
-      hSrc.buffer = feltHammerBuffer;
-      const hFilt = ctx.createBiquadFilter();
-      hFilt.type = "lowpass";
-      hFilt.frequency.value = 440;
-      const hGain = ctx.createGain();
-      hGain.gain.value = vel * 0.16;
-      hSrc.connect(hFilt);
-      hFilt.connect(hGain);
-      hGain.connect(musicGain);
-      hSrc.start(time);
+    // Delicate soft fingertip brush on nylon string
+    if (fingerPluckBuffer) {
+      const fSrc = ctx.createBufferSource();
+      fSrc.buffer = fingerPluckBuffer;
+      const fFilt = ctx.createBiquadFilter();
+      fFilt.type = "bandpass";
+      fFilt.frequency.value = Math.min(1600, freq * 2.2);
+      fFilt.Q.value = 1.2;
+      const fGain = ctx.createGain();
+      fGain.gain.value = vel * 0.09;
+      fSrc.connect(fFilt);
+      fFilt.connect(fGain);
+      fGain.connect(musicGain);
+      fSrc.start(time);
     }
 
     const stopAt = time + dur + 0.08;
-    oscA.start(time);
-    oscB.start(time);
+    osc1.start(time);
     osc2.start(time);
     osc3.start(time);
-    oscA.stop(stopAt);
-    oscB.stop(stopAt);
+    osc1.stop(stopAt);
     osc2.stop(stopAt);
     osc3.stop(stopAt);
   }
@@ -257,24 +244,23 @@ export function initSiteAudio(toggleBtn) {
   function tickMusic() {
     if (!enabled || !ctx || document.hidden || ctx.state !== "running") return;
 
-    const bar = PIANO_SCORE[barIndex % PIANO_SCORE.length];
+    const bar = HARP_SCORE[barIndex % HARP_SCORE.length];
     const step = bar[stepIndex % bar.length];
     const now = ctx.currentTime + 0.02;
 
     if (step && step.notes.length) {
-      // Gentle human piano roll (12ms arpeggiation on chords + subtle velocity breath)
-      const humanVel = step.vel * (0.94 + Math.random() * 0.12);
+      const humanVel = step.vel * (0.93 + Math.random() * 0.14);
       step.notes.forEach((freq, idx) => {
-        const rollOffset = idx * 0.016;
-        const voiceScale = idx === 0 && step.notes.length > 1 ? 0.88 : 1.0;
-        playFeltPianoNote(freq, now + rollOffset, step.dur, humanVel * voiceScale);
+        // Gentle harp string roll (32ms silky sweep across bass + mid strings)
+        const rollOffset = idx * 0.032;
+        playSoftHarpString(freq, now + rollOffset, step.dur, humanVel);
       });
     }
 
     stepIndex++;
     if (stepIndex >= 8) {
       stepIndex = 0;
-      barIndex = (barIndex + 1) % PIANO_SCORE.length;
+      barIndex = (barIndex + 1) % HARP_SCORE.length;
     }
   }
 
@@ -299,9 +285,9 @@ export function initSiteAudio(toggleBtn) {
     const now = ctx.currentTime;
     masterGain.gain.cancelScheduledValues(now);
     masterGain.gain.setValueAtTime(Math.max(0.001, masterGain.gain.value), now);
-    masterGain.gain.linearRampToValueAtTime(1.0, now + 0.4);
+    masterGain.gain.linearRampToValueAtTime(1.0, now + 0.45);
     tickMusic();
-    schedulerTimer = setInterval(tickMusic, 445); // Calm ~67 BPM soft solo piano
+    schedulerTimer = setInterval(tickMusic, 470); // Flowing, peaceful concert harp tempo
     updateToggleUI();
   }
 
@@ -313,7 +299,7 @@ export function initSiteAudio(toggleBtn) {
     }
   }
 
-  // Organic 3-Stage Sand Excavation / Scooping Sand Foley ("鏟沙發掘嘅聲音" — shhh-kshhh-sss!)
+  // Organic 3-Stage Sand Excavation / Scooping Sand Foley ("鏟沙發掘嘅聲音")
   function playSandDigSound() {
     if (!enabled) return;
     if (!ensureContext()) return;
@@ -323,7 +309,7 @@ export function initSiteAudio(toggleBtn) {
       const now = ctx.currentTime + 0.004;
       const jitter = 0.90 + Math.random() * 0.20;
 
-      // Stage 1: Trowel blade slicing into dry fine sand ("shhh-ksh")
+      // Stage 1: Trowel blade slicing into dry fine sand
       const s1 = ctx.createBufferSource();
       s1.buffer = sandBuffer;
       s1.playbackRate.value = 0.95 * jitter;
@@ -345,7 +331,7 @@ export function initSiteAudio(toggleBtn) {
       e1.connect(sfxGain);
       s1.start(now, Math.random() * 0.25, 0.20);
 
-      // Stage 2: Lifting & sifting sand grains spilling off the blade ("kshhhh-sss")
+      // Stage 2: Lifting & sifting sand grains spilling off the blade
       const s2 = ctx.createBufferSource();
       s2.buffer = sandBuffer;
       s2.playbackRate.value = 1.18 * jitter;
@@ -368,7 +354,7 @@ export function initSiteAudio(toggleBtn) {
       e2.connect(sfxGain);
       s2.start(now + 0.045, Math.random() * 0.28, 0.26);
 
-      // Stage 3: Soft low sand-bed rustle (subtle tactile ground body, zero synthetic tone)
+      // Stage 3: Soft low sand-bed rustle
       const s3 = ctx.createBufferSource();
       s3.buffer = sandBuffer;
       s3.playbackRate.value = 0.55 * jitter;
@@ -404,13 +390,13 @@ export function initSiteAudio(toggleBtn) {
       "title",
       enabled
         ? musicActive
-          ? "Sound & Piano Music: ON (Click to mute)"
-          : "Sound & Piano Music: Ready (Click to start)"
-        : "Sound & Piano Music: OFF (Click to enable)"
+          ? "Sound & Harp Music: ON (Click to mute)"
+          : "Sound & Harp Music: Ready (Click to start)"
+        : "Sound & Harp Music: OFF (Click to enable)"
     );
     toggleBtn.setAttribute(
       "aria-label",
-      enabled ? "Mute background piano music and sound effects" : "Enable background piano music and sound effects"
+      enabled ? "Mute background harp music and sound effects" : "Enable background harp music and sound effects"
     );
   }
 
@@ -443,7 +429,6 @@ export function initSiteAudio(toggleBtn) {
   document.addEventListener("pointerdown", unlockIfNeeded, { capture: true });
   document.addEventListener("keydown", unlockIfNeeded, { capture: true });
 
-  // Play crisp sand-digging foley whenever the user clicks any button across the site
   document.addEventListener("click", (e) => {
     if (!enabled) return;
     if (toggleBtn && toggleBtn.contains(e.target)) return;
