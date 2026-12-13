@@ -1,5 +1,6 @@
 // Seamless Looping Day -> Sunset -> Realistic Starry Night -> Dawn -> Day Time-Lapse Engine
 // Built directly on the real CUHK Humanities Building photo + pixel-accurate sky mask + mapped windows
+// Features: Tileable fBm drifting clouds (day/sunset/moonlit-night/dawn) + Earth-rotation polar starfield
 
 const CYCLE_SECONDS = 280; // Calm, realistic 24-hour time-lapse loop (1/10 speed of 28s)
 
@@ -84,10 +85,80 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
-// Deterministic pseudo-random helper for realistic astronomical star placement
 function hash01(seed) {
   const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
   return x - Math.floor(x);
+}
+
+function hash2D(ix, iy, seed) {
+  const x = Math.sin(ix * 127.1 + iy * 311.7 + seed * 74.7) * 43758.5453123;
+  return x - Math.floor(x);
+}
+
+// Horizontally tileable smooth value noise for seamless photographic clouds
+function periodicNoise(x, y, periodX, seed) {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+  const u = fx * fx * (3 - 2 * fx);
+  const v = fy * fy * (3 - 2 * fy);
+
+  const x0 = ((ix % periodX) + periodX) % periodX;
+  const x1 = (x0 + 1) % periodX;
+
+  const a = hash2D(x0, iy, seed);
+  const b = hash2D(x1, iy, seed);
+  const c = hash2D(x0, iy + 1, seed);
+  const d = hash2D(x1, iy + 1, seed);
+
+  return lerp(lerp(a, b, u), lerp(c, d, u), v);
+}
+
+// Generate a seamlessly tileable fibrous fBm cloud alpha canvas once on startup (<12ms)
+function buildCloudTexture(cw, ch, { baseFreqX, baseFreqY, seed, lowCut, highCut, softPower = 1.35 }) {
+  const c = document.createElement("canvas");
+  c.width = cw;
+  c.height = ch;
+  const cctx = c.getContext("2d");
+  const img = cctx.createImageData(cw, ch);
+  const data = img.data;
+
+  for (let y = 0; y < ch; y++) {
+    const ny = y / ch;
+    // Soft feather near very top and near roofline so clouds sit naturally in mid-upper sky
+    const vEnv = smoothstep(0.02, 0.22, ny) * (1 - smoothstep(0.70, 0.98, ny));
+    for (let x = 0; x < cw; x++) {
+      const nx = x / cw;
+      let val = 0;
+      let amp = 0.52;
+      let freqX = baseFreqX;
+      let freqY = baseFreqY;
+      let norm = 0;
+      for (let oct = 0; oct < 5; oct++) {
+        val += periodicNoise(nx * freqX, ny * freqY, freqX, seed + oct * 19.3) * amp;
+        norm += amp;
+        freqX *= 2;
+        freqY *= 2;
+        amp *= 0.5;
+      }
+      val /= norm;
+
+      // Shape wispy cloud formations with realistic soft edges
+      const shaped = smoothstep(lowCut, highCut, val) * vEnv;
+      const alpha = Math.pow(shaped, softPower);
+      // Slight self-shading: brighter top of clouds, slightly softer underside
+      const shade = Math.round(lerp(222, 255, smoothstep(0.2, 0.8, 1 - ny * 0.5 + val * 0.35)));
+      const idx = (y * cw + x) * 4;
+      data[idx] = shade;
+      data[idx + 1] = shade;
+      data[idx + 2] = shade;
+      data[idx + 3] = Math.round(clamp01(alpha) * 255);
+    }
+  }
+
+  cctx.putImageData(img, 0, 0);
+  return c;
 }
 
 export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {}) {
@@ -109,10 +180,39 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
   skyBuf.height = H;
   const skyCtx = skyBuf.getContext("2d");
 
-  // Realistic astronomical starfield: 460 stars following a natural magnitude power law
-  // - Most stars are tiny sub-pixel pinpoints (0.35-0.65px) with low opacity
-  // - Only ~12 stars are 1st/2nd magnitude (0.95-1.25px) with delicate optical lens bloom (no fake '+' crosses)
-  // - Slight clustering along a diagonal Milky Way dust band + atmospheric horizon extinction
+  // Two parallax tileable photographic fBm cloud sheets (high wispy cirrus + fuller drifting cumulus)
+  const CLOUD_W = 384;
+  const CLOUD_H = 192;
+  const cloudSheetFar = buildCloudTexture(CLOUD_W, CLOUD_H, {
+    baseFreqX: 4,
+    baseFreqY: 3,
+    seed: 13.7,
+    lowCut: 0.45,
+    highCut: 0.78,
+    softPower: 1.45
+  });
+  const cloudSheetNear = buildCloudTexture(CLOUD_W, CLOUD_H, {
+    baseFreqX: 5,
+    baseFreqY: 4,
+    seed: 57.2,
+    lowCut: 0.50,
+    highCut: 0.82,
+    softPower: 1.3
+  });
+
+  // Reusable small offscreen buffer for dynamic cloud tinting (Day / Sunset / Moonlit Night / Dawn)
+  const cloudTintBuf = document.createElement("canvas");
+  cloudTintBuf.width = CLOUD_W;
+  cloudTintBuf.height = CLOUD_H;
+  const cloudTintCtx = cloudTintBuf.getContext("2d");
+
+  // Realistic Astronomical Starfield in Polar Coordinates around Virtual Celestial Pole
+  // Simulates genuine Earth rotation: every star traces a smooth curved celestial arc across the CUHK sky!
+  const POLE_X = W * 0.12;
+  const POLE_Y = -H * 0.24;
+  const MAX_STAR_R = Math.hypot(W - POLE_X, H * 0.64 - POLE_Y) * 1.04;
+  const EARTH_ROT_RAD_PER_SEC = 0.0085; // Gentle, unmistakable celestial rotation (~0.5 deg/sec)
+
   const STAR_PALETTE = [
     "214, 228, 255", // B/A blue-white
     "236, 242, 255", // A/F crisp white
@@ -121,47 +221,34 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
     "255, 224, 190"  // subtle amber giant
   ];
 
-  const stars = Array.from({ length: 460 }, (_, i) => {
-    let rx = hash01(i * 1.13 + 11.7);
-    let ry = hash01(i * 2.37 + 47.3);
-
-    // ~28% of faint stars gently cluster along a realistic diagonal galactic band
-    const inBand = i >= 330;
-    if (inBand) {
-      const u = hash01(i * 3.19 + 5.1); // 0..1 along diagonal
-      const spread = (hash01(i * 4.71 + 9.2) + hash01(i * 5.83 + 19.4) - 1) * 0.14;
-      rx = clamp01(0.18 + u * 0.78 + spread * 0.45);
-      ry = clamp01(0.42 - u * 0.36 + spread);
-    }
+  const stars = Array.from({ length: 760 }, (_, i) => {
+    // Uniform area distribution across full 2*PI disk around the Celestial Pole (zero edge seams!)
+    const uR = hash01(i * 1.37 + 19.1);
+    const theta0 = hash01(i * 2.71 + 43.7) * Math.PI * 2;
+    const dist = Math.sqrt(uR) * MAX_STAR_R;
 
     const rMag = hash01(i * 6.41 + 83.9);
     const rCol = hash01(i * 7.93 + 29.1);
     const rPhase = hash01(i * 9.17 + 61.5);
 
-    // Realistic magnitude tiers (power-law: lots of faint stars, very few bright ones)
     let radius;
     let baseAlpha;
     let hasHalo = false;
 
-    if (!inBand && rMag > 0.972) {
-      // ~10 brightest 1st-magnitude stars
-      radius = 0.98 + (rMag - 0.972) * 9.5; // ~0.98 - 1.25px
-      baseAlpha = 0.72 + (rMag - 0.972) * 8.0; // ~0.72 - 0.94
+    if (rMag > 0.976) {
+      // ~18 brightest 1st-magnitude stars across full celestial sphere
+      radius = 0.98 + (rMag - 0.976) * 11.0; // ~0.98 - 1.24px
+      baseAlpha = 0.74 + (rMag - 0.976) * 8.0;
       hasHalo = true;
-    } else if (!inBand && rMag > 0.87) {
+    } else if (rMag > 0.88) {
       // Medium 2nd-3rd magnitude stars
-      radius = 0.66 + (rMag - 0.87) * 2.4; // ~0.66 - 0.90px
-      baseAlpha = 0.42 + (rMag - 0.87) * 2.4; // ~0.42 - 0.66
+      radius = 0.66 + (rMag - 0.88) * 2.4;
+      baseAlpha = 0.42 + (rMag - 0.88) * 2.4;
     } else {
-      // Faint background field & Milky Way dust stars
-      radius = 0.36 + Math.pow(rMag, 1.8) * 0.34; // ~0.36 - 0.70px
-      baseAlpha = inBand ? 0.12 + rMag * 0.24 : 0.14 + rMag * 0.28;
+      // Faint natural field stars
+      radius = 0.36 + Math.pow(rMag, 1.8) * 0.34;
+      baseAlpha = 0.15 + rMag * 0.28;
     }
-
-    const yPx = ry * (H * 0.56);
-    // Natural Hong Kong / CUHK atmospheric horizon extinction:
-    // stars near the zenith shine crisply, while stars low toward the horizon softly fade into haze
-    const horizonFade = smoothstep(H * 0.55, H * 0.10, yPx);
 
     const colorIdx =
       rCol < 0.22 ? 0 :
@@ -170,16 +257,14 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       rCol < 0.93 ? 3 : 4;
 
     return {
-      x: rx * W,
-      y: yPx,
+      dist,
+      theta0,
       radius,
-      baseAlpha: baseAlpha * (0.28 + 0.72 * horizonFade),
+      baseAlpha,
       hasHalo,
       rgb: STAR_PALETTE[colorIdx],
       phase: rPhase * Math.PI * 2,
-      // Subtle atmospheric scintillation (slower, natural, stronger lower in sky)
-      speed: 0.7 + (i % 9) * 0.24,
-      twinkleDepth: 0.14 + (1 - horizonFade) * 0.22
+      speed: 0.7 + (i % 9) * 0.24
     };
   });
 
@@ -199,13 +284,13 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
   let running = true;
   let visible = true;
   let lastTime = performance.now();
+  let simTime = 0; // Continuous clock for clouds & Earth rotation (pauses smoothly when hidden)
 
   // Optional ?tl=0..1 URL param for quick phase inspection; default starts naturally in bright sunny CUHK day
   const urlTl = new URLSearchParams(window.location.search).get("tl");
   const startFrac = urlTl !== null && !Number.isNaN(parseFloat(urlTl)) ? clamp01(parseFloat(urlTl)) : 0.08;
   let elapsed = CYCLE_SECONDS * startFrac;
 
-  // Pause rendering when scrolled offscreen or tab is hidden
   const io = new IntersectionObserver(
     (entries) => {
       visible = entries[0]?.isIntersecting ?? true;
@@ -218,70 +303,100 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
     if (!document.hidden) lastTime = performance.now();
   });
 
+  function drawTintedClouds(sheet, driftPx, yOffset, drawH, rgbStr, opacity) {
+    if (opacity <= 0.01) return;
+    // Tint cloud mask cleanly in small offscreen canvas
+    cloudTintCtx.clearRect(0, 0, CLOUD_W, CLOUD_H);
+    cloudTintCtx.globalCompositeOperation = "source-over";
+    cloudTintCtx.drawImage(sheet, 0, 0);
+    cloudTintCtx.globalCompositeOperation = "source-in";
+    cloudTintCtx.fillStyle = rgbStr;
+    cloudTintCtx.fillRect(0, 0, CLOUD_W, CLOUD_H);
+    cloudTintCtx.globalCompositeOperation = "source-over";
+
+    // Tile seamlessly across the entire sky width W
+    const tileW = W;
+    const shift = ((driftPx % tileW) + tileW) % tileW;
+    skyCtx.save();
+    skyCtx.globalAlpha = clamp01(opacity);
+    skyCtx.drawImage(cloudTintBuf, shift - tileW, yOffset, tileW, drawH);
+    skyCtx.drawImage(cloudTintBuf, shift, yOffset, tileW, drawH);
+    skyCtx.restore();
+  }
+
   function drawSkyLayer(nightAmt, sunsetAmt, dawnAmt, timeSec) {
     skyCtx.clearRect(0, 0, W, H);
 
     const warmAmt = Math.max(sunsetAmt, dawnAmt);
-    if (nightAmt <= 0.01 && warmAmt <= 0.01) return;
+    const skyColorBlend = Math.max(nightAmt * 0.88, sunsetAmt * 0.86, dawnAmt * 0.82);
 
-    // 1. Photorealistic atmospheric sky gradient (deep navy zenith -> subtle humid Shatin horizon glow)
-    const grad = skyCtx.createLinearGradient(0, 0, 0, H * 0.60);
+    // 1. Dynamic atmospheric sky backdrop (sunset / starry night / dawn)
+    if (skyColorBlend > 0.01) {
+      skyCtx.save();
+      skyCtx.globalAlpha = clamp01(skyColorBlend);
 
-    const topR = Math.round(lerp(lerp(44, 56, warmAmt), 7, nightAmt));
-    const topG = Math.round(lerp(lerp(116, 68, warmAmt), 12, nightAmt));
-    const topB = Math.round(lerp(lerp(192, 128, warmAmt), 28, nightAmt));
+      const grad = skyCtx.createLinearGradient(0, 0, 0, H * 0.60);
+      const topR = Math.round(lerp(lerp(44, 56, warmAmt), 7, nightAmt));
+      const topG = Math.round(lerp(lerp(116, 68, warmAmt), 12, nightAmt));
+      const topB = Math.round(lerp(lerp(192, 128, warmAmt), 28, nightAmt));
 
-    const midR = Math.round(lerp(lerp(82, 128, warmAmt), 13, nightAmt));
-    const midG = Math.round(lerp(lerp(148, 96, warmAmt), 22, nightAmt));
-    const midB = Math.round(lerp(lerp(212, 134, warmAmt), 44, nightAmt));
+      const midR = Math.round(lerp(lerp(82, 128, warmAmt), 13, nightAmt));
+      const midG = Math.round(lerp(lerp(148, 96, warmAmt), 22, nightAmt));
+      const midB = Math.round(lerp(lerp(212, 134, warmAmt), 44, nightAmt));
 
-    const hWarmR = sunsetAmt >= dawnAmt ? 236 : 226;
-    const hWarmG = sunsetAmt >= dawnAmt ? 132 : 148;
-    const hWarmB = sunsetAmt >= dawnAmt ? 78 : 162;
+      const hWarmR = sunsetAmt >= dawnAmt ? 236 : 226;
+      const hWarmG = sunsetAmt >= dawnAmt ? 132 : 148;
+      const hWarmB = sunsetAmt >= dawnAmt ? 78 : 162;
 
-    const botR = Math.round(lerp(lerp(132, hWarmR, warmAmt), 25, nightAmt));
-    const botG = Math.round(lerp(lerp(182, hWarmG, warmAmt), 37, nightAmt));
-    const botB = Math.round(lerp(lerp(226, hWarmB, warmAmt), 60, nightAmt));
+      const botR = Math.round(lerp(lerp(132, hWarmR, warmAmt), 25, nightAmt));
+      const botG = Math.round(lerp(lerp(182, hWarmG, warmAmt), 37, nightAmt));
+      const botB = Math.round(lerp(lerp(226, hWarmB, warmAmt), 60, nightAmt));
 
-    grad.addColorStop(0, `rgb(${topR},${topG},${topB})`);
-    grad.addColorStop(0.54, `rgb(${midR},${midG},${midB})`);
-    grad.addColorStop(1, `rgb(${botR},${botG},${botB})`);
+      grad.addColorStop(0, `rgb(${topR},${topG},${topB})`);
+      grad.addColorStop(0.54, `rgb(${midR},${midG},${midB})`);
+      grad.addColorStop(1, `rgb(${botR},${botG},${botB})`);
 
-    skyCtx.fillStyle = grad;
-    skyCtx.fillRect(0, 0, W, H * 0.66);
-
-    // Subtle warm horizon sun glow during Sunset / Sunrise
-    if (warmAmt > 0.02) {
-      const sunX = sunsetAmt >= dawnAmt ? W * 0.68 : W * 0.34;
-      const sunY = H * 0.46;
-      const sunGrad = skyCtx.createRadialGradient(sunX, sunY, 10, sunX, sunY, W * 0.48);
-      sunGrad.addColorStop(0, `rgba(255, 194, 124, ${(warmAmt * 0.56).toFixed(3)})`);
-      sunGrad.addColorStop(0.5, `rgba(230, 118, 86, ${(warmAmt * 0.24).toFixed(3)})`);
-      sunGrad.addColorStop(1, "rgba(230, 118, 86, 0)");
-      skyCtx.fillStyle = sunGrad;
+      skyCtx.fillStyle = grad;
       skyCtx.fillRect(0, 0, W, H * 0.66);
+
+      // Soft warm horizon sun glow during Sunset / Sunrise
+      if (warmAmt > 0.02) {
+        const sunX = sunsetAmt >= dawnAmt ? W * 0.68 : W * 0.34;
+        const sunY = H * 0.46;
+        const sunGrad = skyCtx.createRadialGradient(sunX, sunY, 10, sunX, sunY, W * 0.48);
+        sunGrad.addColorStop(0, `rgba(255, 194, 124, ${(warmAmt * 0.56).toFixed(3)})`);
+        sunGrad.addColorStop(0.5, `rgba(230, 118, 86, ${(warmAmt * 0.24).toFixed(3)})`);
+        sunGrad.addColorStop(1, "rgba(230, 118, 86, 0)");
+        skyCtx.fillStyle = sunGrad;
+        skyCtx.fillRect(0, 0, W, H * 0.66);
+      }
+
+      // Subtle Shatin horizon light-dome glow at night
+      if (nightAmt > 0.08) {
+        const dome = skyCtx.createLinearGradient(0, H * 0.28, 0, H * 0.62);
+        dome.addColorStop(0, "rgba(42, 58, 88, 0)");
+        dome.addColorStop(0.65, `rgba(48, 64, 92, ${(nightAmt * 0.16).toFixed(3)})`);
+        dome.addColorStop(1, `rgba(74, 82, 98, ${(nightAmt * 0.28).toFixed(3)})`);
+        skyCtx.fillStyle = dome;
+        skyCtx.fillRect(0, H * 0.26, W, H * 0.40);
+      }
+      skyCtx.restore();
     }
 
-    // Subtle Hong Kong/Shatin horizon light-dome glow at night (makes skyline transition photographic)
-    if (nightAmt > 0.08) {
-      const dome = skyCtx.createLinearGradient(0, H * 0.28, 0, H * 0.62);
-      dome.addColorStop(0, "rgba(42, 58, 88, 0)");
-      dome.addColorStop(0.65, `rgba(48, 64, 92, ${(nightAmt * 0.16).toFixed(3)})`);
-      dome.addColorStop(1, `rgba(74, 82, 98, ${(nightAmt * 0.28).toFixed(3)})`);
-      skyCtx.fillStyle = dome;
-      skyCtx.fillRect(0, H * 0.26, W, H * 0.40);
-    }
-
-    // 2. Photorealistic Astronomical Starfield + Ultra-subtle Milky Way Dust Haze
+    // 2. Photorealistic Astronomical Starfield slowly rotating with Earth's rotation around Celestial Pole
     const starVis = smoothstep(0.36, 0.88, nightAmt);
     if (starVis > 0.01) {
-      // Very subtle diagonal galactic dust band (soft, realistic photographic long-exposure feel)
+      const rotAngle = timeSec * EARTH_ROT_RAD_PER_SEC;
+
+      // Subtle Milky Way dust haze rotating gently with the celestial sphere
       skyCtx.save();
-      skyCtx.translate(W * 0.56, H * 0.20);
+      skyCtx.translate(POLE_X, POLE_Y);
+      skyCtx.rotate(rotAngle * 0.55);
+      skyCtx.translate(W * 0.44, H * 0.44);
       skyCtx.rotate(-0.36);
       const mw = skyCtx.createRadialGradient(0, 0, 8, 0, 0, W * 0.44);
-      mw.addColorStop(0, `rgba(148, 174, 224, ${(starVis * 0.065).toFixed(3)})`);
-      mw.addColorStop(0.45, `rgba(116, 142, 198, ${(starVis * 0.032).toFixed(3)})`);
+      mw.addColorStop(0, `rgba(148, 174, 224, ${(starVis * 0.06).toFixed(3)})`);
+      mw.addColorStop(0.45, `rgba(116, 142, 198, ${(starVis * 0.028).toFixed(3)})`);
       mw.addColorStop(1, "rgba(116, 142, 198, 0)");
       skyCtx.scale(2.1, 0.34);
       skyCtx.fillStyle = mw;
@@ -290,19 +405,23 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       skyCtx.fill();
       skyCtx.restore();
 
-      // Natural magnitude-distributed pinpoint stars (slow subtle drift mimicking Earth's rotation)
-      const driftX = (timeSec * 0.18) % W;
+      // Polar-rotated stars: smooth curved celestial arcs with real-time horizon extinction
       for (const s of stars) {
-        const twinkle = (1 - s.twinkleDepth) + s.twinkleDepth * (0.5 + 0.5 * Math.sin(timeSec * s.speed + s.phase));
-        const alpha = starVis * s.baseAlpha * twinkle;
+        const ang = s.theta0 + rotAngle;
+        const sx = POLE_X + Math.cos(ang) * s.dist;
+        const sy = POLE_Y + Math.sin(ang) * s.dist;
+
+        // Skip off-sky stars for speed
+        if (sx < -4 || sx > W + 4 || sy < -4 || sy > H * 0.60) continue;
+
+        const horizonFade = smoothstep(H * 0.56, H * 0.10, sy);
+        const twinkleDepth = 0.14 + (1 - horizonFade) * 0.22;
+        const twinkle = (1 - twinkleDepth) + twinkleDepth * (0.5 + 0.5 * Math.sin(timeSec * s.speed + s.phase));
+        const alpha = starVis * s.baseAlpha * (0.26 + 0.74 * horizonFade) * twinkle;
         if (alpha <= 0.015) continue;
 
-        const sx = (s.x + driftX) % W;
-        const sy = s.y;
-
-        // Delicate optical bloom only on the ~10 brightest stars (no fake '+' crosses!)
         if (s.hasHalo) {
-          const haloR = s.radius * 3.6;
+          const haloR = s.radius * 3.5;
           const hg = skyCtx.createRadialGradient(sx, sy, 0, sx, sy, haloR);
           hg.addColorStop(0, `rgba(${s.rgb}, ${(alpha * 0.42).toFixed(3)})`);
           hg.addColorStop(0.45, `rgba(${s.rgb}, ${(alpha * 0.11).toFixed(3)})`);
@@ -313,7 +432,6 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
           skyCtx.fill();
         }
 
-        // Crisp photographic pinpoint core
         skyCtx.fillStyle = `rgba(${s.rgb}, ${alpha.toFixed(3)})`;
         skyCtx.beginPath();
         skyCtx.arc(sx, sy, s.radius, 0, Math.PI * 2);
@@ -340,7 +458,31 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       }
     }
 
-    // 3. Clip the entire sky + stars strictly to the pixel-accurate CUHK sky mask
+    // 3. Natural Drifting Parallax Clouds (ALWAYS moving in Day, Sunset, Moonlit Night, & Dawn!)
+    // Drawn AFTER stars so drifting night clouds realistically pass in front of the rotating starfield!
+    const dayCloudW = clamp01(1 - nightAmt - warmAmt * 0.7);
+    const cWarmR = sunsetAmt >= dawnAmt ? 255 : 246;
+    const cWarmG = sunsetAmt >= dawnAmt ? 186 : 190;
+    const cWarmB = sunsetAmt >= dawnAmt ? 136 : 204;
+
+    const cloudR = Math.round(lerp(lerp(255, cWarmR, warmAmt), 34, nightAmt));
+    const cloudG = Math.round(lerp(lerp(255, cWarmG, warmAmt), 46, nightAmt));
+    const cloudB = Math.round(lerp(lerp(255, cWarmB, warmAmt), 70, nightAmt));
+    const cloudRGB = `rgb(${cloudR},${cloudG},${cloudB})`;
+
+    // Subtle silvery-blue edge tint for higher wispy layer
+    const farR = Math.round(lerp(lerp(245, cWarmR, warmAmt), 48, nightAmt));
+    const farG = Math.round(lerp(lerp(250, cWarmG, warmAmt), 62, nightAmt));
+    const farB = Math.round(lerp(lerp(255, cWarmB, warmAmt), 90, nightAmt));
+    const farRGB = `rgb(${farR},${farG},${farB})`;
+
+    const farAlpha = 0.34 * dayCloudW + 0.44 * warmAmt + 0.34 * nightAmt;
+    const nearAlpha = 0.44 * dayCloudW + 0.52 * warmAmt + 0.42 * nightAmt;
+
+    drawTintedClouds(cloudSheetFar, timeSec * 5.6, -H * 0.02, H * 0.54, farRGB, farAlpha);
+    drawTintedClouds(cloudSheetNear, timeSec * 10.4 + 260, H * 0.08, H * 0.56, cloudRGB, nearAlpha);
+
+    // 4. Clip the entire sky + rotating stars + drifting clouds strictly behind CUHK rooftops & trees
     skyCtx.globalCompositeOperation = "destination-in";
     skyCtx.drawImage(skyMaskImg, 0, 0, W, H);
     skyCtx.globalCompositeOperation = "source-over";
@@ -417,15 +559,10 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
     lastTime = now;
     if (loadedCount < 2) return;
 
+    simTime += dt;
     elapsed = (elapsed + dt) % CYCLE_SECONDS;
     const t = elapsed / CYCLE_SECONDS; // 0..1 continuous seamless 280s cycle
 
-    // Phase envelopes (smooth periodic curves):
-    // 0.00 - 0.22: Bright Sunny Day
-    // 0.20 - 0.44: Golden Sunset
-    // 0.36 - 0.82: Realistic Starry Night (peak 0.48 - 0.72)
-    // 0.74 - 0.94: Rose Dawn / Sunrise
-    // 0.92 - 1.00: Bright Sunny Day
     const sunsetAmt = smoothstep(0.18, 0.32, t) * (1 - smoothstep(0.35, 0.48, t));
     const nightAmt = smoothstep(0.33, 0.48, t) * (1 - smoothstep(0.73, 0.87, t));
     const dawnAmt = smoothstep(0.73, 0.84, t) * (1 - smoothstep(0.86, 0.97, t));
@@ -510,16 +647,9 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       ctx.fillRect(0, 0, W, H);
     }
 
-    // 3. Composite pixel-masked dynamic sky + realistic starry night
-    // Blend at ~0.88 max opacity so faint moonlit hints of the real CUHK clouds remain organically visible!
-    const skyBlend = Math.max(nightAmt * 0.88, sunsetAmt * 0.86, dawnAmt * 0.82);
-    if (skyBlend > 0.01) {
-      drawSkyLayer(nightAmt, sunsetAmt, dawnAmt, now / 1000);
-      ctx.save();
-      ctx.globalAlpha = clamp01(skyBlend);
-      ctx.drawImage(skyBuf, 0, 0, W, H);
-      ctx.restore();
-    }
+    // 3. Always composite pixel-masked drifting clouds (+ sunset/night/dawn sky & Earth-rotation stars)
+    drawSkyLayer(nightAmt, sunsetAmt, dawnAmt, simTime);
+    ctx.drawImage(skyBuf, 0, 0, W, H);
 
     // 4. Render calmly switching warm interior building window lights + glowing campus lampposts
     drawWindowLights(eveningFactor);
@@ -536,7 +666,6 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
   const onImgReady = () => {
     loadedCount++;
     if (loadedCount === 2) {
-      // Seed initial window states nicely if starting already in evening/night
       const initT = elapsed / CYCLE_SECONDS;
       const initEvening = smoothstep(0.27, 0.43, initT) * (1 - smoothstep(0.76, 0.89, initT));
       if (initEvening > 0.15) {

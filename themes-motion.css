@@ -270,25 +270,25 @@ html[data-theme="b"] .site-header.scrolled {
   max-width: 1145px;
   width: 100%;
   margin: 0 auto;
-  padding: 36px 36px 28px;
+  padding: 28px 36px 36px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
 }
 
-/* Smooth flex spacers: rest cleanly at bottom-left, glide smoothly to vertical center-left on hover */
+/* Smooth flex spacers: rest cleanly at top-left, glide smoothly to vertical center-left on hover */
 .home-hero-content::before {
-  content: "";
-  flex: 1 0 0px;
-}
-
-.home-hero-content::after {
   content: "";
   flex: 0 0 0px;
   transition: flex-grow 0.54s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.home-hero-content.is-expanded::after {
+.home-hero-content::after {
+  content: "";
+  flex: 1 0 0px;
+}
+
+.home-hero-content.is-expanded::before {
   flex-grow: 1;
 }
 

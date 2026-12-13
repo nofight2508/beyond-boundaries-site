@@ -1,6 +1,6 @@
 import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js";
 import { ArchaeologyViewer } from "./viewer.js";
-import { initHeroTimeLapse } from "./timelapse.js";
+import { initHeroTimeLapse } from "./timelapse.js?v=3";
 
 // =========================================================================
 // Storage Keys & Credentials
