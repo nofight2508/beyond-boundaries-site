@@ -234,7 +234,7 @@ html[data-theme="b"] .site-header.scrolled {
   display: flex;
   align-items: stretch;
   justify-content: center;
-  background: #141a24 url("assets/images/cuhk_hero.jpg") center 50% / cover no-repeat;
+  background: #141a24 url("assets/images/cuhk_hero_neutral.jpg") center 50% / cover no-repeat;
 }
 
 .home-hero-bg-img {
