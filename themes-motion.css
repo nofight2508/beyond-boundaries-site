@@ -577,12 +577,12 @@ html[data-theme="b"] .portfolio-card:hover {
     height: 165px;
   }
   .site-header.scrolled .brand-logo {
-    width: min(210px, 60vw);
-    max-height: 52px;
+    width: min(320px, 88vw);
+    max-height: 82px;
   }
   .site-header.scrolled .cat-nav-btn {
-    min-height: 32px;
-    font-size: 11px;
+    min-height: 40px;
+    font-size: 13px;
   }
   .theme-compare-bar {
     left: 10px;
