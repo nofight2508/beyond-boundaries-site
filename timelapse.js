@@ -63,10 +63,11 @@ const WINDOWS_DEF = [
   { quad: [[0.777, 0.785], [0.878, 0.783], [0.878, 0.865], [0.777, 0.867]], hue: "lobby", isLobby: true }
 ];
 
+// Real campus lampposts in the photo (photorealistic tight bulb core + subtle glare halo + ground spill)
 const LAMPPOSTS = [
-  { x: 0.157, y: 0.683, r: 0.052 },
-  { x: 0.554, y: 0.744, r: 0.034 },
-  { x: 0.714, y: 0.764, r: 0.028 }
+  { x: 0.157, y: 0.683, coreR: 5.5, haloR: 22, groundX: 0.157, groundY: 0.905, groundR: 58 },
+  { x: 0.554, y: 0.744, coreR: 3.8, haloR: 15, groundX: 0.554, groundY: 0.875, groundR: 36 },
+  { x: 0.714, y: 0.764, coreR: 3.2, haloR: 12, groundX: 0.714, groundY: 0.865, groundR: 28 }
 ];
 
 const WINDOW_COLORS = {
@@ -494,19 +495,31 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       }
     }
 
-    // Apply global time-of-day multiply (Warm Sunset / Deep Moonlit Night / Rose Dawn)
-    const warmR = sunsetAmt >= dawnAmt ? 255 : 250;
-    const warmG = sunsetAmt >= dawnAmt ? 186 : 196;
-    const warmB = sunsetAmt >= dawnAmt ? 138 : 212;
+    // Apply global time-of-day multiply (Natural Golden Sunset / Deep Moonlit Night / Soft Rose Dawn)
+    const warmR = sunsetAmt >= dawnAmt ? 255 : 252;
+    const warmG = sunsetAmt >= dawnAmt ? 202 : 208;
+    const warmB = sunsetAmt >= dawnAmt ? 156 : 218;
     const warmW = Math.max(sunsetAmt, dawnAmt);
 
-    const mulR = Math.round(lerp(lerp(255, warmR, warmW * 0.68), 54, nightAmt));
-    const mulG = Math.round(lerp(lerp(255, warmG, warmW * 0.68), 68, nightAmt));
-    const mulB = Math.round(lerp(lerp(255, warmB, warmW * 0.68), 106, nightAmt));
+    const mulR = Math.round(lerp(lerp(255, warmR, warmW * 0.55), 50, nightAmt));
+    const mulG = Math.round(lerp(lerp(255, warmG, warmW * 0.55), 64, nightAmt));
+    const mulB = Math.round(lerp(lerp(255, warmB, warmW * 0.55), 100, nightAmt));
 
     if (mulR < 254 || mulG < 254 || mulB < 254) {
       lightCtx.globalCompositeOperation = "multiply";
       lightCtx.fillStyle = `rgb(${mulR},${mulG},${mulB})`;
+      lightCtx.fillRect(0, 0, W, H);
+      lightCtx.globalCompositeOperation = "source-over";
+    }
+
+    // Photorealistic night vertical depth: upper roof edges catch subtle cool moonlight while lower courtyard settles darker
+    if (nightAmt > 0.02) {
+      const nDepth = lightCtx.createLinearGradient(0, H * 0.25, 0, H);
+      nDepth.addColorStop(0, "rgba(255, 255, 255, 1)");
+      nDepth.addColorStop(0.55, `rgba(${Math.round(lerp(255, 218, nightAmt))}, ${Math.round(lerp(255, 224, nightAmt))}, ${Math.round(lerp(255, 238, nightAmt))}, 1)`);
+      nDepth.addColorStop(1, `rgba(${Math.round(lerp(255, 162, nightAmt))}, ${Math.round(lerp(255, 174, nightAmt))}, ${Math.round(lerp(255, 198, nightAmt))}, 1)`);
+      lightCtx.globalCompositeOperation = "multiply";
+      lightCtx.fillStyle = nDepth;
       lightCtx.fillRect(0, 0, W, H);
       lightCtx.globalCompositeOperation = "source-over";
     }
@@ -519,11 +532,11 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
 
     // ---- PASS B: Directional Warm Sunlight Grazing Highlights ----
     if (dawnAmt > 0.02 || morningWeight > 0.02) {
-      const mGlow = Math.max(dawnAmt * 0.85, morningWeight * 0.55);
+      const mGlow = Math.max(dawnAmt * 0.72, morningWeight * 0.45);
       const sunL = ctx.createLinearGradient(0, H * 0.18, W * 0.64, H * 0.78);
-      sunL.addColorStop(0, `rgba(255, 214, 168, ${(mGlow * 0.22).toFixed(3)})`);
-      sunL.addColorStop(0.55, `rgba(255, 196, 154, ${(mGlow * 0.14).toFixed(3)})`);
-      sunL.addColorStop(1, "rgba(255, 196, 154, 0)");
+      sunL.addColorStop(0, `rgba(255, 220, 178, ${(mGlow * 0.18).toFixed(3)})`);
+      sunL.addColorStop(0.55, `rgba(255, 202, 162, ${(mGlow * 0.11).toFixed(3)})`);
+      sunL.addColorStop(1, "rgba(255, 202, 162, 0)");
       ctx.save();
       ctx.globalCompositeOperation = "screen";
       ctx.fillStyle = sunL;
@@ -532,11 +545,11 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
     }
 
     if (sunsetAmt > 0.02 || afternoonWeight > 0.15) {
-      const gGlow = Math.max(sunsetAmt * 0.95, smoothstep(0.25, 0.85, afternoonProg) * 0.35);
+      const gGlow = Math.max(sunsetAmt * 0.85, smoothstep(0.25, 0.85, afternoonProg) * 0.30);
       const sunR = ctx.createLinearGradient(W * 0.96, H * 0.36, W * 0.50, H * 0.82);
-      sunR.addColorStop(0, `rgba(255, 178, 96, ${(gGlow * 0.24).toFixed(3)})`);
-      sunR.addColorStop(0.6, `rgba(255, 146, 78, ${(gGlow * 0.12).toFixed(3)})`);
-      sunR.addColorStop(1, "rgba(255, 146, 78, 0)");
+      sunR.addColorStop(0, `rgba(255, 190, 114, ${(gGlow * 0.20).toFixed(3)})`);
+      sunR.addColorStop(0.6, `rgba(255, 158, 92, ${(gGlow * 0.10).toFixed(3)})`);
+      sunR.addColorStop(1, "rgba(255, 158, 92, 0)");
       ctx.save();
       ctx.globalCompositeOperation = "screen";
       ctx.fillStyle = sunR;
@@ -545,15 +558,15 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
     }
 
     if (sunsetAmt > 0.01) {
-      ctx.fillStyle = `rgba(232, 108, 42, ${(sunsetAmt * 0.10).toFixed(3)})`;
+      ctx.fillStyle = `rgba(224, 126, 56, ${(sunsetAmt * 0.06).toFixed(3)})`;
       ctx.fillRect(0, 0, W, H);
     }
     if (nightAmt > 0.01) {
-      ctx.fillStyle = `rgba(10, 18, 42, ${(nightAmt * 0.18).toFixed(3)})`;
+      ctx.fillStyle = `rgba(10, 18, 40, ${(nightAmt * 0.14).toFixed(3)})`;
       ctx.fillRect(0, 0, W, H);
     }
     if (dawnAmt > 0.01) {
-      ctx.fillStyle = `rgba(220, 138, 162, ${(dawnAmt * 0.11).toFixed(3)})`;
+      ctx.fillStyle = `rgba(218, 150, 168, ${(dawnAmt * 0.07).toFixed(3)})`;
       ctx.fillRect(0, 0, W, H);
     }
   }
@@ -563,27 +576,27 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
 
     const warmAmt = Math.max(sunsetAmt, dawnAmt);
 
-    // 1. 100% Opaque Dynamic Atmospheric Sky Backdrop
+    // 1. 100% Opaque Natural DSLR Atmospheric Sky Backdrop
     const grad = skyCtx.createLinearGradient(0, 0, 0, H * 0.62);
 
-    const topR = Math.round(lerp(lerp(36, 56, warmAmt), 7, nightAmt));
-    const topG = Math.round(lerp(lerp(106, 68, warmAmt), 12, nightAmt));
-    const topB = Math.round(lerp(lerp(186, 128, warmAmt), 28, nightAmt));
+    const topR = Math.round(lerp(lerp(42, 34, warmAmt), 7, nightAmt));
+    const topG = Math.round(lerp(lerp(108, 56, warmAmt), 12, nightAmt));
+    const topB = Math.round(lerp(lerp(180, 102, warmAmt), 28, nightAmt));
 
-    const midR = Math.round(lerp(lerp(76, 128, warmAmt), 13, nightAmt));
-    const midG = Math.round(lerp(lerp(148, 96, warmAmt), 22, nightAmt));
-    const midB = Math.round(lerp(lerp(214, 134, warmAmt), 44, nightAmt));
+    const midR = Math.round(lerp(lerp(86, 98, warmAmt), 13, nightAmt));
+    const midG = Math.round(lerp(lerp(152, 92, warmAmt), 22, nightAmt));
+    const midB = Math.round(lerp(lerp(210, 118, warmAmt), 44, nightAmt));
 
-    const hWarmR = sunsetAmt >= dawnAmt ? 236 : 226;
-    const hWarmG = sunsetAmt >= dawnAmt ? 132 : 148;
-    const hWarmB = sunsetAmt >= dawnAmt ? 78 : 162;
+    const hWarmR = sunsetAmt >= dawnAmt ? 232 : 224;
+    const hWarmG = sunsetAmt >= dawnAmt ? 142 : 158;
+    const hWarmB = sunsetAmt >= dawnAmt ? 84 : 164;
 
-    const botR = Math.round(lerp(lerp(146, hWarmR, warmAmt), 24, nightAmt));
-    const botG = Math.round(lerp(lerp(194, hWarmG, warmAmt), 36, nightAmt));
-    const botB = Math.round(lerp(lerp(232, hWarmB, warmAmt), 58, nightAmt));
+    const botR = Math.round(lerp(lerp(162, hWarmR, warmAmt), 22, nightAmt));
+    const botG = Math.round(lerp(lerp(202, hWarmG, warmAmt), 34, nightAmt));
+    const botB = Math.round(lerp(lerp(232, hWarmB, warmAmt), 56, nightAmt));
 
     grad.addColorStop(0, `rgb(${topR},${topG},${topB})`);
-    grad.addColorStop(0.52, `rgb(${midR},${midG},${midB})`);
+    grad.addColorStop(0.54, `rgb(${midR},${midG},${midB})`);
     grad.addColorStop(1, `rgb(${botR},${botG},${botB})`);
 
     skyCtx.fillStyle = grad;
@@ -724,11 +737,18 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
 
       const [r, g, b] = WINDOW_COLORS[w.hue] || WINDOW_COLORS.warm;
 
-      const cx = (w.quad[0][0] + w.quad[1][0] + w.quad[2][0] + w.quad[3][0]) * 0.25 * W;
-      const cy = (w.quad[0][1] + w.quad[1][1] + w.quad[2][1] + w.quad[3][1]) * 0.25 * H;
-      const rad = w.isLobby ? 68 : w.loneSurvivor ? 34 : 26;
-      const halo = ctx.createRadialGradient(cx, cy, 2, cx, cy, rad);
-      halo.addColorStop(0, `rgba(${r},${g},${b},${(glow * 0.38).toFixed(3)})`);
+      const x0 = w.quad[0][0] * W, y0 = w.quad[0][1] * H;
+      const x1 = w.quad[1][0] * W, y1 = w.quad[1][1] * H;
+      const x2 = w.quad[2][0] * W, y2 = w.quad[2][1] * H;
+      const x3 = w.quad[3][0] * W, y3 = w.quad[3][1] * H;
+      const cx = (x0 + x1 + x2 + x3) * 0.25;
+      const cy = (y0 + y1 + y2 + y3) * 0.25;
+
+      // 1. Tight, realistic subtle wall spill halo around lit window (no foggy over-bloom)
+      const rad = w.isLobby ? 40 : w.loneSurvivor ? 20 : 15;
+      const halo = ctx.createRadialGradient(cx, cy, 1, cx, cy, rad);
+      halo.addColorStop(0, `rgba(${r},${g},${b},${(glow * 0.20).toFixed(3)})`);
+      halo.addColorStop(0.5, `rgba(${r},${g},${b},${(glow * 0.07).toFixed(3)})`);
       halo.addColorStop(1, `rgba(${r},${g},${b},0)`);
       ctx.globalCompositeOperation = "screen";
       ctx.fillStyle = halo;
@@ -736,38 +756,88 @@ export function initHeroTimeLapse(canvas, { imgSrc, maskSrc, onPhaseUpdate } = {
       ctx.arc(cx, cy, rad, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.globalCompositeOperation = "lighter";
+      // 2. Photorealistic recessed interior ceiling-lit windowpane (brighter upper ceiling fixture, warm falloff below)
+      ctx.save();
       ctx.beginPath();
-      ctx.moveTo(w.quad[0][0] * W, w.quad[0][1] * H);
-      ctx.lineTo(w.quad[1][0] * W, w.quad[1][1] * H);
-      ctx.lineTo(w.quad[2][0] * W, w.quad[2][1] * H);
-      ctx.lineTo(w.quad[3][0] * W, w.quad[3][1] * H);
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.lineTo(x3, y3);
       ctx.closePath();
+      ctx.clip();
 
-      const wGrad = ctx.createLinearGradient(
-        w.quad[0][0] * W,
-        w.quad[0][1] * H,
-        w.quad[3][0] * W,
-        w.quad[3][1] * H
-      );
-      wGrad.addColorStop(0, `rgba(${r},${g},${b},${(glow * 0.90).toFixed(3)})`);
-      wGrad.addColorStop(1, `rgba(${Math.min(255, r)},${Math.max(0, g - 24)},${Math.max(0, b - 38)},${(glow * 0.70).toFixed(3)})`);
+      ctx.globalCompositeOperation = "lighter";
+      const wGrad = ctx.createLinearGradient(x0, y0, x3, y3);
+      wGrad.addColorStop(0, `rgba(255, 246, 224, ${(glow * 0.84).toFixed(3)})`);
+      wGrad.addColorStop(0.32, `rgba(${r},${g},${b},${(glow * 0.78).toFixed(3)})`);
+      wGrad.addColorStop(1, `rgba(${Math.max(0, r - 24)},${Math.max(0, g - 48)},${Math.max(0, b - 56)},${(glow * 0.50).toFixed(3)})`);
       ctx.fillStyle = wGrad;
-      ctx.fill();
+      ctx.fillRect(Math.min(x0, x3) - 2, Math.min(y0, y1) - 2, Math.abs(x1 - x0) + 6, Math.abs(y3 - y0) + 12);
+
+      // Subtle dark architectural mullion & horizontal sill shadow so window frame stays realistic
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = `rgba(18, 22, 32, ${(glow * 0.42).toFixed(3)})`;
+      ctx.lineWidth = 1.25;
+      const mxTop = (x0 + x1) * 0.5, myTop = (y0 + y1) * 0.5;
+      const mxBot = (x3 + x2) * 0.5, myBot = (y3 + y2) * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(mxTop, myTop);
+      ctx.lineTo(mxBot, myBot);
+      ctx.stroke();
+
+      // Subtle window frame border
+      ctx.strokeStyle = `rgba(14, 18, 28, ${(glow * 0.55).toFixed(3)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.lineTo(x3, y3);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
     }
 
+    // 3. Photorealistic Campus Lampposts: crisp tiny warm bulb globe + subtle tight optical glare + soft ground pool
     for (const lamp of LAMPPOSTS) {
       const lx = lamp.x * W;
       const ly = lamp.y * H;
-      const lr = lamp.r * W;
+
       ctx.globalCompositeOperation = "screen";
-      const lg = ctx.createRadialGradient(lx, ly, 1, lx, ly, lr);
-      lg.addColorStop(0, `rgba(255, 240, 195, ${(eveningFactor * 0.90).toFixed(3)})`);
-      lg.addColorStop(0.28, `rgba(255, 200, 115, ${(eveningFactor * 0.48).toFixed(3)})`);
-      lg.addColorStop(1, "rgba(255, 175, 85, 0)");
+
+      // Soft warm light pool falling onto the walkway/grass below the lamppost
+      const gx = lamp.groundX * W;
+      const gy = lamp.groundY * H;
+      ctx.save();
+      ctx.translate(gx, gy);
+      ctx.scale(1.6, 0.38);
+      const gg = ctx.createRadialGradient(0, 0, 2, 0, 0, lamp.groundR);
+      gg.addColorStop(0, `rgba(255, 212, 138, ${(eveningFactor * 0.14).toFixed(3)})`);
+      gg.addColorStop(1, "rgba(255, 190, 105, 0)");
+      ctx.fillStyle = gg;
+      ctx.beginPath();
+      ctx.arc(0, 0, lamp.groundR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Tight, subtle atmospheric glare around lamp globe (reduced dramatically from fuzzy circles!)
+      const lg = ctx.createRadialGradient(lx, ly, lamp.coreR * 0.5, lx, ly, lamp.haloR);
+      lg.addColorStop(0, `rgba(255, 244, 214, ${(eveningFactor * 0.42).toFixed(3)})`);
+      lg.addColorStop(0.32, `rgba(255, 214, 146, ${(eveningFactor * 0.16).toFixed(3)})`);
+      lg.addColorStop(1, "rgba(255, 190, 110, 0)");
       ctx.fillStyle = lg;
       ctx.beginPath();
-      ctx.arc(lx, ly, lr, 0, Math.PI * 2);
+      ctx.arc(lx, ly, lamp.haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crisp bright frosted-glass globe core right on the real lamppost fixture
+      const cg = ctx.createRadialGradient(lx, ly, 0.5, lx, ly, lamp.coreR);
+      cg.addColorStop(0, `rgba(255, 253, 244, ${(eveningFactor * 0.96).toFixed(3)})`);
+      cg.addColorStop(0.65, `rgba(255, 232, 178, ${(eveningFactor * 0.78).toFixed(3)})`);
+      cg.addColorStop(1, "rgba(255, 214, 140, 0)");
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.arc(lx, ly, lamp.coreR, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();

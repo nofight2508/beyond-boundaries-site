@@ -404,8 +404,24 @@ html[data-theme="b"] .site-header.scrolled {
   border-color: var(--key-blue);
 }
 
+/* Minimalist human icon active indicator when signed in */
+.auth-circle-btn.is-signed-in {
+  position: relative;
+}
+.auth-circle-btn.is-signed-in::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f5df9c;
+  box-shadow: 0 0 0 1.5px var(--key-blue);
+}
+
 /* ==========================================================================
-   SITE-WIDE ARCHAEOLOGICAL "DIG" REVEAL SYSTEM (Circular Cartoon Trowel Button)
+   SITE-WIDE ARCHAEOLOGICAL "DIG" REVEAL SYSTEM (Stratigraphy + Luminous Pulsing Beacon)
    ========================================================================== */
 .dig-head {
   display: flex;
@@ -420,6 +436,7 @@ html[data-theme="b"] .site-header.scrolled {
 }
 
 .dig-circle-btn {
+  position: relative;
   width: 44px;
   height: 44px;
   min-width: 44px;
@@ -433,32 +450,85 @@ html[data-theme="b"] .site-header.scrolled {
   justify-content: center;
   flex-shrink: 0;
   align-self: flex-end;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18), 0 0 12px rgba(255, 243, 186, 0.24);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.24s ease;
 }
 
-.dig-trowel-icon {
-  width: 24px;
-  height: 24px;
+.dig-svg {
+  width: 28px;
+  height: 28px;
   display: block;
-  object-fit: contain;
+  overflow: visible;
   pointer-events: none;
-  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.48)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Bright luminous pulsing beacon animations (attracting students to hover with the trowel!) */
+@keyframes strata-beacon-ring {
+  0% { transform: scale(0.55); opacity: 0.98; }
+  75% { transform: scale(1.85); opacity: 0; }
+  100% { transform: scale(1.85); opacity: 0; }
+}
+
+@keyframes strata-beacon-core {
+  0%, 100% {
+    transform: scale(0.95);
+    filter: drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 8px #ffe885);
+  }
+  50% {
+    transform: scale(1.24);
+    filter: drop-shadow(0 0 5px #ffffff) drop-shadow(0 0 13px #fff09e) drop-shadow(0 0 18px rgba(255, 232, 128, 0.9));
+  }
+}
+
+@keyframes strata-beacon-halo {
+  0%, 100% { transform: scale(0.85); opacity: 0.42; }
+  50% { transform: scale(1.38); opacity: 0.85; }
+}
+
+.ico-strata-pulse .sp-ring {
+  transform-origin: 16px 10.2px;
+  animation: strata-beacon-ring 1.85s ease-out infinite;
+}
+
+.ico-strata-pulse .sp-ring-2 {
+  animation-delay: 0.92s;
+}
+
+.ico-strata-pulse .sp-halo {
+  transform-origin: 16px 10.2px;
+  filter: blur(2.2px);
+  animation: strata-beacon-halo 1.85s ease-in-out infinite;
+}
+
+.ico-strata-pulse .sp-core {
+  transform-origin: 16px 10.2px;
+  animation: strata-beacon-core 1.85s ease-in-out infinite;
+}
+
+.ico-strata-pulse .strata-top,
+.ico-strata-pulse .strata-mid,
+.ico-strata-pulse .strata-bot {
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dig-circle-btn:hover,
 .dig-card.is-dug .dig-circle-btn,
 .home-hero-content.is-expanded .dig-circle-btn {
   background: var(--key-blue-hover);
-  transform: scale(1.07);
-  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.24);
+  transform: scale(1.08);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.24), 0 0 18px rgba(255, 240, 165, 0.55);
 }
 
-.dig-circle-btn:hover .dig-trowel-icon,
-.dig-card.is-dug .dig-trowel-icon,
-.home-hero-content.is-expanded .dig-trowel-icon {
-  transform: rotate(-14deg) translate(-1px, 1px) scale(1.08);
+.dig-circle-btn:hover .ico-strata-pulse .strata-top,
+.dig-card.is-dug .ico-strata-pulse .strata-top,
+.home-hero-content.is-expanded .ico-strata-pulse .strata-top {
+  transform: translateY(1px);
+}
+
+.dig-circle-btn:hover .ico-strata-pulse .strata-bot,
+.dig-card.is-dug .ico-strata-pulse .strata-bot,
+.home-hero-content.is-expanded .ico-strata-pulse .strata-bot {
+  transform: translateY(2.2px);
 }
 
 /* Subtle crisp ring on dark hero background so DIG pops cleanly against night sky */
@@ -933,9 +1003,9 @@ html[data-theme="b"] .portfolio-card:hover {
     height: 40px;
     min-width: 40px;
   }
-  .dig-trowel-icon {
-    width: 21px;
-    height: 21px;
+  .dig-svg {
+    width: 25px;
+    height: 25px;
   }
   .portfolio-grid,
 .team-grid,

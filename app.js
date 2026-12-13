@@ -1,7 +1,11 @@
 import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js";
 import { ArchaeologyViewer } from "./viewer.js";
-import { initHeroTimeLapse } from "./timelapse.js?v=7";
-import { initSiteAudio } from "./audio.js?v=1";
+import { initHeroTimeLapse } from "./timelapse.js?v=8";
+import { initSiteAudio } from "./audio.js?v=3";
+
+const DIG_STRATA_PULSE_SVG = `<svg class="dig-svg ico-strata-pulse" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle class="sp-ring sp-ring-1" cx="16" cy="10.2" r="4.6" stroke="#ffffff" stroke-width="1.7"/><circle class="sp-ring sp-ring-2" cx="16" cy="10.2" r="4.6" stroke="#fff0a8" stroke-width="1.4"/><circle class="sp-halo" cx="16" cy="10.2" r="7.4" fill="#fff7cc" opacity="0.62"/><g class="sp-core"><circle cx="16" cy="10.2" r="3.4" fill="#ffffff"/><circle cx="16" cy="10.2" r="2.1" fill="#ffffff"/></g><path class="strata-top" d="M5.2 18.8c3.2-2.1 6.9-2.7 10.8-1.3 3.8 1.4 7.4 1 10.8-1.2" stroke="#f8e8c4" stroke-width="2.2" stroke-linecap="round"/><path class="strata-mid" d="M5.2 22.8c3.4-1.5 7.1-1.7 10.8-.4 3.7 1.3 7.3 1.1 10.8-.7" stroke="#d8be8a" stroke-width="2.2" stroke-linecap="round"/><path class="strata-bot" d="M6.6 26.4c3.1-1 6.3-1.1 9.4-.2 3.1.9 6.3.8 9.4-.4" stroke="#ac966a" stroke-width="2.1" stroke-linecap="round"/></svg>`;
+
+const USER_MINIMAL_SVG = `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"></circle><path d="M5.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"></path></svg>`;
 
 // =========================================================================
 // Storage Keys & Credentials
@@ -434,7 +438,7 @@ function renderCategoryPage(slug) {
                 <h3 style="margin:0 0 4px;">${sp.titleHtml || sp.title}</h3>
                 <div class="card-affil" style="margin-bottom:0;">${sp.element || sp.material} · ${sp.site}</div>
               </div>
-              <button type="button" class="dig-circle-btn" aria-label="Dig to reveal specimen details" title="Hover to dig & read details"><img src="assets/cursors/trowel.svg" alt="Dig" class="dig-trowel-icon" /></button>
+              <button type="button" class="dig-circle-btn" aria-label="Dig to reveal specimen details" title="Hover to dig & read details">${DIG_STRATA_PULSE_SVG}</button>
             </div>
             <div class="dig-body">
               <div class="dig-body-inner">
@@ -1106,7 +1110,7 @@ function renderPortfolios(targetId = "portfolio-grid") {
           <h3 style="margin:2px 0 4px;">${p.title}</h3>
           <div class="card-affil" style="margin-bottom:0;">${p.method}</div>
         </div>
-        <button type="button" class="dig-circle-btn" aria-label="Dig to reveal portfolio details" title="Hover to dig & read details"><img src="assets/cursors/trowel.svg" alt="Dig" class="dig-trowel-icon" /></button>
+        <button type="button" class="dig-circle-btn" aria-label="Dig to reveal portfolio details" title="Hover to dig & read details">${DIG_STRATA_PULSE_SVG}</button>
       </div>
       <div class="dig-body">
         <div class="dig-body-inner">
@@ -1186,7 +1190,7 @@ function renderTeamPage() {
             <h3 style="margin:2px 0 4px;">${p.name}</h3>
             <div class="card-affil" style="margin-bottom:0;">${p.affiliation}</div>
           </div>
-          <button type="button" class="dig-circle-btn" aria-label="Dig to reveal biography" title="Hover to dig & read details"><img src="assets/cursors/trowel.svg" alt="Dig" class="dig-trowel-icon" /></button>
+          <button type="button" class="dig-circle-btn" aria-label="Dig to reveal biography" title="Hover to dig & read details">${DIG_STRATA_PULSE_SVG}</button>
         </div>
         <div class="dig-body">
           <div class="dig-body-inner">
@@ -1233,7 +1237,7 @@ function renderTeamPage() {
           <h3 style="margin:2px 0 4px;">${s.name}</h3>
           <div class="card-affil" style="margin-bottom:0;">${s.affiliation}</div>
         </div>
-        <button type="button" class="dig-circle-btn" aria-label="Dig to reveal student contribution" title="Hover to dig & read details"><img src="assets/cursors/trowel.svg" alt="Dig" class="dig-trowel-icon" /></button>
+        <button type="button" class="dig-circle-btn" aria-label="Dig to reveal student contribution" title="Hover to dig & read details">${DIG_STRATA_PULSE_SVG}</button>
       </div>
       <div class="dig-body">
         <div class="dig-body-inner">
@@ -1260,11 +1264,11 @@ function renderAuthUI() {
   if (user) {
     bar.innerHTML = `
       <span class="user-pill" title="${user.email}">${user.email}</span>
-      <button class="auth-circle-btn" id="signout-btn" title="Sign Out">OUT</button>
+      <button class="auth-circle-btn is-signed-in" id="signout-btn" title="Signed in as ${user.email} — Click to Sign Out" aria-label="Sign Out">${USER_MINIMAL_SVG}</button>
     `;
     document.getElementById("signout-btn").addEventListener("click", () => setCurrentUser(null));
   } else {
-    bar.innerHTML = `<button class="auth-circle-btn" id="open-auth-btn" title="Student Sign In">SIGN <br />IN</button>`;
+    bar.innerHTML = `<button class="auth-circle-btn" id="open-auth-btn" title="Student Sign In" aria-label="Student Sign In">${USER_MINIMAL_SVG}</button>`;
     document.getElementById("open-auth-btn").addEventListener("click", () => openAuthModal("signin"));
   }
 }
