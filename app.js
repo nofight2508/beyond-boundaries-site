@@ -6,11 +6,16 @@ const DIG_STRATA_PULSE_SVG = `<svg class="dig-svg ico-strata-pulse" viewBox="0 0
 
 const USER_MINIMAL_SVG = `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"></circle><path d="M5.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"></path></svg>`;
 
+const HEART_OUTLINE_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
+
+const HEART_FILLED_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
+
 // =========================================================================
 // Storage Keys & Credentials
 // =========================================================================
 const AUTH_USERS_KEY = "bb_cuhk_users_v2";
 const AUTH_SESSION_KEY = "bb_cuhk_session_v2";
+const FAV_STORAGE_KEY = "bb_cuhk_favorites_v1";
 const CUSTOM_HS_KEY = "bb_cuhk_hotspots_v2";
 const DELETED_HS_KEY = "bb_cuhk_deleted_hotspots_v2";
 const PROF_NOTES_KEY = "bb_cuhk_prof_notes_v2";
@@ -39,7 +44,67 @@ function setCurrentUser(user) {
   if (user) localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(user));
   else localStorage.removeItem(AUTH_SESSION_KEY);
   renderAuthUI();
+  updateSpecimenFavoriteBtn();
   handleRoute();
+}
+
+function getAllFavoritesMap() {
+  try {
+    return JSON.parse(localStorage.getItem(FAV_STORAGE_KEY) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function getUserFavorites() {
+  const user = getCurrentUser();
+  if (!user || !user.email) return [];
+  const map = getAllFavoritesMap();
+  return Array.isArray(map[user.email]) ? map[user.email] : [];
+}
+
+function isSpecimenFavorited(specimenId) {
+  return getUserFavorites().includes(specimenId);
+}
+
+function toggleSpecimenFavorite(specimenId) {
+  const user = getCurrentUser();
+  if (!user || !user.email || !specimenId) return false;
+  const map = getAllFavoritesMap();
+  const list = Array.isArray(map[user.email]) ? [...map[user.email]] : [];
+  const idx = list.indexOf(specimenId);
+  let nowFav;
+  if (idx >= 0) {
+    list.splice(idx, 1);
+    nowFav = false;
+  } else {
+    list.unshift(specimenId);
+    nowFav = true;
+  }
+  map[user.email] = list;
+  localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(map));
+  renderAuthUI();
+  updateSpecimenFavoriteBtn();
+  if (document.getElementById("favorites-modal")?.classList.contains("open")) {
+    renderFavoritesModalList();
+  }
+  return nowFav;
+}
+
+function updateSpecimenFavoriteBtn() {
+  const btn = document.getElementById("btn-fav-specimen");
+  if (!btn) return;
+  const user = getCurrentUser();
+  if (!user || !activeSpecimen) {
+    btn.style.display = "none";
+    return;
+  }
+  const fav = isSpecimenFavorited(activeSpecimen.id);
+  btn.style.display = "inline-flex";
+  btn.classList.toggle("is-fav", fav);
+  btn.setAttribute("aria-pressed", fav ? "true" : "false");
+  btn.setAttribute("title", fav ? "Remove from My Favourites" : "Add to My Favourites");
+  btn.innerHTML = `${fav ? HEART_FILLED_SVG : HEART_OUTLINE_SVG}<span>${fav ? "Saved" : "Favourite"}</span>`;
 }
 
 function getCustomHotspots(specimenId) {
@@ -419,12 +484,21 @@ function renderCategoryPage(slug) {
           sp.unit === "m"
             ? `${sp.dimsMeters.x.toFixed(1)} × ${sp.dimsMeters.y.toFixed(1)} m`
             : `${(sp.dimsMeters.x * 100).toFixed(1)} × ${(sp.dimsMeters.y * 100).toFixed(1)} cm`;
-        return `
+        const signedIn = Boolean(getCurrentUser());
+      const fav = signedIn && isSpecimenFavorited(sp.id);
+      return `
         <article class="specimen-card dig-card" data-go-specimen="${sp.id}" aria-expanded="false">
           <div class="specimen-card-visual">
-            <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; font-weight:600;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:11px; font-weight:600;">
               <span style="color:var(--key-blue);">${sp.sampleNo}</span>
-              <span style="color:var(--ink-gray);">3D GLB · ${dimText}</span>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span style="color:var(--ink-gray);">3D GLB · ${dimText}</span>
+                ${
+                  signedIn
+                    ? `<button type="button" class="card-fav-btn ${fav ? "is-fav" : ""}" data-fav-specimen="${sp.id}" aria-pressed="${fav ? "true" : "false"}" title="${fav ? "Remove from My Favourites" : "Add to My Favourites"}" aria-label="${fav ? "Remove from favourites" : "Add to favourites"}">${fav ? HEART_FILLED_SVG : HEART_OUTLINE_SVG}</button>`
+                    : ""
+                }
+              </div>
             </div>
             <div class="specimen-thumb-wrap">
               <img src="${sp.thumbnail}" alt="${sp.title}" class="specimen-thumb-img" />
@@ -459,8 +533,20 @@ function renderCategoryPage(slug) {
       card.style.animationDelay = `${idx * 65}ms`;
       attachCardTilt(card);
       card.addEventListener("click", (e) => {
-        if (e.target.closest(".dig-circle-btn")) return;
+        if (e.target.closest(".dig-circle-btn") || e.target.closest(".card-fav-btn")) return;
         window.location.hash = `#/specimen/${card.getAttribute("data-go-specimen")}`;
+      });
+    });
+    grid.querySelectorAll("[data-fav-specimen]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        const id = btn.getAttribute("data-fav-specimen");
+        const nowFav = toggleSpecimenFavorite(id);
+        btn.classList.toggle("is-fav", nowFav);
+        btn.setAttribute("aria-pressed", nowFav ? "true" : "false");
+        btn.setAttribute("title", nowFav ? "Remove from My Favourites" : "Add to My Favourites");
+        btn.innerHTML = nowFav ? HEART_FILLED_SVG : HEART_OUTLINE_SVG;
       });
     });
     bindDigCards(grid);
@@ -549,6 +635,7 @@ async function openSpecimenPage(sp) {
   gateWrap.style.display = "none";
   workspace.style.display = "grid";
 
+  updateSpecimenFavoriteBtn();
   renderProfessorNotesBox();
   applyDefaultViewerSettings();
   hideHotspotPopup();
@@ -968,6 +1055,12 @@ function bindStageControls() {
     viewer.setLightAzimuth(deg);
   });
 
+  document.getElementById("btn-fav-specimen")?.addEventListener("click", () => {
+    if (activeSpecimen && getCurrentUser()) {
+      toggleSpecimenFavorite(activeSpecimen.id);
+    }
+  });
+
   document.getElementById("page-top-btn").addEventListener("click", () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
@@ -1257,15 +1350,114 @@ function renderTeamPage() {
 // =========================================================================
 // Student Auth Modal
 // =========================================================================
+function renderFavoritesModalList() {
+  const listEl = document.getElementById("fav-modal-list");
+  const subEl = document.getElementById("fav-modal-subtitle");
+  const user = getCurrentUser();
+  if (!listEl || !user) return;
+
+  const favIds = getUserFavorites();
+  if (subEl) {
+    subEl.textContent = `${user.email} · ${favIds.length} saved 3D ${favIds.length === 1 ? "model" : "models"}`;
+  }
+
+  const items = favIds
+    .map((id) => SPECIMENS.find((s) => s.id === id))
+    .filter(Boolean)
+    .map((s) => getSpecimenData(s));
+
+  if (!items.length) {
+    listEl.innerHTML = `
+      <div class="fav-empty">
+        <div style="margin-bottom:10px;">No favourite 3D models saved yet.<br />Open any collection or 3D model and click the heart icon to build your quick-access study list.</div>
+        <button type="button" class="btn btn-primary btn-sm" id="fav-browse-archives">Browse Digital Archives &rarr;</button>
+      </div>
+    `;
+    document.getElementById("fav-browse-archives")?.addEventListener("click", () => {
+      closeFavoritesModal();
+      window.location.hash = "#/models";
+    });
+    return;
+  }
+
+  listEl.innerHTML = items
+    .map(
+      (sp) => `
+    <div class="fav-item">
+      <div class="fav-item-thumb">
+        <img src="${sp.thumbnail}" alt="${sp.title}" />
+      </div>
+      <div class="fav-item-body">
+        <div class="fav-item-meta">${sp.category} · ${sp.sampleNo} · ${sp.site}</div>
+        <h4 class="fav-item-title">${sp.titleHtml || sp.title}</h4>
+        <p class="fav-item-desc">${sp.summaryHtml || sp.summary}</p>
+        <div class="fav-item-actions">
+          <a href="#/specimen/${sp.id}" class="btn btn-primary btn-sm" data-fav-jump="${sp.id}">Inspect 3D Model &rarr;</a>
+          <button type="button" class="btn btn-gray btn-sm" data-fav-remove="${sp.id}" style="display:inline-flex; align-items:center; gap:5px;">
+            ${HEART_FILLED_SVG} Remove
+          </button>
+        </div>
+      </div>
+    </div>
+  `
+    )
+    .join("");
+
+  listEl.querySelectorAll("[data-fav-jump]").forEach((a) => {
+    a.addEventListener("click", () => {
+      closeFavoritesModal();
+    });
+  });
+
+  listEl.querySelectorAll("[data-fav-remove]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      toggleSpecimenFavorite(btn.getAttribute("data-fav-remove"));
+      // Also sync visible category cards if currently on a category page
+      document.querySelectorAll(`[data-fav-specimen="${btn.getAttribute("data-fav-remove")}"]`).forEach((cb) => {
+        cb.classList.remove("is-fav");
+        cb.setAttribute("aria-pressed", "false");
+        cb.innerHTML = HEART_OUTLINE_SVG;
+      });
+    });
+  });
+}
+
+function openFavoritesModal() {
+  if (!getCurrentUser()) return;
+  renderFavoritesModalList();
+  const m = document.getElementById("favorites-modal");
+  m.classList.add("open");
+  m.setAttribute("aria-hidden", "false");
+}
+
+function closeFavoritesModal() {
+  const m = document.getElementById("favorites-modal");
+  if (!m) return;
+  m.classList.remove("open");
+  m.setAttribute("aria-hidden", "true");
+}
+
+document.getElementById("close-favorites-modal")?.addEventListener("click", closeFavoritesModal);
+document.getElementById("fav-close-btn")?.addEventListener("click", closeFavoritesModal);
+document.getElementById("favorites-modal")?.addEventListener("click", (e) => {
+  if (e.target.id === "favorites-modal") closeFavoritesModal();
+});
+
 function renderAuthUI() {
   const bar = document.getElementById("auth-bar");
   const user = getCurrentUser();
   if (user) {
+    const favCount = getUserFavorites().length;
     bar.innerHTML = `
       <span class="user-pill" title="${user.email}">${user.email}</span>
       <button class="auth-circle-btn is-signed-in" id="signout-btn" title="Signed in as ${user.email} — Click to Sign Out" aria-label="Sign Out">${USER_MINIMAL_SVG}</button>
+      <button type="button" class="fav-header-btn ${favCount > 0 ? "has-favs" : ""}" id="open-favorites-btn" title="My Favourites (${favCount})" aria-label="Open My Favourites">
+        ${favCount > 0 ? HEART_FILLED_SVG : HEART_OUTLINE_SVG}
+        ${favCount > 0 ? `<span class="fav-count-badge">${favCount}</span>` : ""}
+      </button>
     `;
     document.getElementById("signout-btn").addEventListener("click", () => setCurrentUser(null));
+    document.getElementById("open-favorites-btn").addEventListener("click", openFavoritesModal);
   } else {
     bar.innerHTML = `<button class="auth-circle-btn" id="open-auth-btn" title="Student Sign In" aria-label="Student Sign In">${USER_MINIMAL_SVG}</button>`;
     document.getElementById("open-auth-btn").addEventListener("click", () => openAuthModal("signin"));
@@ -1435,15 +1627,16 @@ function initThemeState() {
   const activeTheme = queryTheme || document.documentElement.getAttribute("data-theme") || "a";
   document.documentElement.setAttribute("data-theme", activeTheme);
 
-  // Show a compact floating quick-compare bar ONLY when previewing ?theme=s1|s2|s2t|s3
-  if (["s1", "s2", "s2t", "s3"].includes(queryTheme) && !document.getElementById("scheme-compare-bar")) {
+  // Show a compact floating quick-compare bar ONLY when previewing ?theme=s1|s2|s2t|s2o|s3
+  if (["s1", "s2", "s2t", "s2o", "s3"].includes(queryTheme) && !document.getElementById("scheme-compare-bar")) {
     const bar = document.createElement("div");
     bar.id = "scheme-compare-bar";
     bar.className = "theme-compare-bar";
     const schemes = [
       { key: "s1", label: "系統一 · 石館墨黑", dot: "#262320" },
       { key: "s2", label: "系統二 · 群青赭金", dot: "#b07d48" },
-      { key: "s2t", label: "系統二B · 群青赤褐", dot: "#a34f38" },
+      { key: "s2t", label: "系統二B · 群青赤褐", dot: "#243b55" },
+      { key: "s2o", label: "系統二C · 赭金赤褐", dot: "#9e4b35" },
       { key: "s3", label: "系統三 · 暗夜展櫃", dot: "#c6ad79" }
     ];
     bar.innerHTML =

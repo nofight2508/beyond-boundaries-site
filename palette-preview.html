@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=nav14" />
-  <link rel="stylesheet" href="themes-motion.css?v=20" />
+  <link rel="stylesheet" href="themes-motion.css?v=21" />
   <style>
     body {
       background: #f4f1ea;
@@ -387,8 +387,8 @@
   <div class="art-shell">
     <div class="art-top">
       <div>
-        <h1>全站 4 套完整美學系統對比（底色 × 卡片 × Logo × 按鍵 × 配飾）</h1>
-        <p>已新增<strong>「系統二B：地中海群青 × 陶瓷赤褐色」</strong>！每套都可以一撳<strong>「開啟真實全站預覽」</strong>，喺真正嘅 Time-Lapse 同 3D 模型網站入面即時體驗！</p>
+        <h1>全站 5 套完整美學系統對比（底色 × 卡片 × Logo × 按鍵 × 配飾）</h1>
+        <p>已新增<strong>「系統二C：赭金 × 陶瓷赤褐」</strong>！每套都可以一撳<strong>「開啟真實全站預覽」</strong>，喺真正嘅 Time-Lapse 同 3D 模型網站入面即時體驗！</p>
       </div>
       <a href="index.html" class="btn btn-sm">&larr; 返回現有主網頁</a>
     </div>
@@ -517,6 +517,44 @@
         ]
       },
       {
+        key: "s2o",
+        title: "系統二C：暖赭金 × 陶瓷赤褐（Ochre Gold & Ceramic Terracotta）— 新加入",
+        desc: "純粹考古陶器與暖陽大地雙色：以陶瓷赤褐（#9e4b35）做主按鍵、邊框與頂部人形掣，配明亮暖赭金（#b5823c）已選分頁與脈動地層掣，溫潤高雅又充滿文物溫度。",
+        btnColor: "#9e4b35",
+        vars: {
+          "--s-bg": "#f6f3ec",
+          "--s-header-bg": "#ffffff",
+          "--s-card": "#ffffff",
+          "--s-input-bg": "#f6f3ec",
+          "--s-ink": "#1e1915",
+          "--s-muted": "#706457",
+          "--s-border": "#e6dfd2",
+          "--s-dot": "#c8bba6",
+          "--s-logo-filter": "saturate(1.14) contrast(1.04)",
+          "--s-btn-bg": "#b5823c",
+          "--s-btn-ink": "#ffffff",
+          "--s-btn-border": "transparent",
+          "--s-btn-hover": "#96682a",
+          "--s-btn-hover-ink": "#ffffff",
+          "--s-nav-border": "#9e4b35",
+          "--s-nav-ink": "#9e4b35",
+          "--s-active-bg": "#b5823c",
+          "--s-active-ink": "#ffffff",
+          "--s-accent-text": "#9e6d2c",
+          "--s-cta-bg": "#9e4b35",
+          "--s-cta-ink": "#ffffff",
+          "--s-bar": "linear-gradient(90deg, #b5823c 0%, #9e4b35 100%)",
+          "--s-ribbon-bg": "#ffffff"
+        },
+        specs: [
+          ["網頁底色", "#f6f3ec", "暖石灰米白"],
+          ["卡片表面", "#ffffff", "純白暖沙線"],
+          ["導覽邊框／主按鈕", "#9e4b35", "陶瓷赤褐色"],
+          ["已選分頁／地層掣", "#b5823c", "暖赭石金"],
+          ["頂部進度條", "#b5823c", "赭金 → 赤褐漸層"]
+        ]
+      },
+      {
         key: "s3",
         title: "系統三：暗夜博物館展櫃（Midnight Vitrine & Champagne Bronze）",
         desc: "深暖炭岩黑底 × 深焙石板灰卡片 × 提亮香檳古銅金 Logo 與金框圓掣 × 溫潤米白校徽紙帶，最具暗室展櫃戲劇張力。",
@@ -578,7 +616,7 @@
               <img src="assets/logos/beyond_boundaries.png" alt="Beyond Boundaries" class="sys-logo" />
               <div class="sys-utils">
                 <div class="sys-search">Search 3D models, sites, team...</div>
-                <button type="button" class="sys-circle" aria-label="Sign in" style="background:${sys.key === "s2t" ? "#243b55" : "var(--s-btn-bg)"};">${USER_SVG}</button>
+                <button type="button" class="sys-circle" aria-label="Sign in" style="background:${sys.key === "s2t" ? "#243b55" : sys.key === "s2o" ? "#9e4b35" : "var(--s-btn-bg)"};">${USER_SVG}</button>
               </div>
             </div>
             <div class="sys-nav-row">

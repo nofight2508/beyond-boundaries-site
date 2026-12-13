@@ -264,6 +264,44 @@ html[data-theme="s2t"] .card-role {
 }
 
 /* --------------------------------------------------------------------------
+   COMPLETE ART DIRECTION SYSTEM 2C — Ochre Gold & Ceramic Terracotta (?theme=s2o)
+   -------------------------------------------------------------------------- */
+html[data-theme="s2o"] {
+  --bg-page: #f6f3ec;
+  --bg-white: #ffffff;
+  --key-blue: #9e4b35;
+  --key-blue-hover: #7d3826;
+  --key-tint: #f9efe9;
+  --btn-active-gray: #b5823c;
+  --notice-orange: #b5823c;
+  --ink-black: #1e1915;
+  --ink-nav: #3d332a;
+  --ink-gray: #706457;
+  --border-light: #e6dfd2;
+  --border-rule: #d6cbb9;
+  --border-dot: #c8bba6;
+  --stage-light: radial-gradient(circle at 50% 45%, #fbf9f4 0%, #f0eae0 68%, #e4dacc 100%);
+  --btn-hover-ink: #ffffff;
+  --thumb-bg: radial-gradient(circle at 50% 50%, #fbf9f4 0%, #f0eae0 100%);
+  --accent-bar: linear-gradient(90deg, #b5823c 0%, #9e4b35 100%);
+}
+html[data-theme="s2o"] .brand-logo {
+  filter: saturate(1.14) contrast(1.04);
+}
+html[data-theme="s2o"] .dig-circle-btn {
+  background: #b5823c;
+  box-shadow: 0 3px 12px rgba(132, 92, 36, 0.28), 0 0 12px rgba(255, 240, 178, 0.34);
+}
+html[data-theme="s2o"] .dig-circle-btn:hover,
+html[data-theme="s2o"] .dig-card.is-dug .dig-circle-btn,
+html[data-theme="s2o"] .home-hero-content.is-expanded .dig-circle-btn {
+  background: #96682a;
+}
+html[data-theme="s2o"] .card-role {
+  color: #9e6d2c;
+}
+
+/* --------------------------------------------------------------------------
    COMPLETE ART DIRECTION SYSTEM 3 — Midnight Vitrine & Champagne (?theme=s3)
    -------------------------------------------------------------------------- */
 html[data-theme="s3"] {
@@ -638,6 +676,222 @@ html[data-theme="b"] .site-header.scrolled {
   border-radius: 50%;
   background: #f5df9c;
   box-shadow: 0 0 0 1.5px var(--key-blue);
+}
+
+/* ==========================================================================
+   MY FAVOURITES HEART BUTTONS & MODAL (Visible When Signed In)
+   ========================================================================== */
+.fav-header-btn {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  border-radius: 50%;
+  background: var(--bg-white);
+  color: var(--key-blue);
+  border: 1.5px solid var(--key-blue);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.fav-header-btn:hover,
+.fav-header-btn.has-favs {
+  background: var(--key-blue);
+  color: #ffffff;
+  border-color: var(--key-blue);
+}
+
+.fav-header-btn:hover {
+  transform: scale(1.05);
+}
+
+.fav-count-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #c84b31;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 19px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+}
+
+.card-fav-btn {
+  position: relative;
+  z-index: 8;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--ink-gray);
+  border: 1px solid var(--border-light);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  flex-shrink: 0;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.specimen-card-visual > div:first-child {
+  position: relative;
+  z-index: 6;
+}
+
+.specimen-thumb-img {
+  max-height: 118px;
+  height: auto;
+  pointer-events: none;
+}
+
+.card-fav-btn:hover {
+  transform: scale(1.12);
+  color: #c84b31;
+  border-color: #c84b31;
+}
+
+.card-fav-btn.is-fav {
+  background: #fdf0ed;
+  color: #c84b31;
+  border-color: #c84b31;
+}
+
+.fav-stage-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.fav-stage-btn.is-fav {
+  background: #c84b31 !important;
+  border-color: #c84b31 !important;
+  color: #ffffff !important;
+}
+
+.fav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 58vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.fav-empty {
+  text-align: center;
+  padding: 28px 16px;
+  border: 1px dashed var(--border-rule);
+  border-radius: var(--radius);
+  background: var(--bg-page);
+  color: var(--ink-gray);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.fav-item {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  background: var(--bg-page);
+  transition: border-color 0.2s ease;
+}
+
+.fav-item:hover {
+  border-color: var(--key-blue);
+}
+
+.fav-item-thumb {
+  width: 92px;
+  height: 82px;
+  border-radius: 4px;
+  background: var(--thumb-bg, #faf8f4);
+  border: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+
+.fav-item-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.fav-item-body {
+  min-width: 0;
+}
+
+.fav-item-meta {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--key-blue);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 3px;
+}
+
+.fav-item-title {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-black);
+  line-height: 1.3;
+}
+
+.fav-item-desc {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: var(--ink-nav);
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.fav-item-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html[data-theme="s3"] .fav-header-btn {
+  background: #3b3328;
+  color: #f4efe6;
+  border-color: #c6ad79;
+}
+html[data-theme="s3"] .fav-header-btn.has-favs,
+html[data-theme="s3"] .fav-header-btn:hover {
+  background: #c6ad79;
+  color: #161412;
+  border-color: #c6ad79;
+}
+
+@media (max-width: 600px) {
+  .fav-item {
+    grid-template-columns: 1fr;
+  }
+  .fav-item-thumb {
+    width: 100%;
+    height: 110px;
+  }
 }
 
 /* ==========================================================================
