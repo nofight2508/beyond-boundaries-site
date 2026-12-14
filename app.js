@@ -709,7 +709,7 @@ async function openSpecimenPage(sp) {
 
   updateSpecimenFavoriteBtn();
   renderProfessorNotesBox();
-  applyDefaultViewerSettings();
+  applyDefaultViewerSettings(sp);
   hideHotspotPopup();
   setInteractionMode("orbit");
 
@@ -751,15 +751,17 @@ function syncBrightnessUI(brightnessRatio, isAuto) {
   }
 }
 
-function applyDefaultViewerSettings() {
-  // Default for every 3D model: 360° All-Lit ON, Auto Brightness ON, Textured, all other toggles OFF
+function applyDefaultViewerSettings(sp = activeSpecimen) {
+  // Default for every 3D model: Textured, Auto Brightness ON, all other toggles OFF
+  // Archaeological Features/Sites default to "studio" lighting; other categories default to "all-lit"
   viewer.setSurfaceMode("textured");
   document.querySelectorAll("[data-surface]").forEach((b) => {
     b.classList.toggle("active", b.getAttribute("data-surface") === "textured");
   });
 
-  viewer.setLightingPreset("all-lit");
-  syncLightingButtons("all-lit");
+  const defaultLight = sp && sp.categorySlug === "features" ? "studio" : "all-lit";
+  viewer.setLightingPreset(defaultLight);
+  syncLightingButtons(defaultLight);
 
   const initialBrightness = viewer.setAutoBrightness(true);
   syncBrightnessUI(initialBrightness, true);
