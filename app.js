@@ -1956,17 +1956,17 @@ function initHomeIntroReveal() {
   const stage = document.getElementById("home-hero-stage");
   const content = document.getElementById("home-hero-content");
   const card = document.getElementById("home-intro-card");
-  const digBtn = document.getElementById("home-dig-btn");
-  if (!stage || !content || !card || !digBtn) return;
+  if (!stage || !content || !card) return;
+  const headingZone = card.querySelector(".home-intro-heading-zone") || card;
 
-  let restDigRect = null;
+  let restCardRect = null;
   let closeTimer = null;
   let pinnedByTap = false;
 
   const openCard = () => {
     clearTimeout(closeTimer);
     if (!content.classList.contains("is-expanded")) {
-      restDigRect = digBtn.getBoundingClientRect();
+      restCardRect = card.getBoundingClientRect();
       content.classList.add("is-expanded");
       card.setAttribute("aria-expanded", "true");
     }
@@ -1977,7 +1977,7 @@ function initHomeIntroReveal() {
     pinnedByTap = false;
     content.classList.remove("is-expanded");
     card.setAttribute("aria-expanded", "false");
-    restDigRect = null;
+    restCardRect = null;
   };
 
   const inRect = (x, y, rect, pad = 12) =>
@@ -1987,19 +1987,22 @@ function initHomeIntroReveal() {
     y >= rect.top - pad &&
     y <= rect.bottom + pad;
 
-  // Trigger strictly when mouse touches the DIG button!
-  digBtn.addEventListener("mouseenter", () => {
+  // Trigger automatically whenever mouse hovers over the heading card!
+  headingZone.addEventListener("mouseenter", () => {
+    openCard();
+  });
+  card.addEventListener("mouseenter", () => {
     openCard();
   });
 
-  // While expanded, keep open smoothly if pointer stays on the original DIG spot OR moves into the revealed card (zero jitter)
+  // While expanded, keep open smoothly if pointer stays on the original heading spot OR moves into the revealed card (zero jitter)
   stage.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse" || pinnedByTap) return;
     if (!content.classList.contains("is-expanded")) return;
     const liveCardRect = card.getBoundingClientRect();
     const insideCard = inRect(e.clientX, e.clientY, liveCardRect, 14);
-    const insideRestDig = inRect(e.clientX, e.clientY, restDigRect, 14);
-    if (insideCard || insideRestDig) {
+    const insideRestCard = inRect(e.clientX, e.clientY, restCardRect, 14);
+    if (insideCard || insideRestCard) {
       clearTimeout(closeTimer);
     } else {
       clearTimeout(closeTimer);
@@ -2014,7 +2017,8 @@ function initHomeIntroReveal() {
     }
   });
 
-  digBtn.addEventListener("click", (e) => {
+  // Touch / click fallback for mobile & keyboard users
+  headingZone.addEventListener("click", (e) => {
     e.stopPropagation();
     if (content.classList.contains("is-expanded") && pinnedByTap) {
       closeCard();
