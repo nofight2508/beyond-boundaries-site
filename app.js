@@ -1970,26 +1970,53 @@ document.getElementById("auth-form").addEventListener("submit", async (e) => {
 });
 
 // =========================================================================
-// Contact Form
+// Contact Form (Cloudflare Pages Function /api/contact -> Resend Email)
 // =========================================================================
-document.getElementById("contact-form").addEventListener("submit", (e) => {
+document.getElementById("contact-form").addEventListener("submit", async (e) => {
   e.preventDefault();
+  const form = e.target;
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const status = document.getElementById("contact-status");
+
   const entry = {
     name: document.getElementById("contact-name").value.trim(),
     email: document.getElementById("contact-email").value.trim(),
     role: document.getElementById("contact-role").value,
     topic: document.getElementById("contact-topic").value,
-    message: document.getElementById("contact-message").value.trim(),
-    timestamp: new Date().toISOString()
+    message: document.getElementById("contact-message").value.trim()
   };
-  const saved = JSON.parse(localStorage.getItem(MESSAGES_KEY) || "[]");
-  saved.unshift(entry);
-  localStorage.setItem(MESSAGES_KEY, JSON.stringify(saved));
 
-  const status = document.getElementById("contact-status");
-  status.className = "form-status success";
-  status.textContent = `Thank you, ${entry.name}. Your inquiry ("${entry.topic}") has been recorded for the Professor.`;
-  e.target.reset();
+  const origText = submitBtn ? submitBtn.textContent : "Send Message";
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Sending...";
+  }
+  status.className = "form-status";
+  status.textContent = "";
+
+  try {
+    const res = await fetch("/api/contact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(entry)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || "Unable to send message right now.");
+    }
+    status.className = "form-status success";
+    status.textContent = `Thank you, ${entry.name}. Your message ("${entry.topic}") has been sent successfully.`;
+    form.reset();
+  } catch (err) {
+    status.className = "form-status error";
+    status.style.color = "#b42318";
+    status.textContent = err.message || "Could not send message. Please try again.";
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = origText;
+    }
+  }
 });
 
 // =========================================================================
