@@ -474,17 +474,17 @@
         Sign in or register with your student email and password to access the Human Bones collection and full Student Portfolio dossiers.
       </p>
 
-      <div class="auth-tabs">
+      <div class="auth-tabs" id="auth-tabs">
         <button class="auth-tab active" id="tab-signin" type="button">Sign In</button>
         <button class="auth-tab" id="tab-register" type="button">Register</button>
       </div>
 
-      <div class="demo-hint" id="demo-hint">
-        <span>Demo: <code>student@link.cuhk.edu.hk</code> / <code>cuhk2026</code></span>
-        <button type="button" class="btn btn-sm" id="btn-fill-demo">Auto-fill</button>
+      <div class="demo-hint" id="auth-whitelist-note" style="font-size:12px; color:var(--ink-gray); line-height:1.5;">
+        <span>Enrolled students only — registration is restricted to emails on the course whitelist.</span>
       </div>
 
       <div class="auth-error" id="auth-error"></div>
+      <div class="auth-success" id="auth-success" style="display:none; background:#eef6ef; border:1px solid #b7d8bc; color:#235c2c; font-size:12.5px; padding:10px 12px; border-radius:4px; margin-bottom:12px; line-height:1.5;"></div>
 
       <form id="auth-form">
         <div id="auth-name-wrap" style="display:none; flex-direction:column; gap:10px; margin-bottom:14px;">
@@ -499,15 +499,23 @@
             </div>
           </div>
         </div>
-        <div class="form-field">
+        <div class="form-field" id="auth-email-wrap">
           <label for="auth-email">Student Email *</label>
           <input type="email" id="auth-email" class="arch-input" required placeholder="student@link.cuhk.edu.hk" />
         </div>
-        <div class="form-field">
-          <label for="auth-password">Password *</label>
+        <div class="form-field" id="auth-password-wrap">
+          <label for="auth-password" id="auth-password-label">Password *</label>
           <input type="password" id="auth-password" class="arch-input" required minlength="6" placeholder="Minimum 6 characters" />
         </div>
+        <div class="form-field" id="auth-confirm-wrap" style="display:none;">
+          <label for="auth-password-confirm">Confirm New Password *</label>
+          <input type="password" id="auth-password-confirm" class="arch-input" minlength="6" placeholder="Re-enter new password" />
+        </div>
         <button type="submit" class="btn btn-primary" style="width:100%;" id="auth-submit-btn">Sign In</button>
+        <div id="auth-aux-row" style="margin-top:12px; text-align:center;">
+          <button type="button" id="btn-forgot-password" style="background:none; border:none; padding:2px 4px; font-size:12.5px; color:var(--key-blue); cursor:pointer; text-decoration:underline;">Forgot password?</button>
+          <button type="button" id="btn-back-signin" style="display:none; background:none; border:none; padding:2px 4px; font-size:12.5px; color:var(--ink-gray); cursor:pointer; text-decoration:underline;">&larr; Back to Sign In</button>
+        </div>
       </form>
     </div>
   </div>
@@ -638,6 +646,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=tl29"></script>
+  <script type="module" src="app.js?v=tl30"></script>
 </body>
 </html>

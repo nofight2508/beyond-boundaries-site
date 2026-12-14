@@ -1,5 +1,6 @@
 import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js?v=2";
 import { initHeroTimeLapse } from "./timelapse.js?v=10";
+import { getSupabase } from "./supabase-client.js?v=1";
 
 const DIG_STRATA_PULSE_SVG = `<svg class="dig-svg ico-strata-pulse" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle class="sp-ring sp-ring-1" cx="16" cy="11.6" r="4.8" stroke="var(--beacon-ring, #b5492e)" stroke-width="1.4"/><circle class="sp-ring sp-ring-2" cx="16" cy="11.6" r="4.8" stroke="var(--beacon-halo, #d68524)" stroke-width="1.2"/><circle class="sp-halo" cx="16" cy="11.6" r="6.8" fill="var(--beacon-halo, #d68524)" opacity="0.52"/><g class="sp-core"><path d="M12.6 5.8C8.5 5.8 8.2 11.6 11.3 12.3M19.4 5.8C23.5 5.8 23.8 11.6 20.7 12.3" stroke="var(--beacon-core, #9e4b35)" stroke-width="1.6" stroke-linecap="round"/><path d="M11.8 3.2H20.2M13.1 3.2L13.6 6.2C10.5 7.5 10.1 11.8 11.9 15.0C12.9 16.5 14.3 17.2 16 17.2C17.7 17.2 19.1 16.5 20.1 15.0C21.9 11.8 21.5 7.5 18.4 6.2L18.9 3.2" stroke="var(--beacon-core, #9e4b35)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="11.8" r="2.5" fill="var(--beacon-core, #9e4b35)"/><circle cx="16" cy="11.8" r="1.2" fill="#ffffff" opacity="0.92"/></g><path class="strata-top" d="M5.2 20.4c3.2-1.7 6.9-2.1 10.8-.9 3.8 1.2 7.4.8 10.8-.9" stroke="var(--strata-1, #9e4b35)" stroke-width="2.1" stroke-linecap="round"/><path class="strata-mid" d="M5.2 23.9c3.4-1.3 7.1-1.5 10.8-.3 3.7 1.2 7.3 1 10.8-.6" stroke="var(--strata-2, #b5823c)" stroke-width="2.1" stroke-linecap="round"/><path class="strata-bot" d="M6.8 27.1c3.1-.9 6.2-1 9.2-.2 3 .8 6.1.7 9.2-.3" stroke="var(--strata-3, #857451)" stroke-width="2" stroke-linecap="round"/></svg>`;
 
@@ -10,11 +11,8 @@ const HEART_OUTLINE_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill=
 const HEART_FILLED_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
 
 // =========================================================================
-// Storage Keys & Credentials
+// Supabase Auth Session, Cloud Favourites & Local Classroom Keys
 // =========================================================================
-const AUTH_USERS_KEY = "bb_cuhk_users_v2";
-const AUTH_SESSION_KEY = "bb_cuhk_session_v2";
-const FAV_STORAGE_KEY = "bb_cuhk_favorites_v1";
 const CUSTOM_HS_KEY = "bb_cuhk_hotspots_v2";
 const DELETED_HS_KEY = "bb_cuhk_deleted_hotspots_v2";
 const PROF_NOTES_KEY = "bb_cuhk_prof_notes_v2";
@@ -22,40 +20,26 @@ const SPECIMEN_EDITS_KEY = "bb_cuhk_specimen_edits_v1";
 const MESSAGES_KEY = "bb_cuhk_messages_v2";
 const PROFESSOR_PASSWORD = "chris";
 
-function getRegisteredUsers() {
-  const saved = JSON.parse(localStorage.getItem(AUTH_USERS_KEY) || "[]");
-  const demo = saved.find((u) => u.email === "student@link.cuhk.edu.hk");
-  if (!demo) {
-    saved.push({
-      name: "Demo Student",
-      givenName: "Demo",
-      surname: "Student",
-      email: "student@link.cuhk.edu.hk",
-      password: "cuhk2026"
-    });
-    localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(saved));
-  } else if (!demo.givenName && demo.name === "CUHK Demo Student") {
-    demo.name = "Demo Student";
-    demo.givenName = "Demo";
-    demo.surname = "Student";
-    localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(saved));
-  }
-  return saved;
+let currentUser = null;
+let cloudFavorites = [];
+
+function mapSupabaseUser(sbUser) {
+  if (!sbUser) return null;
+  const meta = sbUser.user_metadata || {};
+  const givenName = String(meta.given_name || "").trim();
+  const surname = String(meta.surname || "").trim();
+  const fullName = String(meta.full_name || [givenName, surname].filter(Boolean).join(" ") || "").trim();
+  return {
+    id: sbUser.id,
+    email: sbUser.email || "",
+    givenName,
+    surname,
+    name: fullName || sbUser.email || "CUHK Student"
+  };
 }
 
 function getCurrentUser() {
-  try {
-    const u = JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || "null");
-    if (u && u.email === "student@link.cuhk.edu.hk" && !u.givenName && u.name === "CUHK Demo Student") {
-      u.name = "Demo Student";
-      u.givenName = "Demo";
-      u.surname = "Student";
-      localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(u));
-    }
-    return u;
-  } catch {
-    return null;
-  }
+  return currentUser;
 }
 
 function extractLatinWords(str) {
@@ -106,54 +90,129 @@ function getUserInitials(user) {
   return "ME";
 }
 
-function setCurrentUser(user) {
-  if (user) localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(user));
-  else localStorage.removeItem(AUTH_SESSION_KEY);
-  renderAuthUI();
-  updateSpecimenFavoriteBtn();
-  handleRoute();
+async function syncFavoritesFromCloud(userId) {
+  if (!userId) {
+    cloudFavorites = [];
+    renderAuthUI();
+    updateSpecimenFavoriteBtn();
+    return;
+  }
+  try {
+    const sb = await getSupabase();
+    const { data, error } = await sb
+      .from("student_favorites")
+      .select("specimen_id")
+      .order("created_at", { ascending: false });
+    if (!error && Array.isArray(data)) {
+      cloudFavorites = data.map((row) => row.specimen_id);
+      renderAuthUI();
+      updateSpecimenFavoriteBtn();
+      if (document.getElementById("favorites-modal")?.classList.contains("open")) {
+        renderFavoritesModalList();
+      }
+      // Refresh visible category heart buttons
+      document.querySelectorAll("[data-fav-specimen]").forEach((cb) => {
+        const spId = cb.getAttribute("data-fav-specimen");
+        const fav = cloudFavorites.includes(spId);
+        cb.classList.toggle("is-fav", fav);
+        cb.setAttribute("aria-pressed", fav ? "true" : "false");
+        cb.innerHTML = fav ? HEART_FILLED_SVG : HEART_OUTLINE_SVG;
+      });
+    }
+  } catch (err) {
+    console.warn("Cloud favourites sync skipped:", err);
+  }
 }
 
-function getAllFavoritesMap() {
+function applyAuthUser(user, triggerRoute = true) {
+  const prevId = currentUser?.id || null;
+  currentUser = user;
+  if (!user) {
+    cloudFavorites = [];
+  }
+  renderAuthUI();
+  updateSpecimenFavoriteBtn();
+  if (triggerRoute && prevId !== (user?.id || null)) {
+    handleRoute();
+  }
+  if (user?.id && prevId !== user.id) {
+    syncFavoritesFromCloud(user.id);
+  }
+}
+
+async function initSupabaseAuth() {
   try {
-    return JSON.parse(localStorage.getItem(FAV_STORAGE_KEY) || "{}");
-  } catch {
-    return {};
+    const sb = await getSupabase();
+    const { data } = await sb.auth.getSession();
+    const initialUser = mapSupabaseUser(data?.session?.user);
+    if (initialUser) {
+      applyAuthUser(initialUser, true);
+    }
+
+    sb.auth.onAuthStateChange((event, session) => {
+      const nextUser = mapSupabaseUser(session?.user);
+      if (event === "PASSWORD_RECOVERY") {
+        applyAuthUser(nextUser, false);
+        openAuthModal("recovery");
+        return;
+      }
+      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
+        applyAuthUser(nextUser, true);
+        if (pendingAfterAuth && nextUser) {
+          const cb = pendingAfterAuth;
+          pendingAfterAuth = null;
+          cb();
+        }
+      } else if (event === "SIGNED_OUT") {
+        applyAuthUser(null, true);
+      }
+    });
+  } catch (err) {
+    console.warn("Supabase auth init delayed:", err);
   }
 }
 
 function getUserFavorites() {
-  const user = getCurrentUser();
-  if (!user || !user.email) return [];
-  const map = getAllFavoritesMap();
-  return Array.isArray(map[user.email]) ? map[user.email] : [];
+  if (!currentUser) return [];
+  return cloudFavorites;
 }
 
 function isSpecimenFavorited(specimenId) {
-  return getUserFavorites().includes(specimenId);
+  return cloudFavorites.includes(specimenId);
 }
 
 function toggleSpecimenFavorite(specimenId) {
   const user = getCurrentUser();
-  if (!user || !user.email || !specimenId) return false;
-  const map = getAllFavoritesMap();
-  const list = Array.isArray(map[user.email]) ? [...map[user.email]] : [];
-  const idx = list.indexOf(specimenId);
+  if (!user || !user.id || !specimenId) return false;
+  const idx = cloudFavorites.indexOf(specimenId);
   let nowFav;
   if (idx >= 0) {
-    list.splice(idx, 1);
+    cloudFavorites = cloudFavorites.filter((id) => id !== specimenId);
     nowFav = false;
   } else {
-    list.unshift(specimenId);
+    cloudFavorites = [specimenId, ...cloudFavorites];
     nowFav = true;
   }
-  map[user.email] = list;
-  localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(map));
   renderAuthUI();
   updateSpecimenFavoriteBtn();
   if (document.getElementById("favorites-modal")?.classList.contains("open")) {
     renderFavoritesModalList();
   }
+
+  // Persist asynchronously to Supabase Postgres (RLS protected per user_id)
+  (async () => {
+    try {
+      const sb = await getSupabase();
+      if (nowFav) {
+        await sb.from("student_favorites").insert({ user_id: user.id, specimen_id: specimenId });
+      } else {
+        await sb.from("student_favorites").delete().eq("user_id", user.id).eq("specimen_id", specimenId);
+      }
+    } catch (err) {
+      console.error("Failed to sync favourite to cloud:", err);
+    }
+  })();
+
   return nowFav;
 }
 
@@ -1671,9 +1730,15 @@ function renderAuthUI() {
       pop.classList.toggle("open", willOpen);
       menuBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
     });
-    document.getElementById("signout-btn").addEventListener("click", () => {
+    document.getElementById("signout-btn").addEventListener("click", async () => {
       closeAccountPopover();
-      setCurrentUser(null);
+      try {
+        const sb = await getSupabase();
+        await sb.auth.signOut();
+      } catch (err) {
+        console.error("Sign out error:", err);
+      }
+      applyAuthUser(null, true);
     });
     document.getElementById("open-favorites-btn").addEventListener("click", () => {
       closeAccountPopover();
@@ -1688,7 +1753,10 @@ function renderAuthUI() {
 function openAuthModal(mode = "signin") {
   authMode = mode;
   updateAuthModalTabs();
-  document.getElementById("auth-error").style.display = "none";
+  const errEl = document.getElementById("auth-error");
+  const okEl = document.getElementById("auth-success");
+  if (errEl) errEl.style.display = "none";
+  if (okEl) okEl.style.display = "none";
   const m = document.getElementById("auth-modal");
   m.classList.add("open");
   m.setAttribute("aria-hidden", "false");
@@ -1703,15 +1771,68 @@ function closeAuthModal() {
 
 function updateAuthModalTabs() {
   const isReg = authMode === "register";
-  document.getElementById("tab-signin").classList.toggle("active", !isReg);
-  document.getElementById("tab-register").classList.toggle("active", isReg);
+  const isForgot = authMode === "forgot";
+  const isRecovery = authMode === "recovery";
+  const isSignIn = authMode === "signin";
+
+  const tabsEl = document.getElementById("auth-tabs");
+  if (tabsEl) tabsEl.style.display = isForgot || isRecovery ? "none" : "flex";
+  document.getElementById("tab-signin")?.classList.toggle("active", isSignIn);
+  document.getElementById("tab-register")?.classList.toggle("active", isReg);
+
   document.getElementById("auth-name-wrap").style.display = isReg ? "flex" : "none";
+  document.getElementById("auth-email-wrap").style.display = isRecovery ? "none" : "flex";
+  document.getElementById("auth-password-wrap").style.display = isForgot ? "none" : "flex";
+  document.getElementById("auth-confirm-wrap").style.display = isRecovery ? "flex" : "none";
+
+  const noteEl = document.getElementById("auth-whitelist-note");
+  if (noteEl) {
+    if (isForgot) {
+      noteEl.style.display = "flex";
+      noteEl.innerHTML = "<span>Enter your enrolled CUHK email and we will send you a password reset link.</span>";
+    } else if (isRecovery) {
+      noteEl.style.display = "flex";
+      noteEl.innerHTML = "<span>Choose a new password (minimum 6 characters) for your student account.</span>";
+    } else {
+      noteEl.style.display = "flex";
+      noteEl.innerHTML = "<span>Enrolled students only — registration is restricted to emails on the course whitelist.</span>";
+    }
+  }
+
   const givenEl = document.getElementById("auth-given-name");
   const surnameEl = document.getElementById("auth-surname");
+  const emailEl = document.getElementById("auth-email");
+  const passEl = document.getElementById("auth-password");
+  const confirmEl = document.getElementById("auth-password-confirm");
+  const passLbl = document.getElementById("auth-password-label");
   if (givenEl) givenEl.required = isReg;
   if (surnameEl) surnameEl.required = isReg;
-  document.getElementById("demo-hint").style.display = isReg ? "none" : "flex";
-  document.getElementById("auth-submit-btn").textContent = isReg ? "Create Student Account" : "Sign In";
+  if (emailEl) emailEl.required = !isRecovery;
+  if (passEl) passEl.required = !isForgot;
+  if (confirmEl) confirmEl.required = isRecovery;
+  if (passLbl) passLbl.textContent = isRecovery ? "New Password *" : "Password *";
+
+  const submitBtn = document.getElementById("auth-submit-btn");
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.textContent = isReg
+      ? "Create Student Account"
+      : isForgot
+      ? "Send Reset Link"
+      : isRecovery
+      ? "Update Password"
+      : "Sign In";
+  }
+
+  const forgotBtn = document.getElementById("btn-forgot-password");
+  const backBtn = document.getElementById("btn-back-signin");
+  if (forgotBtn) forgotBtn.style.display = isSignIn ? "inline-block" : "none";
+  if (backBtn) backBtn.style.display = isForgot ? "inline-block" : "none";
+
+  const errEl = document.getElementById("auth-error");
+  const okEl = document.getElementById("auth-success");
+  if (errEl) errEl.style.display = "none";
+  if (okEl) okEl.style.display = "none";
 }
 
 document.getElementById("tab-signin").addEventListener("click", () => {
@@ -1722,64 +1843,129 @@ document.getElementById("tab-register").addEventListener("click", () => {
   authMode = "register";
   updateAuthModalTabs();
 });
-document.getElementById("close-auth-modal").addEventListener("click", closeAuthModal);
-document.getElementById("btn-fill-demo").addEventListener("click", () => {
-  document.getElementById("auth-email").value = "student@link.cuhk.edu.hk";
-  document.getElementById("auth-password").value = "cuhk2026";
+document.getElementById("btn-forgot-password")?.addEventListener("click", () => {
+  authMode = "forgot";
+  updateAuthModalTabs();
 });
+document.getElementById("btn-back-signin")?.addEventListener("click", () => {
+  authMode = "signin";
+  updateAuthModalTabs();
+});
+document.getElementById("close-auth-modal").addEventListener("click", closeAuthModal);
 
-document.getElementById("auth-form").addEventListener("submit", (e) => {
+document.getElementById("auth-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const email = document.getElementById("auth-email").value.trim().toLowerCase();
-  const password = document.getElementById("auth-password").value;
+  const email = (document.getElementById("auth-email")?.value || "").trim().toLowerCase();
+  const password = document.getElementById("auth-password")?.value || "";
+  const confirmPassword = document.getElementById("auth-password-confirm")?.value || "";
   const givenName = (document.getElementById("auth-given-name")?.value || "").trim();
   const surname = (document.getElementById("auth-surname")?.value || "").trim();
   const fullName = [givenName, surname].filter(Boolean).join(" ");
   const errEl = document.getElementById("auth-error");
+  const okEl = document.getElementById("auth-success");
+  const submitBtn = document.getElementById("auth-submit-btn");
+
   errEl.style.display = "none";
+  if (okEl) okEl.style.display = "none";
 
-  const users = getRegisteredUsers();
+  const origText = submitBtn.textContent;
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Please wait...";
 
-  if (authMode === "register") {
-    if (users.some((u) => u.email === email)) {
-      errEl.textContent = "An account with this email already exists. Please sign in.";
-      errEl.style.display = "block";
-      return;
+  try {
+    const sb = await getSupabase();
+
+    if (authMode === "register") {
+      const { data, error } = await sb.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/`,
+          data: {
+            given_name: givenName,
+            surname,
+            full_name: fullName || email.split("@")[0]
+          }
+        }
+      });
+
+      if (error) {
+        const msg = String(error.message || "");
+        if (
+          msg.includes("COURSE_WHITELIST_REQUIRED") ||
+          msg.toLowerCase().includes("database error saving new user")
+        ) {
+          errEl.textContent =
+            "This email is not on the enrolled course whitelist. Please register with your enrolled CUHK email or contact your professor.";
+        } else {
+          errEl.textContent = msg || "Registration failed. Please try again.";
+        }
+        errEl.style.display = "block";
+        return;
+      }
+
+      if (data?.session?.user) {
+        const cb = pendingAfterAuth;
+        closeAuthModal();
+        applyAuthUser(mapSupabaseUser(data.session.user), true);
+        cb?.();
+      } else {
+        okEl.textContent =
+          "Account created! Please check your CUHK email inbox and click the verification link, then sign in.";
+        okEl.style.display = "block";
+        document.getElementById("auth-password").value = "";
+      }
+    } else if (authMode === "forgot") {
+      const { error } = await sb.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/`
+      });
+      if (error) {
+        errEl.textContent = error.message || "Could not send password reset email.";
+        errEl.style.display = "block";
+        return;
+      }
+      okEl.textContent =
+        "Password reset link sent! Please check your email inbox and open the link to set a new password.";
+      okEl.style.display = "block";
+    } else if (authMode === "recovery") {
+      if (password !== confirmPassword) {
+        errEl.textContent = "Passwords do not match. Please re-enter.";
+        errEl.style.display = "block";
+        return;
+      }
+      const { data, error } = await sb.auth.updateUser({ password });
+      if (error) {
+        errEl.textContent = error.message || "Could not update password.";
+        errEl.style.display = "block";
+        return;
+      }
+      okEl.textContent = "Password updated successfully! You are now signed in.";
+      okEl.style.display = "block";
+      if (data?.user) applyAuthUser(mapSupabaseUser(data.user), true);
+      setTimeout(() => closeAuthModal(), 1400);
+    } else {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        const msg = String(error.message || "");
+        if (msg.toLowerCase().includes("email not confirmed")) {
+          errEl.textContent = "Please verify your email address first using the link sent to your CUHK inbox.";
+        } else {
+          errEl.textContent = "Invalid email or password. Please try again or use Forgot password.";
+        }
+        errEl.style.display = "block";
+        return;
+      }
+      const cb = pendingAfterAuth;
+      closeAuthModal();
+      applyAuthUser(mapSupabaseUser(data.user), true);
+      cb?.();
     }
-    const newUser = {
-      name: fullName || email.split("@")[0],
-      givenName,
-      surname,
-      email,
-      password
-    };
-    users.push(newUser);
-    localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(users));
-    const cb = pendingAfterAuth;
-    closeAuthModal();
-    setCurrentUser({
-      name: newUser.name,
-      givenName: newUser.givenName,
-      surname: newUser.surname,
-      email: newUser.email
-    });
-    cb?.();
-  } else {
-    const match = users.find((u) => u.email === email && u.password === password);
-    if (!match) {
-      errEl.textContent = "Invalid email or password. Try the demo student account or register.";
-      errEl.style.display = "block";
-      return;
-    }
-    const cb = pendingAfterAuth;
-    closeAuthModal();
-    setCurrentUser({
-      name: match.name,
-      givenName: match.givenName || "",
-      surname: match.surname || "",
-      email: match.email
-    });
-    cb?.();
+  } catch (err) {
+    errEl.textContent = "Network error connecting to authentication service. Please try again.";
+    errEl.style.display = "block";
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = origText;
   }
 });
 
@@ -2231,11 +2417,11 @@ initHomeIntroReveal();
 bindDigCards(document);
 initTrowelDigCursor();
 bindNavSmoothScroll();
-getRegisteredUsers();
 renderAuthUI();
 renderPartnerMarquee();
 bindStageControls();
 handleRoute();
+initSupabaseAuth();
 initHeroTimeLapse(document.getElementById("home-hero-timelapse"), {
   imgSrc: "assets/images/cuhk_hero_neutral.png",
   maskSrc: "assets/images/cuhk_sky_mask.png?v=2"
