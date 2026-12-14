@@ -832,7 +832,15 @@ function renderProfessorNotesBox() {
         <span style="color:var(--key-blue);">Teaching Notes</span>
         <button type="button" class="btn btn-gray btn-sm" id="btn-lock-prof" style="padding:3px 8px; font-size:11px;">Lock</button>
       </div>
-      <textarea id="prof-notes-textarea" class="prof-notes-textarea" placeholder="Type lecture talking points, discussion questions, or lab notes..."></textarea>
+      <div class="prof-notes-editor-wrap">
+        <textarea id="prof-notes-textarea" class="prof-notes-textarea" placeholder="Type lecture talking points, discussion questions, or lab notes..."></textarea>
+        <button type="button" class="prof-notes-resize-handle" id="prof-notes-resize-handle" aria-label="Drag to resize teaching notes" title="Drag down to expand notes">
+          <svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+            <line x1="15" y1="5.5" x2="5.5" y2="15"></line>
+            <line x1="15" y1="10.2" x2="10.2" y2="15"></line>
+          </svg>
+        </button>
+      </div>
       <div class="prof-notes-actions" style="flex-wrap:wrap;">
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="btn ${isAddingHs ? "btn-primary" : ""} btn-sm" id="btn-add-hotspot" title="Click on the 3D surface to add a custom annotation">+ Annotation</button>
@@ -844,6 +852,64 @@ function renderProfessorNotesBox() {
     `;
     const ta = document.getElementById("prof-notes-textarea");
     ta.value = getProfessorNote(activeSpecimen);
+    const savedNotesH = Number(localStorage.getItem("bb_cuhk_notes_height_v1") || 0);
+    if (savedNotesH >= 115 && savedNotesH <= 640) {
+      ta.style.height = `${savedNotesH}px`;
+    }
+
+    const resizeHandle = document.getElementById("prof-notes-resize-handle");
+    if (resizeHandle) {
+      let dragging = false;
+      let startY = 0;
+      let startH = 0;
+
+      const applyResize = (clientY) => {
+        const nextH = Math.max(115, Math.min(640, Math.round(startH + (clientY - startY))));
+        ta.style.height = `${nextH}px`;
+      };
+
+      const stopResize = () => {
+        if (!dragging) return;
+        dragging = false;
+        resizeHandle.classList.remove("is-dragging");
+        const finalH = Math.round(ta.getBoundingClientRect().height);
+        if (finalH >= 115) {
+          localStorage.setItem("bb_cuhk_notes_height_v1", String(finalH));
+        }
+      };
+
+      resizeHandle.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dragging = true;
+        startY = e.clientY;
+        startH = ta.getBoundingClientRect().height;
+        resizeHandle.classList.add("is-dragging");
+        try {
+          resizeHandle.setPointerCapture(e.pointerId);
+        } catch {
+          // Fallback to window listeners below
+        }
+      });
+
+      resizeHandle.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        e.preventDefault();
+        applyResize(e.clientY);
+      });
+
+      resizeHandle.addEventListener("pointerup", stopResize);
+      resizeHandle.addEventListener("pointercancel", stopResize);
+
+      // Extra iOS Safari touch-scroll lock while dragging handle
+      resizeHandle.addEventListener(
+        "touchmove",
+        (e) => {
+          if (dragging) e.preventDefault();
+        },
+        { passive: false }
+      );
+    }
 
     document.getElementById("btn-edit-model-info").addEventListener("click", openEditModelModal);
 

@@ -1545,7 +1545,13 @@ a:hover {
   color: var(--ink-black);
 }
 
+.prof-notes-editor-wrap {
+  position: relative;
+  margin-bottom: 8px;
+}
+
 .prof-notes-textarea {
+  display: block;
   width: 100%;
   min-height: 115px;
   padding: 9px;
@@ -1556,7 +1562,11 @@ a:hover {
   font-size: 13px;
   line-height: 1.55;
   resize: vertical;
-  margin-bottom: 8px;
+  margin-bottom: 0;
+}
+
+.prof-notes-resize-handle {
+  display: none;
 }
 
 .prof-notes-actions {
@@ -2091,6 +2101,38 @@ a:hover {
   /* Prevent iOS Safari auto-zoom on form inputs */
   .arch-input, .arch-select, .arch-textarea, .prof-notes-textarea {
     font-size: 16px;
+  }
+  .prof-notes-textarea {
+    resize: none;
+    padding-bottom: 34px;
+  }
+  .prof-notes-resize-handle {
+    display: inline-flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 36px;
+    height: 36px;
+    padding: 6px;
+    border: none;
+    border-top: 1px solid rgba(158, 75, 53, 0.24);
+    border-left: 1px solid rgba(158, 75, 53, 0.24);
+    border-radius: 8px 0 var(--radius) 0;
+    background: rgba(246, 243, 236, 0.92);
+    color: var(--key-blue, #9e4b35);
+    cursor: ns-resize;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    z-index: 4;
+    transition: background-color 0.18s ease, color 0.18s ease;
+  }
+  .prof-notes-resize-handle.is-dragging,
+  .prof-notes-resize-handle:active {
+    background: var(--key-blue, #9e4b35);
+    color: #ffffff;
   }
 
   /* Mobile 3D Teaching Lab — touch-first layout */
