@@ -28,8 +28,10 @@ export class ArchaeologyViewer {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.07;
     this.controls.enablePan = true;
+    this.controls.panSpeed = 1.25;
     this.controls.enableZoom = true;
     this.controls.screenSpacePanning = true;
+    this.panMode = false;
 
     this.loader = new GLTFLoader();
     this.raycaster = new THREE.Raycaster();
@@ -115,6 +117,10 @@ export class ArchaeologyViewer {
 
     let downX = 0;
     let downY = 0;
+    let lastTapTime = 0;
+    let lastTapX = 0;
+    let lastTapY = 0;
+
     this.renderer.domElement.addEventListener("pointerdown", (e) => {
       downX = e.clientX;
       downY = e.clientY;
@@ -123,7 +129,25 @@ export class ArchaeologyViewer {
     this.renderer.domElement.addEventListener("pointerup", (e) => {
       const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
       if (moved > 6) return; // Was a drag/orbit, not a click
-      if (this.interactionMode === "orbit") return;
+
+      if (this.interactionMode === "orbit") {
+        // Double-click / double-tap any edge of the 3D model to smoothly re-center focus there
+        const now = performance.now();
+        const isDoubleTap =
+          now - lastTapTime < 340 &&
+          Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY) < 28;
+        lastTapTime = now;
+        lastTapX = e.clientX;
+        lastTapY = e.clientY;
+        if (isDoubleTap) {
+          const hit = this._raycastModel(e);
+          if (hit) {
+            this.focusPoint(hit.point);
+          }
+          lastTapTime = 0;
+        }
+        return;
+      }
 
       const hit = this._raycastModel(e);
       if (!hit) return;
@@ -292,10 +316,10 @@ export class ArchaeologyViewer {
           this.defaultTarget.set(0, 0, 0);
           this.camera.position.copy(this.defaultCamPos);
           this.controls.target.copy(this.defaultTarget);
-          this.controls.minDistance = this.modelRadius * 0.35;
+          this.controls.minDistance = this.modelRadius * 0.14;
           this.controls.maxDistance = this.modelRadius * 8.0;
 
-          // Restrict underground orbit for Archaeological Features/Sites (ground-level excavations)
+          // Restrict underground orbit & use horizontal ground-plane panning for Archaeological Features/Sites
           this.groundLock =
             specimen.categorySlug === "features" ||
             specimen.unit === "m" ||
@@ -303,10 +327,12 @@ export class ArchaeologyViewer {
           if (this.groundLock) {
             this.controls.maxPolarAngle = Math.PI * 0.44;
             this.controls.minPolarAngle = 0.05;
+            this.controls.screenSpacePanning = false;
             this.minGroundY = box.min.y + size.y * 0.08;
           } else {
             this.controls.maxPolarAngle = Math.PI;
             this.controls.minPolarAngle = 0;
+            this.controls.screenSpacePanning = true;
             this.minGroundY = -Infinity;
           }
           this._enforceGroundLock();
@@ -607,6 +633,39 @@ export class ArchaeologyViewer {
   setAutoSpin(enabled) {
     this.autoSpin = Boolean(enabled);
     this.controls.autoRotate = this.autoSpin;
+  }
+
+  setPanMode(enabled) {
+    this.panMode = Boolean(enabled);
+    if (this.panMode) {
+      this.setAutoSpin(false);
+      this.onAutoSpinChange?.(false);
+      this.controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
+      this.controls.touches.ONE = THREE.TOUCH.PAN;
+      this.controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
+    } else {
+      this.controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+      this.controls.touches.ONE = THREE.TOUCH.ROTATE;
+      this.controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
+    }
+    this.canvasWrap.classList.toggle("pan-mode", this.panMode);
+  }
+
+  focusPoint(worldPoint) {
+    if (!worldPoint) return;
+    this.setAutoSpin(false);
+    this.onAutoSpinChange?.(false);
+    const offset = this.camera.position.clone().sub(this.controls.target);
+    const target = worldPoint.clone();
+    if (this.groundLock && target.y < this.minGroundY) {
+      target.y = this.minGroundY;
+    }
+    const endPos = target.clone().add(offset);
+    if (this.groundLock) {
+      const minCamY = this.minGroundY + this.modelRadius * 0.08;
+      if (endPos.y < minCamY) endPos.y = minCamY;
+    }
+    this._animateCameraTo(endPos, target, 480);
   }
 
   setCameraPreset(view) {

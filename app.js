@@ -349,7 +349,7 @@ let viewerPromise = null;
 async function ensureViewer() {
   if (viewer) return viewer;
   if (!viewerPromise) {
-    viewerPromise = import("./viewer.js?v=6").then(({ ArchaeologyViewer }) => {
+    viewerPromise = import("./viewer.js?v=7").then(({ ArchaeologyViewer }) => {
       viewer = new ArchaeologyViewer({
         canvasWrap: document.getElementById("three-canvas-wrap"),
         hotspotLayer: document.getElementById("hotspot-layer"),
@@ -866,6 +866,8 @@ function applyDefaultViewerSettings(sp = activeSpecimen) {
   }
 
   viewer.clearMeasure();
+  viewer.setPanMode(false);
+  syncPanButton(false);
   viewer.setAutoSpin(true);
   syncAutoSpinButton(true);
   const shell = document.getElementById("viewer-stage-shell");
@@ -1140,9 +1142,20 @@ function updateCaliperReadout(info) {
   }
 }
 
+function syncPanButton(isPan) {
+  const btn = document.getElementById("btn-pan-mode");
+  if (!btn) return;
+  btn.classList.toggle("active", Boolean(isPan));
+  btn.textContent = isPan ? "Pan: ON" : "Pan: OFF";
+}
+
 function setInteractionMode(mode) {
   if (!viewer) return;
   viewer.setInteractionMode(mode);
+  if (mode !== "orbit" && viewer.panMode) {
+    viewer.setPanMode(false);
+    syncPanButton(false);
+  }
   const banner = document.getElementById("stage-mode-banner");
   const bannerText = document.getElementById("stage-mode-text");
   document.getElementById("btn-measure-tool").classList.toggle("active", mode === "measure");
@@ -1185,9 +1198,32 @@ function bindStageControls() {
 
   // Dynamic Effect #4: Auto-Spin Turntable & Quick Camera Views
   document.getElementById("btn-auto-spin")?.addEventListener("click", () => {
+    if (!viewer) return;
     const next = !viewer.autoSpin;
+    if (next && viewer.panMode) {
+      viewer.setPanMode(false);
+      syncPanButton(false);
+    }
     viewer.setAutoSpin(next);
     syncAutoSpinButton(next);
+  });
+
+  document.getElementById("btn-pan-mode")?.addEventListener("click", () => {
+    if (!viewer) return;
+    const next = !viewer.panMode;
+    if (next && viewer.interactionMode !== "orbit") {
+      setInteractionMode("orbit");
+    }
+    viewer.setPanMode(next);
+    syncPanButton(next);
+    const banner = document.getElementById("stage-mode-banner");
+    const bannerText = document.getElementById("stage-mode-text");
+    if (next) {
+      bannerText.textContent = "Pan Mode: Drag to slide across zoomed-in edges (or double-tap any edge to focus).";
+      banner.classList.add("visible");
+    } else if (viewer.interactionMode === "orbit") {
+      banner.classList.remove("visible");
+    }
   });
 
   document.querySelectorAll("[data-cam]").forEach((btn) => {
@@ -1228,7 +1264,13 @@ function bindStageControls() {
     if (!next) hideHotspotPopup();
   });
 
-  document.getElementById("btn-cancel-mode").addEventListener("click", () => setInteractionMode("orbit"));
+  document.getElementById("btn-cancel-mode").addEventListener("click", () => {
+    if (viewer?.panMode) {
+      viewer.setPanMode(false);
+      syncPanButton(false);
+    }
+    setInteractionMode("orbit");
+  });
 
   const shell = document.getElementById("viewer-stage-shell");
   document.getElementById("btn-stage-theme").addEventListener("click", (e) => {
