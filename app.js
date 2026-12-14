@@ -1,5 +1,4 @@
 import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js?v=2";
-import { ArchaeologyViewer } from "./viewer.js?v=6";
 import { initHeroTimeLapse } from "./timelapse.js?v=10";
 
 const DIG_STRATA_PULSE_SVG = `<svg class="dig-svg ico-strata-pulse" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle class="sp-ring sp-ring-1" cx="16" cy="11.6" r="4.8" stroke="var(--beacon-ring, #b5492e)" stroke-width="1.4"/><circle class="sp-ring sp-ring-2" cx="16" cy="11.6" r="4.8" stroke="var(--beacon-halo, #d68524)" stroke-width="1.2"/><circle class="sp-halo" cx="16" cy="11.6" r="6.8" fill="var(--beacon-halo, #d68524)" opacity="0.52"/><g class="sp-core"><path d="M12.6 5.8C8.5 5.8 8.2 11.6 11.3 12.3M19.4 5.8C23.5 5.8 23.8 11.6 20.7 12.3" stroke="var(--beacon-core, #9e4b35)" stroke-width="1.6" stroke-linecap="round"/><path d="M11.8 3.2H20.2M13.1 3.2L13.6 6.2C10.5 7.5 10.1 11.8 11.9 15.0C12.9 16.5 14.3 17.2 16 17.2C17.7 17.2 19.1 16.5 20.1 15.0C21.9 11.8 21.5 7.5 18.4 6.2L18.9 3.2" stroke="var(--beacon-core, #9e4b35)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="11.8" r="2.5" fill="var(--beacon-core, #9e4b35)"/><circle cx="16" cy="11.8" r="1.2" fill="#ffffff" opacity="0.92"/></g><path class="strata-top" d="M5.2 20.4c3.2-1.7 6.9-2.1 10.8-.9 3.8 1.2 7.4.8 10.8-.9" stroke="var(--strata-1, #9e4b35)" stroke-width="2.1" stroke-linecap="round"/><path class="strata-mid" d="M5.2 23.9c3.4-1.3 7.1-1.5 10.8-.3 3.7 1.2 7.3 1 10.8-.6" stroke="var(--strata-2, #b5823c)" stroke-width="2.1" stroke-linecap="round"/><path class="strata-bot" d="M6.8 27.1c3.1-.9 6.2-1 9.2-.2 3 .8 6.1.7 9.2-.3" stroke="var(--strata-3, #857451)" stroke-width="2" stroke-linecap="round"/></svg>`;
@@ -285,24 +284,39 @@ let pendingHotspotPick = null;
 let authMode = "signin";
 let pendingAfterAuth = null;
 
-const viewer = new ArchaeologyViewer({
-  canvasWrap: document.getElementById("three-canvas-wrap"),
-  hotspotLayer: document.getElementById("hotspot-layer"),
-  onHotspotSelect: (hs) => showHotspotPopup(hs),
-  onHotspotHover: (hs) => showHotspotPopup(hs),
-  onNewHotspotPicked: (pick) => {
-    pendingHotspotPick = pick;
-    openHotspotModal();
-  },
-  onMeasureUpdate: (info) => updateCaliperReadout(info),
-  onModelLoaded: ({ size, unit, autoBrightness }) => {
-    updateRulerDimensions(size, unit);
-    if (viewer.autoBrightnessEnabled && typeof autoBrightness === "number") {
-      syncBrightnessUI(autoBrightness, true);
-    }
-  },
-  onAutoSpinChange: (spinning) => syncAutoSpinButton(spinning)
-});
+let viewer = null;
+let viewerPromise = null;
+
+async function ensureViewer() {
+  if (viewer) return viewer;
+  if (!viewerPromise) {
+    viewerPromise = import("./viewer.js?v=6").then(({ ArchaeologyViewer }) => {
+      viewer = new ArchaeologyViewer({
+        canvasWrap: document.getElementById("three-canvas-wrap"),
+        hotspotLayer: document.getElementById("hotspot-layer"),
+        onHotspotSelect: (hs) => showHotspotPopup(hs),
+        onHotspotHover: (hs) => showHotspotPopup(hs),
+        onNewHotspotPicked: (pick) => {
+          pendingHotspotPick = pick;
+          openHotspotModal();
+        },
+        onMeasureUpdate: (info) => updateCaliperReadout(info),
+        onModelLoaded: ({ size, unit, autoBrightness }) => {
+          updateRulerDimensions(size, unit);
+          if (viewer && viewer.autoBrightnessEnabled && typeof autoBrightness === "number") {
+            syncBrightnessUI(autoBrightness, true);
+          }
+        },
+        onAutoSpinChange: (spinning) => syncAutoSpinButton(spinning)
+      });
+      return viewer;
+    }).catch((err) => {
+      viewerPromise = null;
+      throw err;
+    });
+  }
+  return viewerPromise;
+}
 
 function syncAutoSpinButton(spinning) {
   const btn = document.getElementById("btn-auto-spin");
@@ -709,20 +723,29 @@ async function openSpecimenPage(sp) {
 
   updateSpecimenFavoriteBtn();
   renderProfessorNotesBox();
-  applyDefaultViewerSettings(sp);
   hideHotspotPopup();
-  setInteractionMode("orbit");
-
-  requestAnimationFrame(() => viewer.resize());
-
-  if (loadedSpecimenId === sp.id) {
-    renderSidebarHotspots();
-    return;
-  }
 
   const loadingEl = document.getElementById("viewer-loading");
   document.getElementById("viewer-loading-text").textContent = `Loading ${sp.title}...`;
   loadingEl.classList.remove("hidden");
+
+  try {
+    await ensureViewer();
+  } catch (err) {
+    console.error("3D engine load error:", err);
+    document.getElementById("viewer-loading-text").textContent = "Failed to load 3D engine. Please refresh and try again.";
+    return;
+  }
+
+  applyDefaultViewerSettings(sp);
+  setInteractionMode("orbit");
+  requestAnimationFrame(() => viewer.resize());
+
+  if (loadedSpecimenId === sp.id) {
+    renderSidebarHotspots();
+    loadingEl.classList.add("hidden");
+    return;
+  }
 
   try {
     const customHs = getCustomHotspots(sp.id);
@@ -752,6 +775,7 @@ function syncBrightnessUI(brightnessRatio, isAuto) {
 }
 
 function applyDefaultViewerSettings(sp = activeSpecimen) {
+  if (!viewer) return;
   // Default for every 3D model: Textured, Auto Brightness ON, all other toggles OFF
   // Archaeological Features/Sites default to "studio" lighting; other categories default to "all-lit"
   viewer.setSurfaceMode("textured");
@@ -828,7 +852,7 @@ function renderProfessorNotesBox() {
       }
     });
   } else {
-    const isAddingHs = viewer.interactionMode === "add-hotspot";
+    const isAddingHs = viewer?.interactionMode === "add-hotspot";
     box.innerHTML = `
       <div class="prof-notes-head">
         <span style="color:var(--key-blue);">Teaching Notes</span>
@@ -959,7 +983,7 @@ function renderProfessorNotesBox() {
 // =========================================================================
 function renderSidebarHotspots() {
   const list = document.getElementById("side-hotspot-list");
-  if (!viewer.hotspots.length) {
+  if (!viewer || !viewer.hotspots.length) {
     list.innerHTML = `<div style="font-size:12px; color:var(--ink-gray);">No annotations on this specimen.</div>`;
     return;
   }
@@ -1026,7 +1050,7 @@ function hideHotspotPopup() {
   currentPopupHotspot = null;
   document.getElementById("hotspot-popup").classList.remove("visible");
   updatePopupDeleteButton();
-  viewer.clearActiveHotspot();
+  if (viewer) viewer.clearActiveHotspot();
   document.querySelectorAll(".hotspot-list-btn").forEach((b) => b.classList.remove("active"));
 }
 
@@ -1058,6 +1082,7 @@ function updateCaliperReadout(info) {
 }
 
 function setInteractionMode(mode) {
+  if (!viewer) return;
   viewer.setInteractionMode(mode);
   const banner = document.getElementById("stage-mode-banner");
   const bannerText = document.getElementById("stage-mode-text");
