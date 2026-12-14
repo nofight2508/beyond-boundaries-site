@@ -21,7 +21,7 @@ const DELETED_HS_KEY = "bb_cuhk_deleted_hotspots_v2";
 const PROF_NOTES_KEY = "bb_cuhk_prof_notes_v2";
 const SPECIMEN_EDITS_KEY = "bb_cuhk_specimen_edits_v1";
 const MESSAGES_KEY = "bb_cuhk_messages_v2";
-const PROFESSOR_PASSWORD = "cuhkprof2026";
+const PROFESSOR_PASSWORD = "chris";
 
 function getRegisteredUsers() {
   const saved = JSON.parse(localStorage.getItem(AUTH_USERS_KEY) || "[]");
@@ -794,9 +794,6 @@ function renderProfessorNotesBox() {
         <input type="password" id="prof-pass-input" class="arch-input" style="flex:1; min-width:130px; padding:6px 9px; font-size:12px;" placeholder="Professor password" required />
         <button type="submit" class="btn btn-primary btn-sm">Unlock</button>
       </form>
-      <div style="font-size:11px; color:var(--ink-gray); margin-top:6px;">
-        Demo password: <code>${PROFESSOR_PASSWORD}</code>
-      </div>
       <div id="prof-pass-error" style="color:#cc0000; font-size:12px; margin-top:4px; display:none;">
         Incorrect password.
       </div>
@@ -804,7 +801,7 @@ function renderProfessorNotesBox() {
 
     document.getElementById("prof-unlock-form").addEventListener("submit", (e) => {
       e.preventDefault();
-      if (document.getElementById("prof-pass-input").value === PROFESSOR_PASSWORD) {
+      if (document.getElementById("prof-pass-input").value.trim() === PROFESSOR_PASSWORD) {
         profUnlocked = true;
         renderProfessorNotesBox();
         renderSidebarHotspots();
