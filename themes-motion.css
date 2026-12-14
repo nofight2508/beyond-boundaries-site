@@ -567,10 +567,10 @@ html[data-theme="b"] .site-header.scrolled {
 .home-hero-content {
   position: relative;
   z-index: 2;
-  max-width: 1145px;
+  max-width: none;
   width: 100%;
   margin: 0 auto;
-  padding: 28px 36px 36px;
+  padding: 28px clamp(20px, 3vw, 48px) 36px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1747,13 +1747,13 @@ html[data-theme="b"] .portfolio-card:hover {
   .home-viewport {
     display: flex;
     flex-direction: column;
-    height: calc(100dvh - var(--mobile-header-h, 286px));
-    min-height: 360px;
+    height: calc(100dvh - var(--mobile-header-h, 336px));
+    min-height: 310px;
     max-height: 620px;
   }
   .home-hero-stage {
     flex: 1 1 auto;
-    min-height: 240px;
+    min-height: 205px;
     height: auto;
   }
   .partners-band {
@@ -1841,8 +1841,8 @@ html[data-theme="b"] .portfolio-card:hover {
     object-fit: contain;
   }
   .site-header.scrolled .cat-nav-btn {
-    min-height: 34px;
-    font-size: 12.5px;
+    min-height: 46px;
+    font-size: 15.5px;
   }
   .theme-compare-bar {
     left: 10px;

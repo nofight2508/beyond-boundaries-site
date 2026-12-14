@@ -101,9 +101,10 @@ a:hover {
 
 .header-top {
   position: relative;
-  max-width: 1195px;
+  max-width: none;
+  width: 100%;
   margin: 0 auto;
-  padding: 12px 25px 10px;
+  padding: 12px clamp(18px, 2.6vw, 44px) 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -345,8 +346,10 @@ a:hover {
 }
 
 .category-nav-inner {
-  max-width: 1195px;
+  max-width: none;
+  width: 100%;
   margin: 0 auto;
+  padding: 0 clamp(6px, 1.4vw, 22px);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
 }
@@ -435,10 +438,10 @@ a:hover {
 }
 
 .home-main-area {
-  max-width: 1145px;
+  max-width: none;
   width: 100%;
   margin: 0 auto;
-  padding: 18px 36px 14px;
+  padding: 18px clamp(16px, 2.4vw, 40px) 14px;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -476,20 +479,21 @@ a:hover {
 }
 
 .main-area {
-  max-width: 1145px;
+  max-width: none;
+  width: 100%;
   margin: 0 auto;
-  padding: 36px 36px 56px;
+  padding: 28px clamp(16px, 2.4vw, 40px) 48px;
 }
 
 .clm-area {
   background-color: var(--bg-white);
   border-radius: var(--radius);
-  padding: 60px 60px;
-  margin-bottom: 36px;
+  padding: 44px clamp(24px, 3.2vw, 56px);
+  margin-bottom: 32px;
 }
 
 .clm-area.wide-card {
-  padding: 42px 42px;
+  padding: 32px clamp(20px, 2.6vw, 44px);
 }
 
 /* 21_21 Signature Centered Section Heading with Flanking 2px Rule */
@@ -1692,8 +1696,10 @@ a:hover {
 }
 
 .footer-cols {
-  max-width: 1195px;
+  max-width: none;
+  width: 100%;
   margin: 0 auto;
+  padding: 0 clamp(10px, 1.8vw, 28px);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
 }
@@ -1734,9 +1740,10 @@ a:hover {
 }
 
 .footer-copyright {
-  max-width: 1195px;
+  max-width: none;
+  width: 100%;
   margin: 30px auto 0;
-  padding: 18px 24px 0;
+  padding: 18px clamp(18px, 2.6vw, 44px) 0;
   border-top: 1px solid #eeeeee;
   font-size: 11px;
   color: var(--ink-gray);
@@ -1965,7 +1972,7 @@ a:hover {
   .category-nav-inner {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 5px;
+    gap: 6px;
     padding: 0 12px;
     overflow: visible;
   }
@@ -1975,10 +1982,11 @@ a:hover {
   }
   .cat-nav-btn {
     width: 100%;
-    min-height: 34px;
-    padding: 6px 10px;
-    font-size: 12.5px;
-    letter-spacing: 0.04em;
+    min-height: 46px;
+    padding: 11px 14px;
+    font-size: 15.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
     border-width: 1.5px;
     white-space: nowrap;
   }
