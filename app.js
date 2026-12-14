@@ -1,5 +1,5 @@
-import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js";
-import { ArchaeologyViewer } from "./viewer.js";
+import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js?v=2";
+import { ArchaeologyViewer } from "./viewer.js?v=6";
 import { initHeroTimeLapse } from "./timelapse.js?v=10";
 
 const DIG_STRATA_PULSE_SVG = `<svg class="dig-svg ico-strata-pulse" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle class="sp-ring sp-ring-1" cx="16" cy="10.2" r="4.6" stroke="var(--beacon-ring, #d68524)" stroke-width="1.7"/><circle class="sp-ring sp-ring-2" cx="16" cy="10.2" r="4.6" stroke="var(--beacon-halo, #ffcb57)" stroke-width="1.4"/><circle class="sp-halo" cx="16" cy="10.2" r="7.4" fill="var(--beacon-halo, #ffcb57)" opacity="0.58"/><g class="sp-core"><circle cx="16" cy="10.2" r="3.4" fill="var(--beacon-core, #e59322)"/><circle cx="16" cy="10.2" r="1.9" fill="#ffffff" opacity="0.88"/></g><path class="strata-top" d="M5.2 18.8c3.2-2.1 6.9-2.7 10.8-1.3 3.8 1.4 7.4 1 10.8-1.2" stroke="var(--strata-1, #9e4b35)" stroke-width="2.2" stroke-linecap="round"/><path class="strata-mid" d="M5.2 22.8c3.4-1.5 7.1-1.7 10.8-.4 3.7 1.3 7.3 1.1 10.8-.7" stroke="var(--strata-2, #b5823c)" stroke-width="2.2" stroke-linecap="round"/><path class="strata-bot" d="M6.6 26.4c3.1-1 6.3-1.1 9.4-.2 3.1.9 6.3.8 9.4-.4" stroke="var(--strata-3, #857451)" stroke-width="2.1" stroke-linecap="round"/></svg>`;
@@ -295,7 +295,12 @@ const viewer = new ArchaeologyViewer({
     openHotspotModal();
   },
   onMeasureUpdate: (info) => updateCaliperReadout(info),
-  onModelLoaded: ({ size, unit }) => updateRulerDimensions(size, unit),
+  onModelLoaded: ({ size, unit, autoBrightness }) => {
+    updateRulerDimensions(size, unit);
+    if (viewer.autoBrightnessEnabled && typeof autoBrightness === "number") {
+      syncBrightnessUI(autoBrightness, true);
+    }
+  },
   onAutoSpinChange: (spinning) => syncAutoSpinButton(spinning)
 });
 
@@ -733,8 +738,21 @@ async function openSpecimenPage(sp) {
   loadingEl.classList.add("hidden");
 }
 
+function syncBrightnessUI(brightnessRatio, isAuto) {
+  const pct = Math.round(brightnessRatio * 100);
+  const bSlider = document.getElementById("brightness-slider");
+  const bVal = document.getElementById("brightness-val");
+  const autoBtn = document.getElementById("btn-auto-brightness");
+  if (bSlider) bSlider.value = String(pct);
+  if (bVal) bVal.textContent = `${pct}%`;
+  if (autoBtn) {
+    autoBtn.classList.toggle("active", Boolean(isAuto));
+    autoBtn.setAttribute("aria-pressed", isAuto ? "true" : "false");
+  }
+}
+
 function applyDefaultViewerSettings() {
-  // Default for every 3D model: 360° All-Lit ON, Brightness 130%, Textured, all other toggles OFF
+  // Default for every 3D model: 360° All-Lit ON, Auto Brightness ON, Textured, all other toggles OFF
   viewer.setSurfaceMode("textured");
   document.querySelectorAll("[data-surface]").forEach((b) => {
     b.classList.toggle("active", b.getAttribute("data-surface") === "textured");
@@ -743,11 +761,8 @@ function applyDefaultViewerSettings() {
   viewer.setLightingPreset("all-lit");
   syncLightingButtons("all-lit");
 
-  viewer.setBrightness(1.3);
-  const bSlider = document.getElementById("brightness-slider");
-  const bVal = document.getElementById("brightness-val");
-  if (bSlider) bSlider.value = "130";
-  if (bVal) bVal.textContent = "130%";
+  const initialBrightness = viewer.setAutoBrightness(true);
+  syncBrightnessUI(initialBrightness, true);
 
   viewer.setRulerVisible(false);
   const rulerBtn = document.getElementById("btn-toggle-ruler");
@@ -762,7 +777,7 @@ function applyDefaultViewerSettings() {
   const hsBtn = document.getElementById("btn-toggle-hotspots");
   if (hsBtn) {
     hsBtn.classList.remove("active");
-    hsBtn.textContent = "Hotspots: OFF";
+    hsBtn.textContent = "Annotations: OFF";
   }
 
   viewer.clearMeasure();
@@ -788,7 +803,7 @@ function renderProfessorNotesBox() {
         <span style="color:var(--notice-orange);">Locked</span>
       </div>
       <p style="font-size:12px; color:var(--ink-gray); margin:0 0 10px;">
-        Enter the professor password to edit teaching notes, model details, and 3D hotspots.
+        Enter the professor password to edit teaching notes, model details, and 3D annotations.
       </p>
       <form id="prof-unlock-form" style="display:flex; gap:6px; flex-wrap:wrap;">
         <input type="password" id="prof-pass-input" class="arch-input" style="flex:1; min-width:130px; padding:6px 9px; font-size:12px;" placeholder="Professor password" required />
@@ -820,7 +835,7 @@ function renderProfessorNotesBox() {
       <textarea id="prof-notes-textarea" class="prof-notes-textarea" placeholder="Type lecture talking points, discussion questions, or lab notes..."></textarea>
       <div class="prof-notes-actions" style="flex-wrap:wrap;">
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="btn ${isAddingHs ? "btn-primary" : ""} btn-sm" id="btn-add-hotspot" title="Click on the 3D surface to add a custom hotspot">+ Hotspot</button>
+          <button type="button" class="btn ${isAddingHs ? "btn-primary" : ""} btn-sm" id="btn-add-hotspot" title="Click on the 3D surface to add a custom annotation">+ Annotation</button>
           <button type="button" class="btn btn-sm" id="btn-edit-model-info" title="Edit all metadata and description for this 3D model">Edit Model Info</button>
         </div>
         <button type="button" class="btn btn-primary btn-sm" id="btn-save-prof-notes">Save Notes</button>
@@ -840,7 +855,7 @@ function renderProfessorNotesBox() {
         if (!viewer.hotspotsVisible) {
           viewer.setHotspotsVisible(true);
           hsToggleBtn.classList.add("active");
-          hsToggleBtn.textContent = "Hotspots: ON";
+          hsToggleBtn.textContent = "Annotations: ON";
         }
         setInteractionMode("add-hotspot");
       }
@@ -877,7 +892,7 @@ function renderProfessorNotesBox() {
 function renderSidebarHotspots() {
   const list = document.getElementById("side-hotspot-list");
   if (!viewer.hotspots.length) {
-    list.innerHTML = `<div style="font-size:12px; color:var(--ink-gray);">No hotspots on this specimen.</div>`;
+    list.innerHTML = `<div style="font-size:12px; color:var(--ink-gray);">No annotations on this specimen.</div>`;
     return;
   }
   list.innerHTML = viewer.hotspots
@@ -889,7 +904,7 @@ function renderSidebarHotspots() {
         <span class="hs-info-title">${hs.label}</span>
         <span class="hs-info-tag">${hs.tag}${hs.isCustom ? " · Custom" : ""}</span>
       </span>
-      ${profUnlocked ? `<button type="button" class="hs-inline-del" data-del-hs="${hs.id}" title="Delete hotspot">Delete</button>` : ""}
+      ${profUnlocked ? `<button type="button" class="hs-inline-del" data-del-hs="${hs.id}" title="Delete annotation">Delete</button>` : ""}
     </div>
   `
     )
@@ -982,14 +997,14 @@ function setInteractionMode(mode) {
   const addHsBtn = document.getElementById("btn-add-hotspot");
   if (addHsBtn) {
     addHsBtn.classList.toggle("btn-primary", mode === "add-hotspot");
-    addHsBtn.textContent = mode === "add-hotspot" ? "Click Model Surface..." : "+ Add Hotspot";
+    addHsBtn.textContent = mode === "add-hotspot" ? "Click Model Surface..." : "+ Add Annotation";
   }
 
   if (mode === "measure") {
     bannerText.textContent = "Caliper Mode: Click two points on the 3D model to measure distance.";
     banner.classList.add("visible");
   } else if (mode === "add-hotspot") {
-    bannerText.textContent = "Add Hotspot Mode (Professor): Click directly on the 3D surface to place a pin.";
+    bannerText.textContent = "Add Annotation Mode (Professor): Click directly on the 3D surface to place a pin.";
     banner.classList.add("visible");
   } else {
     banner.classList.remove("visible");
@@ -1057,7 +1072,7 @@ function bindStageControls() {
     const next = !viewer.hotspotsVisible;
     viewer.setHotspotsVisible(next);
     hsBtn.classList.toggle("active", next);
-    hsBtn.textContent = next ? "Hotspots: ON" : "Hotspots: OFF";
+    hsBtn.textContent = next ? "Annotations: ON" : "Annotations: OFF";
     if (!next) hideHotspotPopup();
   });
 
@@ -1107,10 +1122,17 @@ function bindStageControls() {
     });
   });
 
+  document.getElementById("btn-auto-brightness")?.addEventListener("click", () => {
+    const nextAuto = !viewer.autoBrightnessEnabled;
+    const applied = viewer.setAutoBrightness(nextAuto);
+    syncBrightnessUI(applied, nextAuto);
+  });
+
   document.getElementById("brightness-slider").addEventListener("input", (e) => {
     const pct = Number(e.target.value);
-    document.getElementById("brightness-val").textContent = `${pct}%`;
+    viewer.setAutoBrightness(false);
     viewer.setBrightness(pct / 100);
+    syncBrightnessUI(pct / 100, false);
   });
 
   document.getElementById("light-angle-slider").addEventListener("input", (e) => {

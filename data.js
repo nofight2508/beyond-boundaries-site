@@ -62,7 +62,7 @@ export const SPECIMENS = [
     summary:
       "A hand-formed Early Minoan ceramic vessel recovered from Koumasa, Crete, preserving traces of mineral-based surface slip and painted decorative bands.",
     professorDefaultNote:
-      "Lecture Talking Points (ARCH 3102):\n• Draw attention to the hand-built wall irregularity along the rim (Hotspot #1).\n• Switch to Raking Left lighting and adjust Brightness to ~115% to highlight mineral slip remnants.\n• Discussion prompt: Compare storage capacity and firing atmosphere against Messara Plain domestic wares.",
+      "Lecture Talking Points (ARCH 3102):\n• Draw attention to the hand-built wall irregularity along the rim (Annotation #1).\n• Switch to Raking Left lighting and adjust Brightness to ~115% to highlight mineral slip remnants.\n• Discussion prompt: Compare storage capacity and firing atmosphere against Messara Plain domestic wares.",
     restricted: false,
     hotspots: [
       {
@@ -120,7 +120,7 @@ export const SPECIMENS = [
     summaryHtml:
       "High-resolution photogrammetric scan of a Headgrunt (<em>Pomadasys argenteus</em>) skull from Sam Wan Tsuen, Chek Lap Kok, used in zooarchaeological coastal subsistence analysis.",
     professorDefaultNote:
-      "Zooarchaeology Practical Notes:\n• Ask students to identify the supraoccipital crest (Hotspot #1) diagnostic of Haemulidae.\n• Use the Caliper tool to measure neurocranium length and estimate live fish standard length.\n• Connect to seasonal inshore fishing strategies at Chek Lap Kok.",
+      "Zooarchaeology Practical Notes:\n• Ask students to identify the supraoccipital crest (Annotation #1) diagnostic of Haemulidae.\n• Use the Caliper tool to measure neurocranium length and estimate live fish standard length.\n• Connect to seasonal inshore fishing strategies at Chek Lap Kok.",
     restricted: false,
     hotspots: [
       {
@@ -291,7 +291,7 @@ export const STUDENT_PORTFOLIOS = [
     excerpt:
       "High-resolution osteological digitization of Medieval right femur 15 GRESOP TB12 US82, highlighting abnormal posterior proximal bone proliferation for bioarchaeology teaching.",
     fullReport:
-      "Produced in collaboration with Italian bioarchaeological partners (University of Bologna & University of Verona), this student research portfolio documents specimen 15 GRESOP TB12 US82 across 163,514 triangles at true 1:1 metric scale (41.9 cm). By combining raking digital illumination with interactive anatomical hotspots, students can inspect cortical continuity and differential diagnoses for trauma-induced heterotopic ossification.",
+      "Produced in collaboration with Italian bioarchaeological partners (University of Bologna & University of Verona), this student research portfolio documents specimen 15 GRESOP TB12 US82 across 163,514 triangles at true 1:1 metric scale (41.9 cm). By combining raking digital illumination with interactive anatomical annotations, students can inspect cortical continuity and differential diagnoses for trauma-induced heterotopic ossification.",
     metrics: ["163,514 Triangles", "41.9 cm True Scale", "Grezzana, Italy"]
   }
 ];

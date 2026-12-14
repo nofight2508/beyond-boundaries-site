@@ -2170,6 +2170,9 @@ a:hover {
     flex-wrap: nowrap;
     flex-shrink: 0;
   }
+  .tool-group-brightness {
+    order: -1;
+  }
   .seg-btn {
     padding: 6px 9px;
     font-size: 11px;

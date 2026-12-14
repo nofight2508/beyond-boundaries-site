@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=nav15" />
+  <link rel="stylesheet" href="styles.css?v=nav16" />
   <link rel="stylesheet" href="themes-motion.css?v=27" />
   <script type="importmap">
     {
@@ -174,7 +174,7 @@
                   <button class="stage-btn active" id="btn-auto-spin" title="360° museum turntable auto-rotation">Spin: ON</button>
                   <button class="stage-btn" id="btn-toggle-ruler">Ruler: OFF</button>
                   <button class="stage-btn" id="btn-measure-tool">Caliper</button>
-                  <button class="stage-btn" id="btn-toggle-hotspots">Hotspots: OFF</button>
+                  <button class="stage-btn" id="btn-toggle-hotspots">Annotations: OFF</button>
                   <button class="stage-btn" id="btn-stage-theme">Backdrop</button>
                   <button class="stage-btn" id="btn-reset-view">Reset</button>
                   <button class="stage-btn" id="btn-fullscreen">Fullscreen</button>
@@ -199,10 +199,10 @@
                   <span class="hotspot-tag" id="popup-tag">Detail</span>
                   <button class="hotspot-close" id="popup-close" aria-label="Close">&times;</button>
                 </div>
-                <h4 id="popup-title">Hotspot Title</h4>
+                <h4 id="popup-title">Annotation Title</h4>
                 <p id="popup-desc"></p>
                 <div class="hotspot-popup-foot" id="hotspot-popup-foot" style="display:none;">
-                  <button type="button" class="btn-delete-hotspot" id="btn-delete-hotspot" title="Delete this hotspot">Delete Hotspot</button>
+                  <button type="button" class="btn-delete-hotspot" id="btn-delete-hotspot" title="Delete this annotation">Delete Annotation</button>
                 </div>
               </div>
 
@@ -213,16 +213,17 @@
 
               <!-- Bottom Classroom Controls -->
               <div class="stage-bottom-bar">
-                <div class="toolbar-row">
-                  <div class="tool-group">
+                <div class="toolbar-row toolbar-row-primary">
+                  <div class="tool-group tool-group-surface">
                     <span class="tool-label">Surface</span>
                     <button class="seg-btn active" data-surface="textured">Textured</button>
                     <button class="seg-btn" data-surface="clay">Clay Relief</button>
                     <button class="seg-btn" data-surface="overlay">Wire + Tex</button>
                     <button class="seg-btn" data-surface="wireframe">Wireframe</button>
                   </div>
-                  <div class="tool-group">
+                  <div class="tool-group tool-group-brightness">
                     <span class="tool-label">Brightness</span>
+                    <button type="button" class="seg-btn active" id="btn-auto-brightness" title="Automatically adjust brightness to the optimal viewing level for this 3D model">Auto</button>
                     <label class="slider-wrap">
                       <input type="range" id="brightness-slider" class="arch-slider" min="40" max="220" value="130" />
                       <span id="brightness-val">130%</span>
@@ -276,7 +277,7 @@
 
               <div>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                  <span style="font-size:12px; font-weight:600; color:var(--ink-black);">Archaeological Hotspots</span>
+                  <span style="font-size:12px; font-weight:600; color:var(--ink-black);">Archaeological Annotations</span>
                   <span style="font-size:11px; color:var(--ink-gray);">Click to focus</span>
                 </div>
                 <div class="hotspot-list" id="side-hotspot-list"></div>
@@ -546,7 +547,7 @@
     <div class="modal-card">
       <button class="modal-close" id="close-hotspot-modal" aria-label="Close">&times;</button>
       <div style="font-size:11px; font-weight:600; color:var(--key-blue); text-transform:uppercase;">Classroom Annotation</div>
-      <h3 style="font-size:20px; font-weight:600; margin:4px 0 14px;">Add Archaeological Hotspot</h3>
+      <h3 style="font-size:20px; font-weight:600; margin:4px 0 14px;">Add Archaeological Annotation</h3>
       <form id="hotspot-form">
         <div class="form-field">
           <label for="hs-title">Feature Name *</label>
@@ -568,7 +569,7 @@
         </div>
         <div style="display:flex; gap:8px; justify-content:flex-end;">
           <button type="button" class="btn btn-gray btn-sm" id="cancel-hotspot-btn">Cancel</button>
-          <button type="submit" class="btn btn-primary btn-sm">Save Hotspot</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save Annotation</button>
         </div>
       </form>
     </div>
@@ -637,6 +638,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=tl22"></script>
+  <script type="module" src="app.js?v=tl25"></script>
 </body>
 </html>

@@ -84,6 +84,10 @@ export class ArchaeologyViewer {
     this.allLit = true;
     this.lightAzimuthDeg = 40;
     this.brightness = 1.3;
+    this.autoBrightnessEnabled = true;
+    this.optimalBrightness = 1.3;
+    this.groundLock = false;
+    this.minGroundY = 0;
     this.lightDistance = 3;
     this.modelRadius = 1;
     this.defaultCamPos = new THREE.Vector3(0, 0.5, 2);
@@ -144,6 +148,69 @@ export class ArchaeologyViewer {
         this.onAutoSpinChange?.(false);
       }
     });
+
+    // Prevent archaeological site / feature models from panning or dipping underground
+    this.controls.addEventListener("change", () => {
+      this._enforceGroundLock();
+    });
+  }
+
+  _enforceGroundLock() {
+    if (!this.groundLock) return;
+    const minCamY = this.minGroundY + this.modelRadius * 0.08;
+    if (this.controls.target.y < this.minGroundY) {
+      this.controls.target.y = this.minGroundY;
+    }
+    if (this.camera.position.y < minCamY) {
+      this.camera.position.y = minCamY;
+    }
+  }
+
+  _computeOptimalBrightness() {
+    // 1. Primary: measure actual rendered 3D model luminance at neutral 1.0x exposure
+    // (captures PBR roughness, metalness, vertex colors, and textures accurately!)
+    try {
+      const prevExposure = this.renderer.toneMappingExposure;
+      const prevRulerVis = this.rulerGroup.visible;
+      this.rulerGroup.visible = false;
+      this.renderer.toneMappingExposure = 1.05;
+      this.renderer.render(this.scene, this.camera);
+
+      const sampleCanvas = document.createElement("canvas");
+      sampleCanvas.width = 64;
+      sampleCanvas.height = 64;
+      const ctx = sampleCanvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(this.renderer.domElement, 0, 0, 64, 64);
+      const pixels = ctx.getImageData(0, 0, 64, 64).data;
+
+      this.rulerGroup.visible = prevRulerVis;
+      this.renderer.toneMappingExposure = prevExposure;
+
+      let lumSum = 0;
+      let count = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        // Only sample opaque pixels belonging to the 3D model (skip transparent backdrop)
+        if (pixels[i + 3] < 200) continue;
+        const r = pixels[i] / 255;
+        const g = pixels[i + 1] / 255;
+        const b = pixels[i + 2] / 255;
+        const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        lumSum += l;
+        count++;
+      }
+
+      if (count >= 16) {
+        const avgRenderedLum = Math.max(0.08, Math.min(0.85, lumSum / count));
+        // Target crisp museum viewing brightness (~0.48 mean rendered luminance on screen)
+        const ratio = Math.pow(0.48 / avgRenderedLum, 0.72);
+        const clamped = Math.max(0.95, Math.min(2.05, ratio));
+        return Math.round(clamped * 20) / 20;
+      }
+    } catch {
+      // Fallback below if canvas readback unavailable
+    }
+
+    return 1.35;
   }
 
   _raycastModel(event) {
@@ -227,23 +294,44 @@ export class ArchaeologyViewer {
           this.controls.target.copy(this.defaultTarget);
           this.controls.minDistance = this.modelRadius * 0.35;
           this.controls.maxDistance = this.modelRadius * 8.0;
+
+          // Restrict underground orbit for Archaeological Features/Sites (ground-level excavations)
+          this.groundLock =
+            specimen.categorySlug === "features" ||
+            specimen.unit === "m" ||
+            Boolean(specimen.preventUnderground);
+          if (this.groundLock) {
+            this.controls.maxPolarAngle = Math.PI * 0.44;
+            this.controls.minPolarAngle = 0.05;
+            this.minGroundY = box.min.y + size.y * 0.08;
+          } else {
+            this.controls.maxPolarAngle = Math.PI;
+            this.controls.minPolarAngle = 0;
+            this.minGroundY = -Infinity;
+          }
+          this._enforceGroundLock();
           this.controls.update();
 
           // Build calibrated 3D ruler
           this._buildScaleRuler(box, size, specimen.unit);
 
-          // Apply current surface & lighting modes
+          // Apply current surface & lighting modes + auto-calibrate optimal brightness
           this.setSurfaceMode(this.surfaceMode);
           this.setLightingPreset(this.lightPreset, this.lightAzimuthDeg);
+          this.optimalBrightness = this._computeOptimalBrightness();
+          if (this.autoBrightnessEnabled) {
+            this.setBrightness(this.optimalBrightness);
+          }
 
-          // Resolve hotspot 3D surface positions
+          // Resolve annotation 3D surface positions
           this._resolveHotspots(specimen.hotspots, customHotspots);
 
           this.onModelLoaded?.({
             size,
-            unit: specimen.unit
+            unit: specimen.unit,
+            autoBrightness: this.optimalBrightness
           });
-          resolve({ size });
+          resolve({ size, autoBrightness: this.optimalBrightness });
         },
         undefined,
         (err) => {
@@ -527,10 +615,11 @@ export class ArchaeologyViewer {
     const dist = (this.modelRadius / Math.sin(fovRad / 2)) * 1.18;
     const target = new THREE.Vector3(0, 0, 0);
     let endPos;
+    const elevFactor = this.groundLock ? 0.28 : 0.08;
     if (view === "front") {
-      endPos = new THREE.Vector3(0, dist * 0.08, dist);
+      endPos = new THREE.Vector3(0, dist * elevFactor, dist);
     } else if (view === "side") {
-      endPos = new THREE.Vector3(dist, dist * 0.08, 0);
+      endPos = new THREE.Vector3(dist, dist * elevFactor, 0);
     } else if (view === "top") {
       endPos = new THREE.Vector3(0, dist * 1.05, dist * 0.08);
     } else {
@@ -739,6 +828,14 @@ export class ArchaeologyViewer {
     this.renderer.toneMappingExposure = 1.05 * this.brightness;
   }
 
+  setAutoBrightness(enabled) {
+    this.autoBrightnessEnabled = Boolean(enabled);
+    if (this.autoBrightnessEnabled) {
+      this.setBrightness(this.optimalBrightness);
+    }
+    return this.brightness;
+  }
+
   _updateHotspotPins() {
     if (!this.hotspotsVisible || !this.hotspots.length) return;
     const w = this.canvasWrap.clientWidth;
@@ -773,6 +870,7 @@ export class ArchaeologyViewer {
     }
 
     this.controls.update();
+    this._enforceGroundLock();
     this.renderer.render(this.scene, this.camera);
     this._updateHotspotPins();
   }
