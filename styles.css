@@ -1864,54 +1864,56 @@ a:hover {
     top: 0;
     z-index: 2100;
     width: 100%;
-    padding: 10px 14px 8px;
+    padding: 8px 12px 6px;
     background-color: var(--bg-white);
     border-bottom: 1px solid var(--border-light);
     justify-content: center;
     transition: padding 0.25s ease, box-shadow 0.25s ease;
   }
   .brand-link.mobile-scrolled {
-    padding: 7px 14px;
+    padding: 6px 8px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   }
   .brand-logo {
     height: auto;
-    width: min(320px, 88vw);
-    max-height: 80px;
+    width: min(260px, 74vw);
+    max-height: 62px;
     max-width: 100%;
     transition: width 0.25s ease, max-height 0.25s ease;
   }
   .brand-link.mobile-scrolled .brand-logo {
-    width: min(215px, 60vw);
-    max-height: 50px;
+    width: calc(100vw - 16px);
+    max-width: 100%;
+    max-height: 64px;
   }
-  /* Search and Student Auth/Email glide away naturally underneath the sticky logo when scrolling down */
+  /* Search and Student Auth icons sit cleanly on ONE horizontal row on mobile */
   .header-right {
     position: relative;
     z-index: 1500;
     width: 100%;
-    padding: 10px 14px 6px;
+    padding: 6px 12px 6px;
     background-color: var(--bg-white);
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    align-items: center;
     gap: 8px;
     min-width: 0;
   }
   .site-search-wrap {
-    width: 100%;
+    flex: 1 1 auto;
+    width: auto;
     max-width: none;
     min-width: 0;
   }
   .site-search-input {
     width: 100%;
     height: 40px;
-    font-size: 16px;
-    padding: 0 12px 0 36px;
+    font-size: 15px;
+    padding: 0 10px 0 34px;
   }
   .site-search-icon {
-    left: 11px;
-    width: 16px;
-    height: 16px;
+    left: 10px;
+    width: 15px;
+    height: 15px;
   }
   .site-search-dropdown {
     left: 0;
@@ -1924,45 +1926,37 @@ a:hover {
   .util-nav, .util-divider {
     display: none;
   }
-  /* Full-width Student Auth / Logged-In Email Row with matching circular SIGN IN / OUT button */
+  /* Compact circular Auth (+ Favourites heart when signed in) beside Search */
   .auth-bar {
-    width: 100%;
+    width: auto;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 10px;
+    justify-content: flex-end;
+    gap: 8px;
   }
-  .auth-bar .auth-circle-btn {
-    width: 46px;
-    height: 46px;
+  .auth-bar .auth-circle-btn,
+  .auth-bar .fav-header-btn {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
     border-radius: 50%;
-    font-size: 11px;
-    letter-spacing: 0.04em;
     flex-shrink: 0;
   }
-  .user-pill {
-    flex: 1;
-    max-width: none;
-    height: 40px;
-    display: flex;
-    align-items: center;
-    font-size: 13px;
-    padding: 0 12px;
-  }
 
-  /* 1-per-row full-width buttons for all 4 main pages (glide away smoothly on scroll up) */
+  /* 1-per-row full-width buttons for all 4 main pages (compact so bottom marquee fits opening screen) */
   .category-nav-bar {
     position: relative;
     z-index: 1400;
     background-color: var(--bg-white);
     border-bottom: 1px solid var(--border-light);
-    padding: 4px 0 12px;
+    padding: 2px 0 8px;
   }
   .category-nav-inner {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 7px;
-    padding: 0 14px;
+    gap: 5px;
+    padding: 0 12px;
     overflow: visible;
   }
   .cat-nav-cell {
@@ -1971,9 +1965,9 @@ a:hover {
   }
   .cat-nav-btn {
     width: 100%;
-    min-height: 40px;
-    padding: 8px 12px;
-    font-size: 13px;
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 12.5px;
     letter-spacing: 0.04em;
     border-width: 1.5px;
     white-space: nowrap;

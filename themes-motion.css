@@ -854,10 +854,10 @@ html[data-theme="b"] .site-header.scrolled {
 
 @media (max-width: 760px) {
   .account-popover {
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-    width: min(260px, 84vw);
+    right: 0;
+    left: auto;
+    transform: none;
+    width: min(250px, 82vw);
   }
 }
 
@@ -1744,28 +1744,48 @@ html[data-theme="b"] .portfolio-card:hover {
   #view-contact .flow-area {
     padding-bottom: 28px;
   }
-  .home-hero-stage {
+  .home-viewport {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--mobile-header-h, 286px));
     min-height: 360px;
+    max-height: 620px;
   }
-  .home-hero-content {
-    padding: 20px 16px 18px;
+  .home-hero-stage {
+    flex: 1 1 auto;
+    min-height: 240px;
+    height: auto;
   }
-  .home-editorial-left {
-    padding: 14px 16px;
+  .partners-band {
+    flex-shrink: 0;
+    padding: 8px 0 10px;
   }
-  .home-hero-content.is-expanded .home-editorial-left {
-    padding: 18px 16px;
-  }
-  .home-hero-kicker {
+  .partners-label {
     font-size: 10px;
     margin-bottom: 6px;
   }
+  .partner-logo-only {
+    height: 36px;
+  }
+  .home-hero-content {
+    padding: 14px 12px 12px;
+  }
+  .home-editorial-left {
+    padding: 12px 14px;
+  }
+  .home-hero-content.is-expanded .home-editorial-left {
+    padding: 14px 14px;
+  }
+  .home-hero-kicker {
+    font-size: 9.5px;
+    margin-bottom: 4px;
+  }
   .home-hero-title {
-    font-size: 19px;
+    font-size: 18px;
   }
   .home-hero-content.is-expanded .home-intro-heading-zone {
-    margin-bottom: 10px;
-    padding-bottom: 8px;
+    margin-bottom: 8px;
+    padding-bottom: 7px;
   }
   .dig-circle-btn {
     width: 40px;
@@ -1787,8 +1807,8 @@ html[data-theme="b"] .portfolio-card:hover {
     padding: 14px 16px;
   }
   .home-editorial-left .home-intro-copy {
-    font-size: 13.5px;
-    line-height: 1.78;
+    font-size: 12.5px;
+    line-height: 1.65;
   }
   .cat-btn-21.has-image {
     min-height: 196px;
@@ -1814,13 +1834,15 @@ html[data-theme="b"] .portfolio-card:hover {
   .site-header.scrolled .brand-logo-compact,
   .brand-link.mobile-scrolled .brand-logo-compact {
     display: block;
-    width: min(330px, 86vw);
+    width: calc(100vw - 16px);
+    max-width: 100%;
     height: auto;
-    max-height: 46px;
+    max-height: 64px;
+    object-fit: contain;
   }
   .site-header.scrolled .cat-nav-btn {
-    min-height: 40px;
-    font-size: 13px;
+    min-height: 34px;
+    font-size: 12.5px;
   }
   .theme-compare-bar {
     left: 10px;

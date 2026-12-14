@@ -1713,8 +1713,28 @@ function attachCardTilt(card) {
 function initScrollEffects() {
   const header = document.querySelector(".site-header");
   const brandLink = document.querySelector(".brand-link");
+  const headerRight = document.querySelector(".header-right");
+  const catNavBar = document.querySelector(".category-nav-bar");
   const bar = document.getElementById("scroll-progress-bar");
   const heroImg = document.querySelector(".home-hero-bg-img");
+
+  const syncMobileHeaderHeight = () => {
+    if (window.innerWidth > 820) return;
+    if ((window.scrollY || 0) > 8) return;
+    const h =
+      (brandLink?.offsetHeight || 0) +
+      (headerRight?.offsetHeight || 0) +
+      (catNavBar?.offsetHeight || 0);
+    if (h > 120) {
+      document.documentElement.style.setProperty("--mobile-header-h", `${h}px`);
+    }
+  };
+  syncMobileHeaderHeight();
+  window.addEventListener("resize", syncMobileHeaderHeight, { passive: true });
+  window.addEventListener("load", syncMobileHeaderHeight, { once: true });
+  brandLink?.querySelectorAll("img").forEach((img) => {
+    if (!img.complete) img.addEventListener("load", syncMobileHeaderHeight, { once: true });
+  });
 
   const onScroll = () => {
     const y = window.scrollY || 0;
@@ -2033,6 +2053,19 @@ function initHomeIntroReveal() {
       closeCard();
     }
   });
+
+  // Mobile: automatically reveal THE PROJECT details as soon as the user scrolls slightly upward
+  const onMobileScrollReveal = () => {
+    if (window.innerWidth > 820) return;
+    const y = window.scrollY || 0;
+    if (y > 14) {
+      openCard();
+    } else if (y <= 6 && !pinnedByTap) {
+      closeCard();
+    }
+  };
+  window.addEventListener("scroll", onMobileScrollReveal, { passive: true });
+  onMobileScrollReveal();
 }
 
 function initTrowelDigCursor() {
