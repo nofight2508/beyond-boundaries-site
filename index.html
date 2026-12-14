@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=nav14" />
-  <link rel="stylesheet" href="themes-motion.css?v=25" />
+  <link rel="stylesheet" href="themes-motion.css?v=26" />
   <script type="importmap">
     {
       "imports": {
@@ -487,9 +487,17 @@
       <div class="auth-error" id="auth-error"></div>
 
       <form id="auth-form">
-        <div class="form-field" id="auth-name-wrap" style="display:none;">
-          <label for="auth-name">Full Name</label>
-          <input type="text" id="auth-name" class="arch-input" placeholder="e.g. Alex Wong" />
+        <div id="auth-name-wrap" style="display:none; flex-direction:column; gap:10px; margin-bottom:14px;">
+          <div class="form-grid" style="margin-bottom:0;">
+            <div class="form-field" style="margin-bottom:0;">
+              <label for="auth-given-name">Given Name *</label>
+              <input type="text" id="auth-given-name" class="arch-input" placeholder="e.g. Alex / Chun Fai" />
+            </div>
+            <div class="form-field" style="margin-bottom:0;">
+              <label for="auth-surname">Surname *</label>
+              <input type="text" id="auth-surname" class="arch-input" placeholder="e.g. Wong / Loo" />
+            </div>
+          </div>
         </div>
         <div class="form-field">
           <label for="auth-email">Student Email *</label>
@@ -630,6 +638,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=tl18"></script>
+  <script type="module" src="app.js?v=tl19"></script>
 </body>
 </html>

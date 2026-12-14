@@ -746,17 +746,119 @@ html[data-theme="b"] .site-header.scrolled {
   transform: scale(1.05);
 }
 
+.auth-circle-btn.is-signed-in {
+  border-color: #b5823c;
+  color: #97692b;
+  font-family: var(--font-sans);
+  font-size: 15px !important;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.auth-circle-btn.is-signed-in .auth-initials {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  transform: translateX(0.5px);
+}
+
+.auth-circle-btn.is-signed-in:hover,
+.auth-circle-btn.is-signed-in[aria-expanded="true"] {
+  border-color: var(--key-blue);
+  color: #ffffff;
+}
+
+.auth-circle-btn.is-signed-in[aria-expanded="true"]::before {
+  clip-path: inset(0 0 0 0);
+}
+
 .auth-circle-btn.is-signed-in::after {
   content: "";
   position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 7px;
-  height: 7px;
+  bottom: -1px;
+  right: -1px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
   background: #b5823c;
-  box-shadow: 0 0 0 1.5px var(--bg-white);
-  z-index: 2;
+  border: 2px solid var(--bg-white, #ffffff);
+  box-shadow: 0 1px 4px rgba(30, 26, 22, 0.2);
+  z-index: 3;
+}
+
+/* Mini Account Popover (appears on click of signed-in monogram circle) */
+.auth-popover-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.account-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 244px;
+  background: var(--bg-white, #ffffff);
+  border: 1px solid var(--border-rule, #d5cbba);
+  border-radius: 8px;
+  padding: 14px;
+  box-shadow: 0 14px 32px rgba(30, 26, 22, 0.14);
+  z-index: 1650;
+  display: none;
+  text-align: left;
+}
+
+.account-popover.open {
+  display: block;
+}
+
+.account-popover-kicker {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #97692b;
+  margin-bottom: 4px;
+}
+
+.account-popover-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-black, #1e1a16);
+  margin-bottom: 2px;
+  word-break: break-word;
+}
+
+.account-popover-email {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-gray, #6f665a);
+  word-break: break-all;
+  padding-bottom: 11px;
+  margin-bottom: 11px;
+  border-bottom: 1px solid var(--border-light, #e5ded2);
+}
+
+.account-popover-signout {
+  width: 100%;
+  border-color: var(--key-blue);
+  color: var(--key-blue);
+  background: transparent;
+}
+
+.account-popover-signout:hover {
+  background: var(--key-blue);
+  color: #ffffff;
+}
+
+@media (max-width: 760px) {
+  .account-popover {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(260px, 84vw);
+  }
 }
 
 .page-top-btn {

@@ -25,8 +25,20 @@ const PROFESSOR_PASSWORD = "cuhkprof2026";
 
 function getRegisteredUsers() {
   const saved = JSON.parse(localStorage.getItem(AUTH_USERS_KEY) || "[]");
-  if (!saved.some((u) => u.email === "student@link.cuhk.edu.hk")) {
-    saved.push({ name: "CUHK Demo Student", email: "student@link.cuhk.edu.hk", password: "cuhk2026" });
+  const demo = saved.find((u) => u.email === "student@link.cuhk.edu.hk");
+  if (!demo) {
+    saved.push({
+      name: "Demo Student",
+      givenName: "Demo",
+      surname: "Student",
+      email: "student@link.cuhk.edu.hk",
+      password: "cuhk2026"
+    });
+    localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(saved));
+  } else if (!demo.givenName && demo.name === "CUHK Demo Student") {
+    demo.name = "Demo Student";
+    demo.givenName = "Demo";
+    demo.surname = "Student";
     localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(saved));
   }
   return saved;
@@ -34,10 +46,65 @@ function getRegisteredUsers() {
 
 function getCurrentUser() {
   try {
-    return JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || "null");
+    const u = JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || "null");
+    if (u && u.email === "student@link.cuhk.edu.hk" && !u.givenName && u.name === "CUHK Demo Student") {
+      u.name = "Demo Student";
+      u.givenName = "Demo";
+      u.surname = "Student";
+      localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(u));
+    }
+    return u;
   } catch {
     return null;
   }
+}
+
+function extractLatinWords(str) {
+  if (!str) return [];
+  return String(str)
+    .trim()
+    .split(/[\s\-_.'’]+/)
+    .map((part) => part.replace(/[^A-Za-z]/g, ""))
+    .filter(Boolean);
+}
+
+function getUserInitials(user) {
+  if (!user) return "";
+  const givenWords = extractLatinWords(user.givenName || "");
+  const surnameWords = extractLatinWords(user.surname || "");
+
+  // Rule:
+  // - If given name has 2+ words (e.g. "Chun Fai" + "Loo"), show first letter of each of the 2 given-name words ("CF"), excluding surname.
+  // - If given name has 1 word (e.g. "Alex" + "Wong"), show first letter of given name + first letter of surname ("AW").
+  if (givenWords.length >= 2) {
+    return (givenWords[0][0] + givenWords[1][0]).toUpperCase();
+  }
+  if (givenWords.length === 1) {
+    if (surnameWords.length >= 1) {
+      return (givenWords[0][0] + surnameWords[0][0]).toUpperCase();
+    }
+    return givenWords[0].slice(0, 2).toUpperCase();
+  }
+
+  // Fallback for legacy single-field full name (Western order: "Alex Wong" -> "AW", "Chun Fai Loo" -> "CF")
+  const nameWords = extractLatinWords(user.name || "");
+  if (nameWords.length >= 2) {
+    return (nameWords[0][0] + nameWords[1][0]).toUpperCase();
+  }
+  if (nameWords.length === 1) {
+    return nameWords[0].slice(0, 2).toUpperCase();
+  }
+
+  // Last fallback: email prefix
+  const emailPrefix = String(user.email || "").split("@")[0];
+  const emailWords = extractLatinWords(emailPrefix);
+  if (emailWords.length >= 2) {
+    return (emailWords[0][0] + emailWords[1][0]).toUpperCase();
+  }
+  if (emailWords.length === 1) {
+    return emailWords[0].slice(0, 2).toUpperCase();
+  }
+  return "ME";
 }
 
 function setCurrentUser(user) {
@@ -1443,21 +1510,63 @@ document.getElementById("favorites-modal")?.addEventListener("click", (e) => {
   if (e.target.id === "favorites-modal") closeFavoritesModal();
 });
 
+function closeAccountPopover() {
+  const pop = document.getElementById("account-popover");
+  const btn = document.getElementById("account-menu-btn");
+  if (pop) pop.classList.remove("open");
+  if (btn) btn.setAttribute("aria-expanded", "false");
+}
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest?.(".auth-popover-anchor")) {
+    closeAccountPopover();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeAccountPopover();
+});
+
 function renderAuthUI() {
   const bar = document.getElementById("auth-bar");
   const user = getCurrentUser();
   if (user) {
     const favCount = getUserFavorites().length;
+    const initials = getUserInitials(user);
+    const displayName = user.name || [user.givenName, user.surname].filter(Boolean).join(" ") || user.email;
     bar.innerHTML = `
-      <span class="user-pill" title="${user.email}">${user.email}</span>
-      <button class="auth-circle-btn is-signed-in" id="signout-btn" title="Signed in as ${user.email} — Click to Sign Out" aria-label="Sign Out">${USER_MINIMAL_SVG}</button>
+      <div class="auth-popover-anchor">
+        <button type="button" class="auth-circle-btn is-signed-in" id="account-menu-btn" title="${displayName} (${user.email})" aria-label="Account menu for ${displayName}" aria-expanded="false">
+          <span class="auth-initials">${initials}</span>
+        </button>
+        <div class="account-popover" id="account-popover" role="dialog" aria-label="Signed in account">
+          <div class="account-popover-kicker">Signed In · CUHK Student</div>
+          <div class="account-popover-name">${displayName}</div>
+          <div class="account-popover-email">${user.email}</div>
+          <button type="button" class="btn btn-sm account-popover-signout" id="signout-btn">Sign Out</button>
+        </div>
+      </div>
       <button type="button" class="fav-header-btn ${favCount > 0 ? "has-favs" : ""}" id="open-favorites-btn" title="My Favourites (${favCount})" aria-label="Open My Favourites">
         ${favCount > 0 ? HEART_FILLED_SVG : HEART_OUTLINE_SVG}
         ${favCount > 0 ? `<span class="fav-count-badge">${favCount}</span>` : ""}
       </button>
     `;
-    document.getElementById("signout-btn").addEventListener("click", () => setCurrentUser(null));
-    document.getElementById("open-favorites-btn").addEventListener("click", openFavoritesModal);
+    const menuBtn = document.getElementById("account-menu-btn");
+    const pop = document.getElementById("account-popover");
+    menuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = !pop.classList.contains("open");
+      pop.classList.toggle("open", willOpen);
+      menuBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    });
+    document.getElementById("signout-btn").addEventListener("click", () => {
+      closeAccountPopover();
+      setCurrentUser(null);
+    });
+    document.getElementById("open-favorites-btn").addEventListener("click", () => {
+      closeAccountPopover();
+      openFavoritesModal();
+    });
   } else {
     bar.innerHTML = `<button class="auth-circle-btn" id="open-auth-btn" title="Student Sign In" aria-label="Student Sign In">${USER_MINIMAL_SVG}</button>`;
     document.getElementById("open-auth-btn").addEventListener("click", () => openAuthModal("signin"));
@@ -1485,6 +1594,10 @@ function updateAuthModalTabs() {
   document.getElementById("tab-signin").classList.toggle("active", !isReg);
   document.getElementById("tab-register").classList.toggle("active", isReg);
   document.getElementById("auth-name-wrap").style.display = isReg ? "flex" : "none";
+  const givenEl = document.getElementById("auth-given-name");
+  const surnameEl = document.getElementById("auth-surname");
+  if (givenEl) givenEl.required = isReg;
+  if (surnameEl) surnameEl.required = isReg;
   document.getElementById("demo-hint").style.display = isReg ? "none" : "flex";
   document.getElementById("auth-submit-btn").textContent = isReg ? "Create Student Account" : "Sign In";
 }
@@ -1507,7 +1620,9 @@ document.getElementById("auth-form").addEventListener("submit", (e) => {
   e.preventDefault();
   const email = document.getElementById("auth-email").value.trim().toLowerCase();
   const password = document.getElementById("auth-password").value;
-  const name = document.getElementById("auth-name").value.trim();
+  const givenName = (document.getElementById("auth-given-name")?.value || "").trim();
+  const surname = (document.getElementById("auth-surname")?.value || "").trim();
+  const fullName = [givenName, surname].filter(Boolean).join(" ");
   const errEl = document.getElementById("auth-error");
   errEl.style.display = "none";
 
@@ -1519,12 +1634,23 @@ document.getElementById("auth-form").addEventListener("submit", (e) => {
       errEl.style.display = "block";
       return;
     }
-    const newUser = { name: name || email.split("@")[0], email, password };
+    const newUser = {
+      name: fullName || email.split("@")[0],
+      givenName,
+      surname,
+      email,
+      password
+    };
     users.push(newUser);
     localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(users));
     const cb = pendingAfterAuth;
     closeAuthModal();
-    setCurrentUser({ name: newUser.name, email: newUser.email });
+    setCurrentUser({
+      name: newUser.name,
+      givenName: newUser.givenName,
+      surname: newUser.surname,
+      email: newUser.email
+    });
     cb?.();
   } else {
     const match = users.find((u) => u.email === email && u.password === password);
@@ -1535,7 +1661,12 @@ document.getElementById("auth-form").addEventListener("submit", (e) => {
     }
     const cb = pendingAfterAuth;
     closeAuthModal();
-    setCurrentUser({ name: match.name, email: match.email });
+    setCurrentUser({
+      name: match.name,
+      givenName: match.givenName || "",
+      surname: match.surname || "",
+      email: match.email
+    });
     cb?.();
   }
 });
