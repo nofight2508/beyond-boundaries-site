@@ -1827,6 +1827,9 @@ function updateAuthModalTabs() {
   document.getElementById("auth-password-wrap").style.display = isForgot ? "none" : "flex";
   document.getElementById("auth-confirm-wrap").style.display = isRecovery ? "flex" : "none";
 
+  const demoHintEl = document.getElementById("demo-hint");
+  if (demoHintEl) demoHintEl.style.display = isSignIn ? "flex" : "none";
+
   const noteEl = document.getElementById("auth-whitelist-note");
   if (noteEl) {
     if (isForgot) {
@@ -1835,9 +1838,11 @@ function updateAuthModalTabs() {
     } else if (isRecovery) {
       noteEl.style.display = "flex";
       noteEl.innerHTML = "<span>Choose a new password (minimum 6 characters) for your student account.</span>";
-    } else {
+    } else if (isReg) {
       noteEl.style.display = "flex";
       noteEl.innerHTML = "<span>Enrolled students only — registration is restricted to emails on the course whitelist.</span>";
+    } else {
+      noteEl.style.display = "none";
     }
   }
 
@@ -1894,6 +1899,12 @@ document.getElementById("btn-back-signin")?.addEventListener("click", () => {
   updateAuthModalTabs();
 });
 document.getElementById("close-auth-modal").addEventListener("click", closeAuthModal);
+document.getElementById("btn-fill-demo")?.addEventListener("click", () => {
+  const emailEl = document.getElementById("auth-email");
+  const passEl = document.getElementById("auth-password");
+  if (emailEl) emailEl.value = "student@link.cuhk.edu.hk";
+  if (passEl) passEl.value = "cuhk2026";
+});
 
 document.getElementById("auth-form").addEventListener("submit", async (e) => {
   e.preventDefault();

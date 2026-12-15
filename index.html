@@ -480,7 +480,12 @@
         <button class="auth-tab" id="tab-register" type="button">Register</button>
       </div>
 
-      <div class="demo-hint" id="auth-whitelist-note" style="font-size:12px; color:var(--ink-gray); line-height:1.5;">
+      <div class="demo-hint" id="demo-hint">
+        <span>Demo: <code>student@link.cuhk.edu.hk</code> / <code>cuhk2026</code></span>
+        <button type="button" class="btn btn-sm" id="btn-fill-demo">Auto-fill</button>
+      </div>
+
+      <div class="demo-hint" id="auth-whitelist-note" style="display:none; font-size:12px; color:var(--ink-gray); line-height:1.5;">
         <span>Enrolled students only — registration is restricted to emails on the course whitelist.</span>
       </div>
 
@@ -647,6 +652,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=tl32"></script>
+  <script type="module" src="app.js?v=tl33"></script>
 </body>
 </html>
