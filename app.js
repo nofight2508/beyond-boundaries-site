@@ -428,7 +428,22 @@ function setActiveSubView(viewId, topCatKey) {
     el.classList.toggle("active", el.id === viewId);
   });
   highlightTopNav(topCatKey);
-  window.scrollTo({ top: 0, behavior: "instant" });
+
+  if (window.innerWidth <= 820) {
+    requestAnimationFrame(() => {
+      const panel = document.getElementById(viewId);
+      const target = panel?.querySelector(".clm-area") || panel;
+      if (target) {
+        const stickyLogoH = 58;
+        const targetTop = Math.max(0, target.getBoundingClientRect().top + window.scrollY - stickyLogoH - 6);
+        window.scrollTo({ top: targetTop, behavior: "instant" });
+      } else {
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+    });
+  } else {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
 }
 
 function handleRoute() {

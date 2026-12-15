@@ -2054,7 +2054,12 @@ a:hover {
     border-right: none;
   }
   .cat-btn-21, .home-clm-area .cat-btn-21 {
-    min-height: 68px;
+    min-height: 50px;
+    padding: 8px 8px;
+  }
+  #cat-subnav {
+    margin-bottom: 18px !important;
+  }
     padding: 10px 8px;
     border-width: 1.5px;
   }
