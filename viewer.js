@@ -3,17 +3,21 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 export class ArchaeologyViewer {
-  constructor({ canvasWrap, hotspotLayer = null, initialAutoSpin = true, onHotspotSelect, onHotspotHover, onNewHotspotPicked, onMeasureUpdate, onModelLoaded, onAutoSpinChange }) {
+  constructor({ canvasWrap, hotspotLayer = null, initialAutoSpin = true, onHotspotSelect, onHotspotHover, onNewHotspotPicked, onMeasureUpdate, onModelLoaded, onAutoSpinChange, onCameraOrbit }) {
     this.canvasWrap = canvasWrap;
     this.hotspotLayer = hotspotLayer;
     this._disposed = false;
     this._rafId = null;
+    this._isUserOrbiting = false;
+    this._suppressOrbitSync = false;
+    this._defaultSpherical = new THREE.Spherical(2, Math.PI / 3, 0);
     this.onHotspotSelect = onHotspotSelect;
     this.onHotspotHover = onHotspotHover;
     this.onNewHotspotPicked = onNewHotspotPicked;
     this.onMeasureUpdate = onMeasureUpdate;
     this.onModelLoaded = onModelLoaded;
     this.onAutoSpinChange = onAutoSpinChange;
+    this.onCameraOrbit = onCameraOrbit;
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.005, 500);
@@ -168,6 +172,7 @@ export class ArchaeologyViewer {
 
     // Cancel camera fly-to and pause turntable auto-spin if user interacts manually
     this.controls.addEventListener("start", () => {
+      this._isUserOrbiting = true;
       this.anim = null;
       if (this.autoSpin) {
         this.setAutoSpin(false);
@@ -175,9 +180,22 @@ export class ArchaeologyViewer {
       }
     });
 
+    this.controls.addEventListener("end", () => {
+      this._isUserOrbiting = false;
+    });
+
     // Prevent archaeological site / feature models from panning or dipping underground
     this.controls.addEventListener("change", () => {
       this._enforceGroundLock();
+      if (this._isUserOrbiting && !this._suppressOrbitSync && this.onCameraOrbit) {
+        const cur = new THREE.Spherical().setFromVector3(
+          this.camera.position.clone().sub(this.controls.target)
+        );
+        this.onCameraOrbit({
+          dTheta: cur.theta - this._defaultSpherical.theta,
+          dPhi: cur.phi - this._defaultSpherical.phi
+        });
+      }
     });
   }
 
@@ -321,6 +339,9 @@ export class ArchaeologyViewer {
             this.defaultCamPos.set(fitDist * 0.35, fitDist * 0.22, fitDist * 0.92);
           }
           this.defaultTarget.set(0, 0, 0);
+          this._defaultSpherical = new THREE.Spherical().setFromVector3(
+            this.defaultCamPos.clone().sub(this.defaultTarget)
+          );
           this.camera.position.copy(this.defaultCamPos);
           this.controls.target.copy(this.defaultTarget);
           this.controls.minDistance = this.modelRadius * 0.14;
@@ -901,6 +922,19 @@ export class ArchaeologyViewer {
       this.setBrightness(this.optimalBrightness);
     }
     return this.brightness;
+  }
+
+  applySyncedOrbit({ dTheta, dPhi }) {
+    if (this._disposed) return;
+    this._suppressOrbitSync = true;
+    const r = Math.max(this.camera.position.distanceTo(this.controls.target), this.modelRadius * 0.25);
+    const phi = THREE.MathUtils.clamp(this._defaultSpherical.phi + dPhi, 0.08, Math.PI - 0.08);
+    const theta = this._defaultSpherical.theta + dTheta;
+    const offset = new THREE.Vector3().setFromSpherical(new THREE.Spherical(r, phi, theta));
+    this.camera.position.copy(this.controls.target).add(offset);
+    this.camera.lookAt(this.controls.target);
+    this._enforceGroundLock();
+    this._suppressOrbitSync = false;
   }
 
   _updateHotspotPins() {

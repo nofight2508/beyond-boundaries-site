@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=nav25" />
+  <link rel="stylesheet" href="styles.css?v=nav26" />
   <link rel="stylesheet" href="themes-motion.css?v=28" />
   <script type="importmap">
     {
@@ -316,14 +316,27 @@
           </p>
 
           <div class="compare-global-bar">
-            <div class="tool-group">
-              <span class="tool-label">Surface</span>
-              <button type="button" class="seg-btn active" data-cmp-surface="textured">Textured</button>
-              <button type="button" class="seg-btn" data-cmp-surface="clay">Clay Relief</button>
-              <button type="button" class="seg-btn" data-cmp-surface="wireframe">Wireframe</button>
+            <div class="compare-global-left">
+              <div class="tool-group">
+                <span class="tool-label">Surface</span>
+                <button type="button" class="seg-btn active" data-cmp-surface="textured">Textured</button>
+                <button type="button" class="seg-btn" data-cmp-surface="clay">Clay Relief</button>
+                <button type="button" class="seg-btn" data-cmp-surface="wireframe">Wireframe</button>
+              </div>
+              <div class="tool-group">
+                <span class="tool-label">Brightness</span>
+                <button type="button" class="seg-btn active" id="btn-cmp-auto-brightness" title="Reset all models to optimal auto brightness">Auto</button>
+                <label class="slider-wrap">
+                  <input type="range" id="cmp-brightness-slider" class="arch-slider" min="40" max="220" value="130" />
+                  <span id="cmp-brightness-val">130%</span>
+                </label>
+              </div>
             </div>
             <div class="compare-global-actions">
-              <button type="button" class="stage-btn" id="btn-cmp-spin-all">Spin All: OFF</button>
+              <button type="button" class="stage-btn active" id="btn-cmp-sync-rotate" title="Drag any model to rotate all compared models together">Sync Rotate: ON</button>
+              <button type="button" class="stage-btn" id="btn-cmp-spin-all" title="Auto-spin all compared models simultaneously">Spin All: OFF</button>
+              <button type="button" class="stage-btn" id="btn-cmp-annotations" title="Show or hide 3D annotations on compared models">Annotations: OFF</button>
+              <button type="button" class="stage-btn" id="btn-cmp-add-slot" style="display:none;">+ Add 3rd Model</button>
               <button type="button" class="stage-btn" id="btn-cmp-reset-all">Reset All Views</button>
               <button type="button" class="stage-btn" id="btn-cmp-clear-all">Clear Slots</button>
             </div>
@@ -712,6 +725,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=tl47"></script>
+  <script type="module" src="app.js?v=tl48"></script>
 </body>
 </html>

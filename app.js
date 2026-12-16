@@ -392,7 +392,7 @@ let viewerPromise = null;
 async function ensureViewer() {
   if (viewer) return viewer;
   if (!viewerPromise) {
-    viewerPromise = import("./viewer.js?v=10").then(({ ArchaeologyViewer }) => {
+    viewerPromise = import("./viewer.js?v=11").then(({ ArchaeologyViewer }) => {
       viewer = new ArchaeologyViewer({
         canvasWrap: document.getElementById("three-canvas-wrap"),
         hotspotLayer: document.getElementById("hotspot-layer"),
@@ -2675,6 +2675,10 @@ const COMPARE_MAX_SLOTS = 3;
 let compareViewers = [null, null, null];
 let compareSurfaceMode = "textured";
 let compareSpinAll = false;
+let compareSyncRotate = true;
+let compareAnnotationsOn = false;
+let compareBrightnessAuto = true;
+let compareBrightnessVal = 1.3;
 let compareViewerModPromise = null;
 
 function canAccessSpecimenForCompare(sp) {
@@ -2814,7 +2818,7 @@ function disposeCompareViewers() {
 
 async function getViewerClass() {
   if (!compareViewerModPromise) {
-    compareViewerModPromise = import("./viewer.js?v=10");
+    compareViewerModPromise = import("./viewer.js?v=11");
   }
   const mod = await compareViewerModPromise;
   return mod.ArchaeologyViewer;
@@ -2906,9 +2910,26 @@ function renderCompareSpecsTable(slotSpecs) {
   `;
 }
 
+function showCompareSlotHotspotTip(slotIdx, hs) {
+  const tip = document.getElementById(`cmp-hotspot-tip-${slotIdx}`);
+  if (!tip || !hs) return;
+  tip.innerHTML = `
+    <div class="compare-hotspot-tip-head">
+      <strong>#${hs.index} ${hs.label}</strong>
+      <button type="button" class="compare-hotspot-tip-close" aria-label="Close">&times;</button>
+    </div>
+    <div>${hs.description || ""}</div>
+  `;
+  tip.classList.add("visible");
+  tip.querySelector(".compare-hotspot-tip-close")?.addEventListener("click", () => {
+    tip.classList.remove("visible");
+  });
+}
+
 async function mountCompareSlotViewer(slotIdx, sp) {
   disposeCompareViewerSlot(slotIdx);
   const host = document.getElementById(`cmp-canvas-host-${slotIdx}`);
+  const hsLayer = document.getElementById(`cmp-hotspot-layer-${slotIdx}`);
   const loadEl = document.getElementById(`cmp-loading-${slotIdx}`);
   if (!host || !sp) return;
 
@@ -2922,18 +2943,36 @@ async function mountCompareSlotViewer(slotIdx, sp) {
 
     const v = new ArchaeologyViewer({
       canvasWrap: host,
-      hotspotLayer: null,
-      initialAutoSpin: compareSpinAll
+      hotspotLayer: hsLayer,
+      initialAutoSpin: compareSpinAll,
+      onHotspotSelect: (hs) => showCompareSlotHotspotTip(slotIdx, hs),
+      onHotspotHover: (hs) => showCompareSlotHotspotTip(slotIdx, hs),
+      onCameraOrbit: (delta) => {
+        if (!compareSyncRotate) return;
+        compareViewers.forEach((other, oIdx) => {
+          if (other && oIdx !== slotIdx) {
+            other.applySyncedOrbit(delta);
+          }
+        });
+      }
     });
     compareViewers[slotIdx] = v;
 
-    await v.loadSpecimen(sp, []);
+    const effectiveSp = { ...sp, hotspots: getActiveBaseHotspots(sp) };
+    await v.loadSpecimen(effectiveSp, getCustomHotspots(sp.id));
     if (v._disposed) return;
 
     const isSiteModel = sp.categorySlug === "features" || sp.unit === "m";
     v.setLightingPreset(isSiteModel ? "studio" : "all-lit");
     v.setSurfaceMode(compareSurfaceMode);
+    if (compareBrightnessAuto) {
+      v.setAutoBrightness(true);
+    } else {
+      v.setAutoBrightness(false);
+      v.setBrightness(compareBrightnessVal);
+    }
     v.setAutoSpin(compareSpinAll);
+    v.setHotspotsVisible(compareAnnotationsOn);
     v.resize();
     if (loadEl) loadEl.classList.add("hidden");
   } catch (err) {
@@ -2944,24 +2983,31 @@ async function mountCompareSlotViewer(slotIdx, sp) {
   }
 }
 
+function exitCompareToArchives() {
+  setCompareSlots(["", "", ""]);
+  disposeCompareViewers();
+  window.location.hash = "#/models";
+}
+
 function openComparePage() {
   const available = getAvailableCompareSpecimens();
-  let slots = getCompareSlots();
+  let slots = getCompareSlots().filter(Boolean);
 
-  // If user arrives at #/compare with empty slots, pre-populate an engaging default comparison
-  if (!slots.some(Boolean) && available.length >= 2) {
+  // If user arrives directly at #/compare with 0 selected models, pre-populate an engaging 2- or 3-model comparison
+  if (slots.length === 0 && available.length >= 2) {
     const humanDefaults = ["human_cuhk_mandible", "human_sdl24_mandible", "human_sdl25_mandible"].filter((id) =>
       available.some((s) => s.id === id)
     );
     if (humanDefaults.length >= 2) {
-      slots = [humanDefaults[0] || "", humanDefaults[1] || "", humanDefaults[2] || ""];
+      slots = humanDefaults.slice(0, 3);
     } else {
       const publicDefaults = ["faunal_cu542", "faunal_cu227_dolphin", "jar"].filter((id) =>
         available.some((s) => s.id === id)
       );
-      slots = [publicDefaults[0] || available[0]?.id || "", publicDefaults[1] || available[1]?.id || "", publicDefaults[2] || ""];
+      slots = publicDefaults.length >= 2 ? publicDefaults.slice(0, 3) : available.slice(0, 2).map((s) => s.id);
     }
-    setCompareSlots(slots);
+    const padded = [slots[0] || "", slots[1] || "", slots[2] || ""];
+    setCompareSlots(padded);
   }
 
   const grid = document.getElementById("compare-columns-grid");
@@ -2969,64 +3015,74 @@ function openComparePage() {
 
   disposeCompareViewers();
 
-  const slotSpecs = slots.map((id) => available.find((s) => s.id === id) || null);
+  const activeSpecs = slots.map((id) => available.find((s) => s.id === id)).filter(Boolean);
+  if (activeSpecs.length === 0) {
+    exitCompareToArchives();
+    return;
+  }
 
-  grid.innerHTML = slots
-    .map((id, idx) => {
-      const sp = slotSpecs[idx];
+  // Dynamic 1 / 2 / 3 column grid — never show an empty placeholder box!
+  grid.classList.remove("cols-1", "cols-2", "cols-3");
+  grid.classList.add(`cols-${Math.min(3, Math.max(1, activeSpecs.length))}`);
+
+  const addBtn = document.getElementById("btn-cmp-add-slot");
+  if (addBtn) {
+    if (activeSpecs.length < COMPARE_MAX_SLOTS && available.length > activeSpecs.length) {
+      addBtn.style.display = "inline-flex";
+      addBtn.textContent = activeSpecs.length === 1 ? "+ Add 2nd Model" : "+ Add 3rd Model";
+    } else {
+      addBtn.style.display = "none";
+    }
+  }
+
+  grid.innerHTML = activeSpecs
+    .map((sp, idx) => {
       return `
         <div class="compare-col" data-compare-slot="${idx}">
           <div class="compare-col-head">
             <div class="compare-col-label-row">
               <span class="compare-slot-badge">Model ${idx + 1}</span>
-              ${sp ? `<button type="button" class="compare-slot-clear" data-clear-slot="${idx}">Remove &times;</button>` : ""}
+              <button type="button" class="compare-slot-clear" data-clear-slot="${idx}">Remove &times;</button>
             </div>
             <select class="compare-select" data-slot-select="${idx}" aria-label="Select 3D specimen for comparison slot ${idx + 1}">
-              ${buildCompareSelectOptions(id, available)}
+              ${buildCompareSelectOptions(sp.id, available)}
             </select>
           </div>
           <div class="compare-stage-box">
-            ${
-              sp
-                ? `
-              <div class="compare-canvas-host" id="cmp-canvas-host-${idx}"></div>
-              <div class="compare-stage-loading" id="cmp-loading-${idx}">
-                <div class="spinner"></div>
-                <span>Loading 3D model...</span>
-              </div>
-            `
-                : `
-              <div class="compare-empty-slot">
-                <strong>Empty Comparison Slot</strong>
-                <span>Select a specimen from the dropdown above to load its interactive 3D model here.</span>
-              </div>
-            `
-            }
+            <div class="compare-canvas-host" id="cmp-canvas-host-${idx}"></div>
+            <div class="compare-hotspot-layer" id="cmp-hotspot-layer-${idx}"></div>
+            <div class="compare-hotspot-tip" id="cmp-hotspot-tip-${idx}"></div>
+            <div class="compare-stage-loading" id="cmp-loading-${idx}">
+              <div class="spinner"></div>
+              <span>Loading 3D model...</span>
+            </div>
           </div>
           <div class="compare-col-foot">
-            ${
-              sp
-                ? `
-              <button type="button" class="stage-btn" data-reset-slot="${idx}">Reset View</button>
-              <a href="#/specimen/${sp.id}" class="compare-open-link">Open Full 3D Lab &rarr;</a>
-            `
-                : `<span style="font-size:12px; color:var(--ink-gray);">Up to 3 models side by side</span>`
-            }
+            <button type="button" class="stage-btn" data-reset-slot="${idx}">Reset View</button>
+            <a href="#/specimen/${sp.id}" class="compare-open-link">Open Full 3D Lab &rarr;</a>
           </div>
         </div>
       `;
     })
     .join("");
 
-  renderCompareSpecsTable(slotSpecs);
+  renderCompareSpecsTable(activeSpecs);
 
-  // Bind per-slot dropdowns, clear buttons, and reset buttons
+  // Bind per-slot dropdowns, remove buttons, and reset buttons
   grid.querySelectorAll("[data-slot-select]").forEach((sel) => {
     sel.addEventListener("change", () => {
       const idx = Number(sel.getAttribute("data-slot-select"));
-      const nextSlots = getCompareSlots();
-      nextSlots[idx] = sel.value;
-      setCompareSlots(nextSlots);
+      const next = getCompareSlots().filter(Boolean);
+      if (!sel.value) {
+        next.splice(idx, 1);
+      } else {
+        next[idx] = sel.value;
+      }
+      if (next.length === 0) {
+        exitCompareToArchives();
+        return;
+      }
+      setCompareSlots([next[0] || "", next[1] || "", next[2] || ""]);
       openComparePage();
     });
   });
@@ -3034,9 +3090,13 @@ function openComparePage() {
   grid.querySelectorAll("[data-clear-slot]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const idx = Number(btn.getAttribute("data-clear-slot"));
-      const nextSlots = getCompareSlots();
-      nextSlots[idx] = "";
-      setCompareSlots(nextSlots);
+      const next = getCompareSlots().filter(Boolean);
+      next.splice(idx, 1);
+      if (next.length === 0) {
+        exitCompareToArchives();
+        return;
+      }
+      setCompareSlots([next[0] || "", next[1] || "", next[2] || ""]);
       openComparePage();
     });
   });
@@ -3048,9 +3108,9 @@ function openComparePage() {
     });
   });
 
-  // Mount live 3D viewers for populated slots
-  slotSpecs.forEach((sp, idx) => {
-    if (sp) mountCompareSlotViewer(idx, sp);
+  // Mount live 3D viewers for active models
+  activeSpecs.forEach((sp, idx) => {
+    mountCompareSlotViewer(idx, sp);
   });
 }
 
@@ -3076,6 +3136,46 @@ function bindCompareControls() {
     });
   });
 
+  // Global Brightness Slider + Auto
+  const cmpSlider = document.getElementById("cmp-brightness-slider");
+  const cmpVal = document.getElementById("cmp-brightness-val");
+  const cmpAutoBtn = document.getElementById("btn-cmp-auto-brightness");
+
+  cmpSlider?.addEventListener("input", () => {
+    const pct = Number(cmpSlider.value) || 130;
+    compareBrightnessAuto = false;
+    compareBrightnessVal = pct / 100;
+    if (cmpVal) cmpVal.textContent = `${pct}%`;
+    cmpAutoBtn?.classList.remove("active");
+    compareViewers.forEach((v) => {
+      if (!v) return;
+      v.setAutoBrightness(false);
+      v.setBrightness(compareBrightnessVal);
+    });
+  });
+
+  cmpAutoBtn?.addEventListener("click", () => {
+    compareBrightnessAuto = true;
+    cmpAutoBtn.classList.add("active");
+    let firstPct = 130;
+    compareViewers.forEach((v, i) => {
+      if (!v) return;
+      const b = v.setAutoBrightness(true);
+      if (i === 0 && typeof b === "number") firstPct = Math.round(b * 100);
+    });
+    if (cmpSlider) cmpSlider.value = String(firstPct);
+    if (cmpVal) cmpVal.textContent = `${firstPct}%`;
+  });
+
+  // Sync Manual Rotation Toggle (drag 1 model -> all models rotate together!)
+  const syncBtn = document.getElementById("btn-cmp-sync-rotate");
+  syncBtn?.addEventListener("click", () => {
+    compareSyncRotate = !compareSyncRotate;
+    syncBtn.classList.toggle("active", compareSyncRotate);
+    syncBtn.textContent = `Sync Rotate: ${compareSyncRotate ? "ON" : "OFF"}`;
+  });
+
+  // Spin All Turntable Toggle
   const spinBtn = document.getElementById("btn-cmp-spin-all");
   spinBtn?.addEventListener("click", () => {
     compareSpinAll = !compareSpinAll;
@@ -3084,13 +3184,38 @@ function bindCompareControls() {
     compareViewers.forEach((v) => v?.setAutoSpin(compareSpinAll));
   });
 
+  // Annotations Toggle across all compared models
+  const annBtn = document.getElementById("btn-cmp-annotations");
+  annBtn?.addEventListener("click", () => {
+    compareAnnotationsOn = !compareAnnotationsOn;
+    annBtn.classList.toggle("active", compareAnnotationsOn);
+    annBtn.textContent = `Annotations: ${compareAnnotationsOn ? "ON" : "OFF"}`;
+    compareViewers.forEach((v, idx) => {
+      v?.setHotspotsVisible(compareAnnotationsOn);
+      if (!compareAnnotationsOn) {
+        document.getElementById(`cmp-hotspot-tip-${idx}`)?.classList.remove("visible");
+      }
+    });
+  });
+
+  // + Add 2nd / 3rd Model button
+  document.getElementById("btn-cmp-add-slot")?.addEventListener("click", () => {
+    const available = getAvailableCompareSpecimens();
+    const current = getCompareSlots().filter(Boolean);
+    if (current.length >= COMPARE_MAX_SLOTS) return;
+    const nextSp = available.find((s) => !current.includes(s.id));
+    if (!nextSp) return;
+    current.push(nextSp.id);
+    setCompareSlots([current[0] || "", current[1] || "", current[2] || ""]);
+    openComparePage();
+  });
+
   document.getElementById("btn-cmp-reset-all")?.addEventListener("click", () => {
     compareViewers.forEach((v) => v?.resetView());
   });
 
   document.getElementById("btn-cmp-clear-all")?.addEventListener("click", () => {
-    setCompareSlots(["", "", ""]);
-    openComparePage();
+    exitCompareToArchives();
   });
 }
 

@@ -2367,6 +2367,8 @@ a:hover {
   color: var(--ink-nav);
   font-size: 11px;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
@@ -2400,12 +2402,19 @@ a:hover {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 12px 16px;
   padding: 12px 16px;
   margin-bottom: 22px;
   background: rgba(181, 130, 60, 0.07);
   border: 1px solid var(--border-dot);
   border-radius: 10px;
+}
+
+.compare-global-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
 }
 
 .compare-global-actions {
@@ -2419,6 +2428,20 @@ a:hover {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
   margin-bottom: 26px;
+  align-items: stretch;
+}
+
+.compare-columns-grid.cols-1 {
+  grid-template-columns: minmax(0, 560px);
+  justify-content: center;
+}
+
+.compare-columns-grid.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.compare-columns-grid.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .compare-col {
@@ -2469,19 +2492,73 @@ a:hover {
 
 .compare-select {
   width: 100%;
-  padding: 9px 10px;
+  height: 40px;
+  padding: 0 28px 0 10px;
   font-size: 13px;
   font-weight: 600;
+  line-height: 40px;
   color: var(--ink-black);
   background: #fff;
   border: 1.5px solid rgba(158, 75, 53, 0.28);
   border-radius: 8px;
   cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .compare-select:focus {
   outline: none;
   border-color: var(--key-blue, #9e4b35);
+}
+
+.compare-hotspot-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.compare-hotspot-layer .hotspot-pin {
+  pointer-events: auto;
+}
+
+.compare-hotspot-tip {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 6;
+  background: rgba(28, 22, 18, 0.92);
+  color: #f9f5ee;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  display: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+.compare-hotspot-tip.visible {
+  display: block;
+}
+
+.compare-hotspot-tip-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.compare-hotspot-tip-close {
+  background: none;
+  border: none;
+  color: #e6d5b3;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
 }
 
 .compare-stage-box {
@@ -2697,13 +2774,16 @@ a:hover {
 }
 
 @media (max-width: 980px) {
-  .compare-columns-grid {
+  .compare-columns-grid.cols-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 680px) {
-  .compare-columns-grid {
+  .compare-columns-grid,
+  .compare-columns-grid.cols-1,
+  .compare-columns-grid.cols-2,
+  .compare-columns-grid.cols-3 {
     grid-template-columns: 1fr;
   }
   .compare-stage-box {
