@@ -2774,6 +2774,7 @@ let elasticScrollBound = false;
 
 function getGridColumnCount(grid) {
   if (window.innerWidth <= 820) return 1;
+  if (window.innerWidth <= 1024) return 2;
   if (!grid) return 4;
   const tpl = (window.getComputedStyle(grid).gridTemplateColumns || "").trim();
   const repeatMatch = tpl.match(/^repeat\(\s*(\d+)/i);
