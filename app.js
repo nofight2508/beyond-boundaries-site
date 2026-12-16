@@ -18,6 +18,7 @@ const DELETED_HS_KEY = "bb_cuhk_deleted_hotspots_v2";
 const PROF_NOTES_KEY = "bb_cuhk_prof_notes_v2";
 const SPECIMEN_EDITS_KEY = "bb_cuhk_specimen_edits_v1";
 const MESSAGES_KEY = "bb_cuhk_messages_v2";
+const ETHICS_CONSENT_PREFIX = "bb_cuhk_ethics_v1:";
 const PROFESSOR_PASSWORD = "chris";
 
 let currentUser = null;
@@ -34,8 +35,50 @@ function mapSupabaseUser(sbUser) {
     email: sbUser.email || "",
     givenName,
     surname,
-    name: fullName || sbUser.email || "CUHK Student"
+    name: fullName || sbUser.email || "CUHK Student",
+    ethicsAccepted: Boolean(meta.ethics_accepted)
   };
+}
+
+function getEthicsConsentKey(user) {
+  const ident = (user?.id || user?.email || "").trim().toLowerCase();
+  return ident ? `${ETHICS_CONSENT_PREFIX}${ident}` : "";
+}
+
+function hasAcceptedHumanEthics() {
+  const user = getCurrentUser();
+  if (!user) return false;
+  if (user.ethicsAccepted) return true;
+  const key = getEthicsConsentKey(user);
+  try {
+    return Boolean(key && localStorage.getItem(key) === "1");
+  } catch {
+    return false;
+  }
+}
+
+function recordHumanEthicsAccepted(user = getCurrentUser()) {
+  if (!user) return;
+  user.ethicsAccepted = true;
+  const key = getEthicsConsentKey(user);
+  if (key) {
+    try {
+      localStorage.setItem(key, "1");
+    } catch {
+      // ignore storage errors
+    }
+  }
+  // Best-effort sync to Supabase user metadata so consent persists across devices
+  getSupabase()
+    .then((sb) =>
+      sb.auth.updateUser({
+        data: {
+          ethics_accepted: true,
+          ethics_accepted_at: new Date().toISOString()
+        }
+      })
+    )
+    .catch(() => {});
 }
 
 function getCurrentUser() {
@@ -619,6 +662,14 @@ function renderCategoryPage(slug) {
     return;
   }
 
+  if (cat.restricted && !hasAcceptedHumanEthics()) {
+    contentArea.innerHTML = buildEthicsConsentGateHTML(
+      "Human Bones Collection — Teaching Ethics & Terms of Use"
+    );
+    bindEthicsConsentGate(contentArea, () => renderCategoryPage(slug));
+    return;
+  }
+
   const items = SPECIMENS.filter((s) => s.categorySlug === cat.slug).map((s) => getSpecimenData(s));
   const sites = [...new Set(items.map((i) => i.site))];
 
@@ -748,6 +799,44 @@ function buildStudentGateHTML(title, body) {
   `;
 }
 
+function buildEthicsConsentGateHTML(title) {
+  return `
+    <div class="restricted-gate ethics-gate">
+      <span class="restricted-badge">Bioarchaeological Ethics &amp; Terms of Use</span>
+      <h3>${title}</h3>
+      <p>Before viewing human osteological 3D specimens for the first time, please review and agree to the CUHK Anthropology teaching ethics protocol:</p>
+      <ul class="ethics-terms-list">
+        <li><strong>Classroom Learning Only:</strong> All human osteological 3D models are provided strictly for registered CUHK coursework and educational study.</li>
+        <li><strong>No Screenshots or Redistribution:</strong> Taking screenshots, screen recordings, or sharing images of human remains outside class is strictly prohibited.</li>
+        <li><strong>No File Extraction or Downloading:</strong> Attempting to extract, scrape, or download 3D model files or textures from this archive is strictly prohibited.</li>
+      </ul>
+      <div class="ethics-consent-box">
+        <label class="ethics-check-label">
+          <input type="checkbox" data-ethics-checkbox />
+          <span>I have read and agree to abide by the <strong>Teaching Ethics &amp; Terms of Use</strong> above (for classroom learning only; no screenshots, redistribution, or file extraction).</span>
+        </label>
+      </div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+        <button type="button" class="btn btn-primary" data-ethics-accept disabled>Agree &amp; Enter Human Bones Collection</button>
+      </div>
+    </div>
+  `;
+}
+
+function bindEthicsConsentGate(container, onAccepted) {
+  const cb = container.querySelector("[data-ethics-checkbox]");
+  const btn = container.querySelector("[data-ethics-accept]");
+  if (!cb || !btn) return;
+  cb.addEventListener("change", () => {
+    btn.disabled = !cb.checked;
+  });
+  btn.addEventListener("click", () => {
+    if (!cb.checked) return;
+    recordHumanEthicsAccepted();
+    onAccepted?.();
+  });
+}
+
 function bindInlineGateButtons(container) {
   container.querySelector("[data-gate-signin]")?.addEventListener("click", () => openAuthModal("signin"));
   container.querySelector("[data-gate-register]")?.addEventListener("click", () => openAuthModal("register"));
@@ -806,6 +895,16 @@ async function openSpecimenPage(sp) {
       "This Human Bones specimen is restricted to registered students. Sign in or register an account to inspect the 3D osteological model."
     );
     bindInlineGateButtons(gateWrap);
+    return;
+  }
+
+  if (sp.restricted && !hasAcceptedHumanEthics()) {
+    workspace.style.display = "none";
+    gateWrap.style.display = "block";
+    gateWrap.innerHTML = buildEthicsConsentGateHTML(
+      `${sp.title} — Teaching Ethics & Terms of Use`
+    );
+    bindEthicsConsentGate(gateWrap, () => openSpecimenPage(sp));
     return;
   }
 
@@ -1858,6 +1957,13 @@ function updateAuthModalTabs() {
   document.getElementById("auth-email-wrap").style.display = isRecovery ? "none" : "flex";
   document.getElementById("auth-password-wrap").style.display = isForgot ? "none" : "flex";
   document.getElementById("auth-confirm-wrap").style.display = isRecovery ? "flex" : "none";
+  const ethicsWrap = document.getElementById("auth-ethics-wrap");
+  const ethicsCheck = document.getElementById("auth-ethics-check");
+  if (ethicsWrap) ethicsWrap.style.display = isReg ? "block" : "none";
+  if (ethicsCheck) {
+    ethicsCheck.required = isReg;
+    if (!isReg) ethicsCheck.checked = false;
+  }
 
   const demoHintEl = document.getElementById("demo-hint");
   if (demoHintEl) demoHintEl.style.display = isSignIn ? "flex" : "none";
@@ -1961,6 +2067,15 @@ document.getElementById("auth-form").addEventListener("submit", async (e) => {
     const sb = await getSupabase();
 
     if (authMode === "register") {
+      const ethicsCheck = document.getElementById("auth-ethics-check");
+      if (ethicsCheck && !ethicsCheck.checked) {
+        errEl.textContent = "Please agree to the Teaching Ethics & Terms of Use before creating your student account.";
+        errEl.style.display = "block";
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+        return;
+      }
+
       const { data, error } = await sb.auth.signUp({
         email,
         password,
@@ -1969,7 +2084,9 @@ document.getElementById("auth-form").addEventListener("submit", async (e) => {
           data: {
             given_name: givenName,
             surname,
-            full_name: fullName || email.split("@")[0]
+            full_name: fullName || email.split("@")[0],
+            ethics_accepted: true,
+            ethics_accepted_at: new Date().toISOString()
           }
         }
       });

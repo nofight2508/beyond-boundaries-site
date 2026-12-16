@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=nav22" />
+  <link rel="stylesheet" href="styles.css?v=nav23" />
   <link rel="stylesheet" href="themes-motion.css?v=28" />
   <script type="importmap">
     {
@@ -517,6 +517,14 @@
           <label for="auth-password-confirm">Confirm New Password *</label>
           <input type="password" id="auth-password-confirm" class="arch-input" minlength="6" placeholder="Re-enter new password" />
         </div>
+        <div class="ethics-consent-box" id="auth-ethics-wrap" style="display:none;">
+          <label class="ethics-check-label">
+            <input type="checkbox" id="auth-ethics-check" />
+            <span>
+              <strong>Teaching Ethics &amp; Terms of Use *:</strong> I confirm that all 3D models (including human osteological specimens) will be used strictly for CUHK classroom learning. Taking screenshots, redistributing images, or attempting to extract or download 3D model files is strictly prohibited.
+            </span>
+          </label>
+        </div>
         <button type="submit" class="btn btn-primary" style="width:100%;" id="auth-submit-btn">Sign In</button>
         <div id="auth-aux-row" style="margin-top:12px; text-align:center;">
           <button type="button" id="btn-forgot-password" style="background:none; border:none; padding:2px 4px; font-size:12.5px; color:var(--key-blue); cursor:pointer; text-decoration:underline;">Forgot password?</button>
@@ -652,6 +660,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=tl44"></script>
+  <script type="module" src="app.js?v=tl45"></script>
 </body>
 </html>
