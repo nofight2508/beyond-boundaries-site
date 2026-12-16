@@ -1,5 +1,5 @@
-import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js?v=2";
-import { initHeroTimeLapse } from "./timelapse.js?v=10";
+import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js?v=7";
+import { initHeroTimeLapse } from "./timelapse.js?v=12";
 import { getSupabase } from "./supabase-client.js?v=1";
 
 const DIG_STRATA_PULSE_SVG = `<svg class="dig-svg ico-strata-pulse" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle class="sp-ring sp-ring-1" cx="16" cy="11.6" r="4.8" stroke="var(--beacon-ring, #b5492e)" stroke-width="1.4"/><circle class="sp-ring sp-ring-2" cx="16" cy="11.6" r="4.8" stroke="var(--beacon-halo, #d68524)" stroke-width="1.2"/><circle class="sp-halo" cx="16" cy="11.6" r="6.8" fill="var(--beacon-halo, #d68524)" opacity="0.52"/><g class="sp-core"><path d="M12.6 5.8C8.5 5.8 8.2 11.6 11.3 12.3M19.4 5.8C23.5 5.8 23.8 11.6 20.7 12.3" stroke="var(--beacon-core, #9e4b35)" stroke-width="1.6" stroke-linecap="round"/><path d="M11.8 3.2H20.2M13.1 3.2L13.6 6.2C10.5 7.5 10.1 11.8 11.9 15.0C12.9 16.5 14.3 17.2 16 17.2C17.7 17.2 19.1 16.5 20.1 15.0C21.9 11.8 21.5 7.5 18.4 6.2L18.9 3.2" stroke="var(--beacon-core, #9e4b35)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="11.8" r="2.5" fill="var(--beacon-core, #9e4b35)"/><circle cx="16" cy="11.8" r="1.2" fill="#ffffff" opacity="0.92"/></g><path class="strata-top" d="M5.2 20.4c3.2-1.7 6.9-2.1 10.8-.9 3.8 1.2 7.4.8 10.8-.9" stroke="var(--strata-1, #9e4b35)" stroke-width="2.1" stroke-linecap="round"/><path class="strata-mid" d="M5.2 23.9c3.4-1.3 7.1-1.5 10.8-.3 3.7 1.2 7.3 1 10.8-.6" stroke="var(--strata-2, #b5823c)" stroke-width="2.1" stroke-linecap="round"/><path class="strata-bot" d="M6.8 27.1c3.1-.9 6.2-1 9.2-.2 3 .8 6.1.7 9.2-.3" stroke="var(--strata-3, #857451)" stroke-width="2" stroke-linecap="round"/></svg>`;
@@ -349,7 +349,7 @@ let viewerPromise = null;
 async function ensureViewer() {
   if (viewer) return viewer;
   if (!viewerPromise) {
-    viewerPromise = import("./viewer.js?v=7").then(({ ArchaeologyViewer }) => {
+    viewerPromise = import("./viewer.js?v=8").then(({ ArchaeologyViewer }) => {
       viewer = new ArchaeologyViewer({
         canvasWrap: document.getElementById("three-canvas-wrap"),
         hotspotLayer: document.getElementById("hotspot-layer"),
@@ -436,6 +436,20 @@ function setActiveSubView(viewId, topCatKey) {
       if (target) {
         const stickyLogoH = 58;
         const targetTop = Math.max(0, target.getBoundingClientRect().top + window.scrollY - stickyLogoH - 6);
+        window.scrollTo({ top: targetTop, behavior: "instant" });
+      } else {
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+    });
+  } else if (viewId === "view-category") {
+    requestAnimationFrame(() => {
+      const grid =
+        document.querySelector("#cat-content-area .specimen-grid") ||
+        document.getElementById("cat-content-area");
+      if (grid) {
+        // Position the 4-column specimen grid cleanly right below the compact sticky header
+        const compactHeaderOffset = 142;
+        const targetTop = Math.max(44, grid.getBoundingClientRect().top + window.scrollY - compactHeaderOffset);
         window.scrollTo({ top: targetTop, behavior: "instant" });
       } else {
         window.scrollTo({ top: 0, behavior: "instant" });
@@ -589,7 +603,10 @@ function renderCategoryPage(slug) {
   renderCategoryCards("cat-subnav", cat.slug);
 
   document.getElementById("cat-title").textContent = cat.name.toUpperCase();
-  document.getElementById("cat-desc").textContent = cat.description;
+  const catDescEl = document.getElementById("cat-desc");
+  const hideRestrictedDesc = Boolean(cat.restricted && getCurrentUser());
+  catDescEl.textContent = hideRestrictedDesc ? "" : cat.description;
+  catDescEl.style.display = hideRestrictedDesc ? "none" : "";
 
   const contentArea = document.getElementById("cat-content-area");
 
@@ -2519,5 +2536,5 @@ handleRoute();
 initSupabaseAuth();
 initHeroTimeLapse(document.getElementById("home-hero-timelapse"), {
   imgSrc: "assets/images/cuhk_hero_neutral.png",
-  maskSrc: "assets/images/cuhk_sky_mask.png?v=2"
+  maskSrc: "assets/images/cuhk_sky_mask.png?v=3"
 });

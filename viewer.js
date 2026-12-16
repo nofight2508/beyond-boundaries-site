@@ -304,8 +304,13 @@ export class ArchaeologyViewer {
           this.camera.far = Math.max(this.modelRadius * 60, 100);
           this.camera.updateProjectionMatrix();
 
-          // Slight elevated 3/4 view — orient toward the specimen's longest side
-          if (specimen.unit === "m") {
+          // Default camera view — aligned 1:1 with each specimen's broadest clearest thumbnail angle
+          if (Array.isArray(specimen.defaultCameraDir) && specimen.defaultCameraDir.length === 3) {
+            const [dx, dy, dz] = specimen.defaultCameraDir;
+            const camDir = new THREE.Vector3(dx, dy, dz).normalize();
+            const distScale = typeof specimen.cameraDistScale === "number" ? specimen.cameraDistScale : 1.0;
+            this.defaultCamPos.copy(camDir).multiplyScalar(fitDist * distScale);
+          } else if (specimen.unit === "m") {
             this.defaultCamPos.set(fitDist * 0.45, fitDist * 0.72, fitDist * 0.65);
           } else if (size.z > size.x && size.z >= size.y) {
             // Longest along Z (e.g. horizontal femur) — view from broad side

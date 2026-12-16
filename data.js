@@ -5,7 +5,7 @@ export const CATEGORIES = [
     slug: "human-bones",
     index: "01",
     name: "Human Bones",
-    image: "assets/thumbnails/human_femur.png",
+    image: "assets/thumbnails/human_femur.png?v=3",
     shortDesc: "Student access required",
     subtitle: "Bioarchaeology",
     restricted: true,
@@ -15,7 +15,7 @@ export const CATEGORIES = [
     slug: "faunal-bones",
     index: "02",
     name: "Faunal Bones",
-    image: "assets/thumbnails/faunal_cu542.png",
+    image: "assets/thumbnails/faunal_cu542.png?v=3",
     shortDesc: "Zooarchaeological reference",
     subtitle: "Zooarchaeology",
     restricted: false,
@@ -25,7 +25,7 @@ export const CATEGORIES = [
     slug: "artefacts",
     index: "03",
     name: "Artefacts",
-    image: "assets/thumbnails/artefact_jar.png",
+    image: "assets/thumbnails/artefact_jar.png?v=3",
     shortDesc: "Ceramics & material culture",
     subtitle: "Portable Material Culture",
     restricted: false,
@@ -35,7 +35,7 @@ export const CATEGORIES = [
     slug: "features",
     index: "04",
     name: "Archaeological Features/Sites",
-    image: "assets/thumbnails/feature_tholos_a.png",
+    image: "assets/thumbnails/feature_tholos_a.png?v=3",
     shortDesc: "Tombs & site architecture",
     subtitle: "Spatial Architecture",
     restricted: false,
@@ -56,7 +56,8 @@ export const SPECIMENS = [
     material: "Painted Ceramic",
     scannedBy: "CUHK Archaeology Field Team (Polycam)",
     modelPath: "assets/models/artefact_jar.glb",
-    thumbnail: "assets/thumbnails/artefact_jar.png",
+    thumbnail: "assets/thumbnails/artefact_jar.png?v=3",
+    defaultCameraDir: [0.12, 0.28, 0.95],
     unit: "cm",
     dimsMeters: { x: 0.73, y: 0.59, z: 0.35 },
     summary:
@@ -112,7 +113,8 @@ export const SPECIMENS = [
     material: "Faunal Bone",
     scannedBy: "Mandy So (Abound)",
     modelPath: "assets/models/faunal_cu542.glb",
-    thumbnail: "assets/thumbnails/faunal_cu542.png",
+    thumbnail: "assets/thumbnails/faunal_cu542.png?v=3",
+    defaultCameraDir: [0.95, 0.18, 0.25],
     unit: "cm",
     dimsMeters: { x: 0.136, y: 0.182, z: 0.258 },
     summary:
@@ -167,7 +169,8 @@ export const SPECIMENS = [
     material: "Limestone Masonry & Bedrock",
     scannedBy: "Prof. Christina Cheung (Polycam)",
     modelPath: "assets/models/feature_tholos_a.glb",
-    thumbnail: "assets/thumbnails/feature_tholos_a.png",
+    thumbnail: "assets/thumbnails/feature_tholos_a.png?v=3",
+    defaultCameraDir: [0.45, 0.72, 0.65],
     unit: "m",
     dimsMeters: { x: 10.8, y: 9.33, z: 2.67 },
     summary:
@@ -220,7 +223,8 @@ export const SPECIMENS = [
     material: "Human Osteological Specimen",
     scannedBy: "Andrew Cai & Roland Tsang (Abound)",
     modelPath: "assets/models/human_femur.glb",
-    thumbnail: "assets/thumbnails/human_femur.png",
+    thumbnail: "assets/thumbnails/human_femur.png?v=3",
+    defaultCameraDir: [0.97, 0.22, 0.10],
     unit: "cm",
     dimsMeters: { x: 0.131, y: 0.419, z: 0.079 },
     summary:
@@ -260,6 +264,199 @@ export const SPECIMENS = [
           "Distal femoral condyles. Toggle the Scale Ruler (41.9 cm total length) to estimate living stature using standard European Medieval regression equations."
       }
     ]
+  },
+  {
+    id: "faunal_cu227_dolphin",
+    category: "Faunal Bones",
+    categorySlug: "faunal-bones",
+    title: "Dolphin Vertebra (with Cutmarks)",
+    sampleNo: "HKAS-F033 (CU227)",
+    site: "Sha Po Tsuen, Lamma Island",
+    period: "Six Dynasties",
+    speciesHtml: "Dolphin",
+    element: "Vertebra",
+    objectType: "Vertebra",
+    material: "Faunal Bone",
+    scannedBy: "Mandy So (Abound)",
+    modelPath: "assets/models/faunal_cu227_dolphin.glb",
+    thumbnail: "assets/thumbnails/faunal_cu227_dolphin.png?v=3",
+    defaultCameraDir: [0.12, 0.34, 0.93],
+    unit: "cm",
+    dimsMeters: { x: 0.5896, y: 0.2612, z: 0.5242 },
+    summary:
+      "Six Dynasties dolphin vertebra (HKAS-F033 / CU227) excavated from Sha Po Tsuen, Lamma Island, preserving distinct cutmarks indicative of coastal marine mammal processing.",
+    professorDefaultNote:
+      "Zooarchaeology Practical Notes (HKAS-F033 / CU227):\n• Direct students to inspect the surface cutmarks using Raking Left or Raking Right lighting and Clay Relief mode.\n• Discuss cetacean exploitation and coastal subsistence during the Six Dynasties period at Sha Po Tsuen, Lamma Island.",
+    restricted: false,
+    hotspots: []
+  },
+  {
+    id: "human_cuhk_cranium",
+    category: "Human Bones",
+    categorySlug: "human-bones",
+    title: "Modern Human Cranium (Vault Removed)",
+    sampleNo: "CUHK-human",
+    site: "CUHK Anthropology Teaching Collection",
+    period: "Modern",
+    element: "Cranium with the vault removed",
+    objectType: "Cranium (Vault Removed)",
+    material: "Human Osteological Specimen",
+    scannedBy: "Roland & Minnie (Abound · Edited in Blender)",
+    modelPath: "assets/models/human_cuhk_cranium.glb?v=2",
+    thumbnail: "assets/thumbnails/human_cuhk_cranium.png?v=3",
+    defaultCameraDir: [0.22, 0.14, 0.96],
+    unit: "cm",
+    dimsMeters: { x: 0.1517, y: 0.1239, z: 0.1738 },
+    summary:
+      "Modern human cranium with the cranial vault removed from the CUHK teaching collection, exhibiting a suspected slash mark superior to the right eye socket and bilateral absence of third molars (M3).",
+    professorDefaultNote:
+      "Osteology Teaching Notes (CUHK-human Cranium):\n• Note: Suspected slash mark on top of the right eye socket; missing M3 on both sides.\n• Use Raking lighting or Clay Relief to examine the superior orbital margin and dental arcade.",
+    restricted: true,
+    hotspots: []
+  },
+  {
+    id: "human_cuhk_l_pelvis",
+    category: "Human Bones",
+    categorySlug: "human-bones",
+    title: "Modern Human Left Pelvis",
+    sampleNo: "CUHK-human",
+    site: "CUHK Anthropology Teaching Collection",
+    period: "Modern",
+    element: "Left pelvis",
+    objectType: "Left Os Coxae (Pelvis)",
+    material: "Human Osteological Specimen",
+    scannedBy: "Cheukwing & Andrew (Abound)",
+    modelPath: "assets/models/human_cuhk_l_pelvis.glb",
+    thumbnail: "assets/thumbnails/human_cuhk_l_pelvis.png?v=3",
+    defaultCameraDir: [0.06, 0.28, -0.96],
+    unit: "cm",
+    dimsMeters: { x: 0.178, y: 0.1023, z: 0.1359 },
+    summary:
+      "Modern human left os coxae (pelvis) from the CUHK teaching collection, digitized for bioarchaeological sex estimation and age-at-death assessment practicals.",
+    professorDefaultNote:
+      "Osteology Teaching Notes (CUHK-human Left Pelvis):\n• Examine the greater sciatic notch, auricular surface, and pubic symphysis morphology for biological sex and age-at-death estimation.",
+    restricted: true,
+    hotspots: []
+  },
+  {
+    id: "human_cuhk_r_pelvis",
+    category: "Human Bones",
+    categorySlug: "human-bones",
+    title: "Modern Human Right Pelvis",
+    sampleNo: "CUHK-human",
+    site: "CUHK Anthropology Teaching Collection",
+    period: "Modern",
+    element: "Right pelvis",
+    objectType: "Right Os Coxae (Pelvis)",
+    material: "Human Osteological Specimen",
+    scannedBy: "Susan & Luna (Abound)",
+    modelPath: "assets/models/human_cuhk_r_pelvis.glb",
+    thumbnail: "assets/thumbnails/human_cuhk_r_pelvis.png?v=3",
+    defaultCameraDir: [0.96, 0.28, 0.06],
+    unit: "cm",
+    dimsMeters: { x: 0.1312, y: 0.1038, z: 0.1903 },
+    summary:
+      "Modern human right os coxae (pelvis) from the CUHK teaching collection, paired for comparative osteological identification and pelvic sexing exercises.",
+    professorDefaultNote:
+      "Osteology Teaching Notes (CUHK-human Right Pelvis):\n• Compare the acetabulum, iliac blade, and sciatic notch landmarks against the paired left pelvis specimen.",
+    restricted: true,
+    hotspots: []
+  },
+  {
+    id: "human_cuhk_r_scapula",
+    category: "Human Bones",
+    categorySlug: "human-bones",
+    title: "Modern Human Right Scapula",
+    sampleNo: "CUHK-human",
+    site: "CUHK Anthropology Teaching Collection",
+    period: "Modern",
+    element: "Right scapula",
+    objectType: "Right Scapula",
+    material: "Human Osteological Specimen",
+    scannedBy: "Marie & Lindsay (Abound)",
+    modelPath: "assets/models/human_cuhk_r_scapula.glb",
+    thumbnail: "assets/thumbnails/human_cuhk_r_scapula.png?v=1",
+    defaultCameraDir: [0.72, 0.68, 0.14],
+    unit: "cm",
+    dimsMeters: { x: 0.1278, y: 0.0659, z: 0.1567 },
+    summary:
+      "Modern human right scapula from the CUHK Anthropology teaching collection, preserving the scapular spine, acromion, coracoid process, and glenoid cavity for comparative osteology instruction.",
+    professorDefaultNote:
+      "Osteology Teaching Notes (CUHK-human Right Scapula):\n• Note: Preliminary Abound scan (flagged for future rescanning).\n• Use Raking lighting or Clay Relief to highlight the glenoid fossa, acromion, coracoid process, and subscapular fossa for siding exercises.",
+    restricted: true,
+    hotspots: []
+  },
+  {
+    id: "human_cuhk_mandible",
+    category: "Human Bones",
+    categorySlug: "human-bones",
+    title: "Modern Human Mandible (Dental Pathology)",
+    sampleNo: "CUHK-human",
+    site: "CUHK Anthropology Teaching Collection",
+    period: "Modern",
+    element: "Mandible",
+    objectType: "Mandible",
+    material: "Human Osteological Specimen",
+    scannedBy: "Victoria & Selena (Polycam)",
+    modelPath: "assets/models/human_cuhk_mandible.glb",
+    thumbnail: "assets/thumbnails/human_cuhk_mandible.png?v=3",
+    defaultCameraDir: [0.42, 0.38, 0.82],
+    unit: "cm",
+    dimsMeters: { x: 0.6859, y: 0.437, z: 0.6811 },
+    summary:
+      "Modern human mandible showing antemortem loss of one incisor, congenital or antemortem absence of the left third molar (M3), and severe dental caries on the right first molar (M1).",
+    professorDefaultNote:
+      "Dental Pathology Teaching Notes (CUHK-human Mandible):\n• Missing one incisor (antemortem tooth loss with alveolar resorption).\n• Missing left M3; severe dental caries on right M1.\n• Encourage students to zoom in and use Pan mode to inspect the occlusal caries lesion.",
+    restricted: true,
+    hotspots: []
+  },
+  {
+    id: "human_sdl24_mandible",
+    category: "Human Bones",
+    categorySlug: "human-bones",
+    title: "Medieval Human Mandible (SDL24 TB18 US934)",
+    sampleNo: "SDL24 TB18 US934",
+    site: "San Donato de Lamon, Italy",
+    period: "Medieval",
+    element: "Mandible",
+    objectType: "Mandible",
+    material: "Human Osteological Specimen",
+    scannedBy: "Luna (Abound)",
+    modelPath: "assets/models/human_sdl24_mandible.glb",
+    thumbnail: "assets/thumbnails/human_sdl24_mandible.png?v=3",
+    defaultCameraDir: [0.16, 0.34, 0.93],
+    unit: "cm",
+    dimsMeters: { x: 0.1149, y: 0.0672, z: 0.0948 },
+    summary:
+      "Medieval human mandible excavated from San Donato de Lamon, preserving 8 tooth alveoli with 4 teeth still retained in situ.",
+    professorDefaultNote:
+      "Bioarchaeology Teaching Notes (SDL24 TB18 US934):\n• Note: 8 alveoli with only 4 teeth remaining.\n• Discuss distinguishing postmortem tooth loss (open sharp-rimmed alveoli) from antemortem loss (alveolar remodelling).",
+    restricted: true,
+    hotspots: []
+  },
+  {
+    id: "human_sdl25_mandible",
+    category: "Human Bones",
+    categorySlug: "human-bones",
+    title: "Medieval Human Left Mandible (SDL25 T27 US973)",
+    sampleNo: "SDL25 T27 US973",
+    site: "San Donato de Lamon, Italy",
+    period: "Medieval",
+    element: "L. mandible",
+    objectType: "Fragmented Left Mandible",
+    material: "Human Osteological Specimen",
+    scannedBy: "Victoria (Abound)",
+    modelPath: "assets/models/human_sdl25_mandible.glb",
+    thumbnail: "assets/thumbnails/human_sdl25_mandible.png?v=3",
+    defaultCameraDir: [0.96, 0.26, 0.12],
+    unit: "cm",
+    dimsMeters: { x: 0.4614, y: 0.3701, z: 0.7158 },
+    summary:
+      "Fragmented Medieval left human mandible from San Donato de Lamon, with the canine and premolar still retained within their alveoli.",
+    professorDefaultNote:
+      "Bioarchaeology Teaching Notes (SDL25 T27 US973):\n• Note: Fragmented left mandible; canine and premolar still seated in alveoli.\n• Inspect dental wear and fracture edges using Raking lighting and Wireframe Overlay.",
+    restricted: true,
+    hotspots: []
   }
 ];
 
@@ -334,22 +531,78 @@ export const TEAM_DATA = {
       name: "Mandy So",
       role: "Student Researcher · Zooarchaeology Digitization",
       affiliation: "Department of Anthropology, CUHK",
-      contribution: "3D photogrammetry capture & processing of Headgrunt (<em>Pomadasys argenteus</em>) skull (HKAS-F114) from Sam Wan Tsuen, Chek Lap Kok.",
+      contribution: "3D photogrammetry capture & processing of Headgrunt (<em>Pomadasys argenteus</em>) skull (HKAS-F114) from Sam Wan Tsuen, Chek Lap Kok, and Six Dynasties dolphin vertebra with cutmarks (HKAS-F033 / CU227) from Sha Po Tsuen, Lamma Island using Abound.",
       specimenId: "faunal_cu542"
     },
     {
       name: "Andrew Cai",
       role: "Student Researcher · Osteological Scanning",
       affiliation: "Department of Anthropology, CUHK",
-      contribution: "Co-digitized Medieval human right femur (15 GRESOP TB12 US82) from Grezzana, Italy using high-density Abound capture.",
+      contribution: "Co-digitized Medieval human right femur (15 GRESOP TB12 US82) from Grezzana, Italy, and Modern human left pelvis (CUHK-human) using Abound.",
       specimenId: "human_femur"
     },
     {
       name: "Roland Tsang",
+      role: "Student Researcher · Osteological Scanning & 3D Editing",
+      affiliation: "Department of Anthropology, CUHK",
+      contribution: "Co-digitized Medieval human right femur (15 GRESOP TB12 US82) and Modern human cranium with vault removed (CUHK-human) using Abound and Blender post-processing.",
+      specimenId: "human_cuhk_cranium"
+    },
+    {
+      name: "Minnie",
+      role: "Student Researcher · Osteological Scanning & 3D Editing",
+      affiliation: "Department of Anthropology, CUHK",
+      contribution: "Co-digitized Modern human cranium with vault removed (CUHK-human) with Roland Tsang using Abound and Blender post-processing.",
+      specimenId: "human_cuhk_cranium"
+    },
+    {
+      name: "Cheukwing",
       role: "Student Researcher · Osteological Scanning",
       affiliation: "Department of Anthropology, CUHK",
-      contribution: "Co-digitized Medieval human right femur (15 GRESOP TB12 US82) and assisted with 3D model calibration.",
-      specimenId: "human_femur"
+      contribution: "Co-digitized Modern human left pelvis (CUHK-human) from the CUHK teaching collection with Andrew Cai using Abound.",
+      specimenId: "human_cuhk_l_pelvis"
+    },
+    {
+      name: "Victoria",
+      role: "Student Researcher · Osteological Scanning",
+      affiliation: "Department of Anthropology, CUHK",
+      contribution: "Co-digitized Modern human mandible (CUHK-human) with Selena using Polycam, and digitized fragmented Medieval left mandible (SDL25 T27 US973) from San Donato de Lamon using Abound.",
+      specimenId: "human_cuhk_mandible"
+    },
+    {
+      name: "Selena",
+      role: "Student Researcher · Osteological Scanning",
+      affiliation: "Department of Anthropology, CUHK",
+      contribution: "Co-digitized Modern human mandible with dental pathology (CUHK-human) with Victoria using Polycam.",
+      specimenId: "human_cuhk_mandible"
+    },
+    {
+      name: "Susan",
+      role: "Student Researcher · Osteological Scanning",
+      affiliation: "Department of Anthropology, CUHK",
+      contribution: "Co-digitized Modern human right pelvis (CUHK-human) from the CUHK teaching collection with Luna using Abound.",
+      specimenId: "human_cuhk_r_pelvis"
+    },
+    {
+      name: "Luna",
+      role: "Student Researcher · Osteological Scanning",
+      affiliation: "Department of Anthropology, CUHK",
+      contribution: "Co-digitized Modern human right pelvis (CUHK-human) with Susan and digitized Medieval human mandible (SDL24 TB18 US934) from San Donato de Lamon using Abound.",
+      specimenId: "human_sdl24_mandible"
+    },
+    {
+      name: "Marie",
+      role: "Student Researcher · Osteological Scanning",
+      affiliation: "Department of Anthropology, CUHK",
+      contribution: "Co-digitized Modern human right scapula (CUHK-human) from the CUHK teaching collection with Lindsay using Abound.",
+      specimenId: "human_cuhk_r_scapula"
+    },
+    {
+      name: "Lindsay",
+      role: "Student Researcher · Osteological Scanning",
+      affiliation: "Department of Anthropology, CUHK",
+      contribution: "Co-digitized Modern human right scapula (CUHK-human) from the CUHK teaching collection with Marie using Abound.",
+      specimenId: "human_cuhk_r_scapula"
     }
   ]
 };

@@ -898,8 +898,8 @@ a:hover {
 
 .specimen-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
 }
 
 .specimen-card {
@@ -1864,7 +1864,10 @@ a:hover {
    ========================================================================== */
 @media (max-width: 1080px) {
   .lab-workspace { grid-template-columns: 1fr; }
-  .specimen-grid, .portfolio-grid { grid-template-columns: repeat(2, 1fr); }
+  .portfolio-grid { grid-template-columns: repeat(2, 1fr); }
+  .specimen-grid { gap: 12px; }
+  .specimen-card-visual { height: 175px; padding: 10px 12px; }
+  .specimen-card-body { padding: 12px; }
   .footer-cols { grid-template-columns: repeat(2, 1fr); gap: 24px; }
   .footer-col { border-right: none; }
 }
@@ -2056,12 +2059,10 @@ a:hover {
   .cat-btn-21, .home-clm-area .cat-btn-21 {
     min-height: 50px;
     padding: 8px 8px;
+    border-width: 1.5px;
   }
   #cat-subnav {
     margin-bottom: 18px !important;
-  }
-    padding: 10px 8px;
-    border-width: 1.5px;
   }
   .cat-btn-21-title {
     font-size: 14px;
