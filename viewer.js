@@ -3,9 +3,11 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 export class ArchaeologyViewer {
-  constructor({ canvasWrap, hotspotLayer, onHotspotSelect, onHotspotHover, onNewHotspotPicked, onMeasureUpdate, onModelLoaded, onAutoSpinChange }) {
+  constructor({ canvasWrap, hotspotLayer = null, initialAutoSpin = true, onHotspotSelect, onHotspotHover, onNewHotspotPicked, onMeasureUpdate, onModelLoaded, onAutoSpinChange }) {
     this.canvasWrap = canvasWrap;
     this.hotspotLayer = hotspotLayer;
+    this._disposed = false;
+    this._rafId = null;
     this.onHotspotSelect = onHotspotSelect;
     this.onHotspotHover = onHotspotHover;
     this.onNewHotspotPicked = onNewHotspotPicked;
@@ -98,9 +100,9 @@ export class ArchaeologyViewer {
     // Interaction modes: 'orbit' | 'measure' | 'add-hotspot'
     this.interactionMode = "orbit";
 
-    // Turntable auto-rotate (ON by default for museum showcase)
-    this.autoSpin = true;
-    this.controls.autoRotate = true;
+    // Turntable auto-rotate (ON by default for museum showcase; optional for Compare view)
+    this.autoSpin = Boolean(initialAutoSpin);
+    this.controls.autoRotate = this.autoSpin;
     this.controls.autoRotateSpeed = 1.6;
 
     // Smooth camera animation
@@ -389,7 +391,7 @@ export class ArchaeologyViewer {
     this.modelMeshes = [];
     this.originalMaterials.clear();
     this.hotspots = [];
-    this.hotspotLayer.innerHTML = "";
+    if (this.hotspotLayer) this.hotspotLayer.innerHTML = "";
   }
 
   _buildScaleRuler(box, size, unit) {
@@ -548,6 +550,7 @@ export class ArchaeologyViewer {
 
   _resolveHotspots(baseHotspots = [], customHotspots = []) {
     this.hotspots = [];
+    if (!this.hotspotLayer) return;
     this.hotspotLayer.innerHTML = "";
 
     const all = [
@@ -699,7 +702,7 @@ export class ArchaeologyViewer {
 
   setHotspotsVisible(visible) {
     this.hotspotsVisible = visible;
-    this.hotspotLayer.style.display = visible ? "block" : "none";
+    if (this.hotspotLayer) this.hotspotLayer.style.display = visible ? "block" : "none";
   }
 
   setInteractionMode(mode) {
@@ -901,7 +904,7 @@ export class ArchaeologyViewer {
   }
 
   _updateHotspotPins() {
-    if (!this.hotspotsVisible || !this.hotspots.length) return;
+    if (!this.hotspotLayer || !this.hotspotsVisible || !this.hotspots.length) return;
     const w = this.canvasWrap.clientWidth;
     const h = this.canvasWrap.clientHeight;
     const temp = new THREE.Vector3();
@@ -922,7 +925,8 @@ export class ArchaeologyViewer {
   }
 
   _animate() {
-    requestAnimationFrame(() => this._animate());
+    if (this._disposed) return;
+    this._rafId = requestAnimationFrame(() => this._animate());
 
     if (this.anim) {
       const elapsed = performance.now() - this.anim.startTime;
@@ -937,5 +941,28 @@ export class ArchaeologyViewer {
     this._enforceGroundLock();
     this.renderer.render(this.scene, this.camera);
     this._updateHotspotPins();
+  }
+
+  dispose() {
+    this._disposed = true;
+    if (this._rafId !== null) {
+      cancelAnimationFrame(this._rafId);
+      this._rafId = null;
+    }
+    try {
+      this._resizeObs?.disconnect();
+    } catch {}
+    try {
+      this._clearCurrentModel?.();
+    } catch {}
+    try {
+      this.controls?.dispose();
+    } catch {}
+    try {
+      this.renderer?.dispose();
+      if (this.renderer?.domElement?.parentNode) {
+        this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
+      }
+    } catch {}
   }
 }

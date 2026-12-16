@@ -392,7 +392,7 @@ let viewerPromise = null;
 async function ensureViewer() {
   if (viewer) return viewer;
   if (!viewerPromise) {
-    viewerPromise = import("./viewer.js?v=8").then(({ ArchaeologyViewer }) => {
+    viewerPromise = import("./viewer.js?v=10").then(({ ArchaeologyViewer }) => {
       viewer = new ArchaeologyViewer({
         canvasWrap: document.getElementById("three-canvas-wrap"),
         hotspotLayer: document.getElementById("hotspot-layer"),
@@ -507,34 +507,51 @@ function handleRoute() {
   const hash = window.location.hash || "#/";
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
 
+  if (parts[0] !== "compare") {
+    disposeCompareViewers();
+  }
+
   if (parts.length === 0) {
     showContinuousFlow("view-home", "home", true);
+    renderCompareTray();
     return;
   }
 
   if (parts[0] === "models") {
     showContinuousFlow("view-models", "models", true);
+    renderCompareTray();
+    return;
+  }
+
+  if (parts[0] === "compare") {
+    setActiveSubView("view-compare", "models");
+    openComparePage();
+    renderCompareTray();
     return;
   }
 
   if (parts[0] === "portfolios") {
     showContinuousFlow("section-student-portfolios", "models", true);
+    renderCompareTray();
     return;
   }
 
   if (parts[0] === "team") {
     showContinuousFlow("view-team", "team", true);
+    renderCompareTray();
     return;
   }
 
   if (parts[0] === "contact") {
     showContinuousFlow("view-contact", "contact", true);
+    renderCompareTray();
     return;
   }
 
   if (parts[0] === "category" && parts[1]) {
     renderCategoryPage(parts[1]);
     setActiveSubView("view-category", "models");
+    renderCompareTray();
     return;
   }
 
@@ -546,10 +563,12 @@ function handleRoute() {
     }
     setActiveSubView("view-specimen", "models");
     openSpecimenPage(getSpecimenData(baseSp));
+    renderCompareTray();
     return;
   }
 
   showContinuousFlow("view-home", "home", true);
+  renderCompareTray();
 }
 
 window.addEventListener("hashchange", handleRoute);
@@ -713,14 +732,16 @@ function renderCategoryPage(slug) {
             ? `${sp.dimsMeters.x.toFixed(1)} × ${sp.dimsMeters.y.toFixed(1)} m`
             : `${(sp.dimsMeters.x * 100).toFixed(1)} × ${(sp.dimsMeters.y * 100).toFixed(1)} cm`;
         const signedIn = Boolean(getCurrentUser());
-      const fav = signedIn && isSpecimenFavorited(sp.id);
+        const fav = signedIn && isSpecimenFavorited(sp.id);
+        const compared = isSpecimenCompared(sp.id);
       return `
         <article class="specimen-card dig-card" data-go-specimen="${sp.id}" aria-expanded="false">
           <div class="specimen-card-visual">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:11px; font-weight:600;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:11px; font-weight:600;">
               <span style="color:var(--key-blue);">${sp.sampleNo}</span>
-              <div style="display:flex; align-items:center; gap:6px;">
+              <div style="display:flex; align-items:center; gap:5px;">
                 <span style="color:var(--ink-gray);">3D GLB · ${dimText}</span>
+                <button type="button" class="card-compare-btn ${compared ? "is-compared" : ""}" data-compare-specimen="${sp.id}" aria-pressed="${compared ? "true" : "false"}" title="${compared ? "Remove from 3D comparison" : "Add to 3D comparison (up to 3)"}">${compared ? "✓ Compare" : "+ Compare"}</button>
                 ${
                   signedIn
                     ? `<button type="button" class="card-fav-btn ${fav ? "is-fav" : ""}" data-fav-specimen="${sp.id}" aria-pressed="${fav ? "true" : "false"}" title="${fav ? "Remove from My Favourites" : "Add to My Favourites"}" aria-label="${fav ? "Remove from favourites" : "Add to favourites"}">${fav ? HEART_FILLED_SVG : HEART_OUTLINE_SVG}</button>`
@@ -761,8 +782,17 @@ function renderCategoryPage(slug) {
       card.style.animationDelay = `${idx * 65}ms`;
       attachCardTilt(card);
       card.addEventListener("click", (e) => {
-        if (e.target.closest(".dig-circle-btn") || e.target.closest(".card-fav-btn")) return;
+        if (e.target.closest(".dig-circle-btn") || e.target.closest(".card-fav-btn") || e.target.closest(".card-compare-btn")) return;
         window.location.hash = `#/specimen/${card.getAttribute("data-go-specimen")}`;
+      });
+    });
+    grid.querySelectorAll("[data-compare-specimen]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        const id = btn.getAttribute("data-compare-specimen");
+        toggleCompareSpecimen(id);
+        syncCompareCardButtons();
       });
     });
     grid.querySelectorAll("[data-fav-specimen]").forEach((btn) => {
@@ -912,6 +942,7 @@ async function openSpecimenPage(sp) {
   workspace.style.display = "grid";
 
   updateSpecimenFavoriteBtn();
+  updateSpecimenCompareBtn();
   renderProfessorNotesBox();
   hideHotspotPopup();
 
@@ -2637,6 +2668,433 @@ function initTrowelDigCursor() {
 }
 
 // =========================================================================
+// Apple-Style Side-by-Side 3D Specimen Compare Engine (Up to 3 Models)
+// =========================================================================
+const COMPARE_STORAGE_KEY = "bb_cuhk_compare_v1";
+const COMPARE_MAX_SLOTS = 3;
+let compareViewers = [null, null, null];
+let compareSurfaceMode = "textured";
+let compareSpinAll = false;
+let compareViewerModPromise = null;
+
+function canAccessSpecimenForCompare(sp) {
+  if (!sp) return false;
+  if (!sp.restricted) return true;
+  return Boolean(getCurrentUser() && hasAcceptedHumanEthics());
+}
+
+function getAvailableCompareSpecimens() {
+  return SPECIMENS.filter((sp) => canAccessSpecimenForCompare(sp)).map((sp) => getSpecimenData(sp));
+}
+
+function getCompareSlots() {
+  let raw = ["", "", ""];
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(COMPARE_STORAGE_KEY) || "null");
+    if (Array.isArray(saved)) {
+      raw = [saved[0] || "", saved[1] || "", saved[2] || ""];
+    }
+  } catch {}
+  const allowedIds = new Set(getAvailableCompareSpecimens().map((s) => s.id));
+  return raw.map((id) => (id && allowedIds.has(id) ? id : ""));
+}
+
+function setCompareSlots(slots) {
+  const clean = [slots[0] || "", slots[1] || "", slots[2] || ""];
+  try {
+    sessionStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(clean));
+  } catch {}
+  renderCompareTray();
+  syncCompareCardButtons();
+  updateSpecimenCompareBtn();
+}
+
+function isSpecimenCompared(id) {
+  return Boolean(id) && getCompareSlots().includes(id);
+}
+
+function toggleCompareSpecimen(id) {
+  if (!id) return false;
+  const sp = SPECIMENS.find((s) => s.id === id);
+  if (!canAccessSpecimenForCompare(sp)) {
+    alert("Sign in and agree to the Teaching Ethics & Terms of Use to compare Human Bones specimens.");
+    return false;
+  }
+  const slots = getCompareSlots();
+  const idx = slots.indexOf(id);
+  if (idx !== -1) {
+    slots[idx] = "";
+    // Compact remaining slots left
+    const compacted = slots.filter(Boolean);
+    while (compacted.length < COMPARE_MAX_SLOTS) compacted.push("");
+    setCompareSlots(compacted);
+    return false;
+  }
+  const emptyIdx = slots.indexOf("");
+  if (emptyIdx === -1) {
+    alert("You can compare up to 3 specimens at a time. Remove one from the Compare bar to add another.");
+    return false;
+  }
+  slots[emptyIdx] = id;
+  setCompareSlots(slots);
+  return true;
+}
+
+function syncCompareCardButtons() {
+  document.querySelectorAll("[data-compare-specimen]").forEach((btn) => {
+    const id = btn.getAttribute("data-compare-specimen");
+    const active = isSpecimenCompared(id);
+    btn.classList.toggle("is-compared", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+    btn.textContent = active ? "✓ Compare" : "+ Compare";
+    btn.title = active ? "Remove from 3D comparison" : "Add to 3D comparison (up to 3)";
+  });
+}
+
+function updateSpecimenCompareBtn() {
+  const btn = document.getElementById("btn-compare-specimen");
+  if (!btn || !activeSpecimen) return;
+  const active = isSpecimenCompared(activeSpecimen.id);
+  btn.classList.toggle("is-compared", active);
+  btn.setAttribute("aria-pressed", active ? "true" : "false");
+  btn.textContent = active ? "✓ In Compare" : "Compare";
+}
+
+function renderCompareTray() {
+  const tray = document.getElementById("compare-tray");
+  const itemsEl = document.getElementById("compare-tray-items");
+  const openBtn = document.getElementById("btn-tray-open-compare");
+  if (!tray || !itemsEl || !openBtn) return;
+
+  const isOnComparePage = (window.location.hash || "").startsWith("#/compare");
+  const selectedIds = getCompareSlots().filter(Boolean);
+
+  if (isOnComparePage || selectedIds.length === 0) {
+    tray.style.display = "none";
+    return;
+  }
+
+  tray.style.display = "flex";
+  openBtn.textContent = `Compare (${selectedIds.length}/3)`;
+  itemsEl.innerHTML = selectedIds
+    .map((id) => {
+      const sp = getSpecimenData(SPECIMENS.find((s) => s.id === id));
+      if (!sp) return "";
+      return `
+        <div class="compare-tray-chip" title="${sp.title}">
+          <img src="${sp.thumbnail}" alt="" />
+          <span>${sp.title}</span>
+          <button type="button" data-tray-remove="${sp.id}" aria-label="Remove ${sp.title}">&times;</button>
+        </div>
+      `;
+    })
+    .join("");
+
+  itemsEl.querySelectorAll("[data-tray-remove]").forEach((b) => {
+    b.addEventListener("click", () => {
+      toggleCompareSpecimen(b.getAttribute("data-tray-remove"));
+    });
+  });
+}
+
+function disposeCompareViewerSlot(slotIdx) {
+  if (compareViewers[slotIdx]) {
+    try {
+      compareViewers[slotIdx].dispose();
+    } catch {}
+    compareViewers[slotIdx] = null;
+  }
+}
+
+function disposeCompareViewers() {
+  for (let i = 0; i < COMPARE_MAX_SLOTS; i++) {
+    disposeCompareViewerSlot(i);
+  }
+}
+
+async function getViewerClass() {
+  if (!compareViewerModPromise) {
+    compareViewerModPromise = import("./viewer.js?v=10");
+  }
+  const mod = await compareViewerModPromise;
+  return mod.ArchaeologyViewer;
+}
+
+function formatSpecimenDims(sp) {
+  if (!sp?.dimsMeters) return "—";
+  const { x, y, z } = sp.dimsMeters;
+  if (sp.unit === "m") {
+    return `${x.toFixed(2)} × ${y.toFixed(2)} × ${z.toFixed(2)} m`;
+  }
+  return `${(x * 100).toFixed(1)} × ${(y * 100).toFixed(1)} × ${(z * 100).toFixed(1)} cm`;
+}
+
+function getSpecimenMaxDimMeters(sp) {
+  if (!sp?.dimsMeters) return 0;
+  return Math.max(sp.dimsMeters.x || 0, sp.dimsMeters.y || 0, sp.dimsMeters.z || 0);
+}
+
+function buildCompareSelectOptions(selectedId, available) {
+  const grouped = new Map();
+  available.forEach((sp) => {
+    if (!grouped.has(sp.category)) grouped.set(sp.category, []);
+    grouped.get(sp.category).push(sp);
+  });
+
+  let html = `<option value="">— Select a 3D Specimen —</option>`;
+  grouped.forEach((list, catName) => {
+    html += `<optgroup label="${catName}">`;
+    list.forEach((sp) => {
+      const sel = sp.id === selectedId ? "selected" : "";
+      html += `<option value="${sp.id}" ${sel}>${sp.title} (${sp.sampleNo})</option>`;
+    });
+    html += `</optgroup>`;
+  });
+  return html;
+}
+
+function renderCompareSpecsTable(slotSpecs) {
+  const wrap = document.getElementById("compare-specs-wrap");
+  if (!wrap) return;
+  const activeCount = slotSpecs.filter(Boolean).length;
+  if (activeCount === 0) {
+    wrap.innerHTML = `<p style="padding:20px; text-align:center; color:var(--ink-gray); font-size:13.5px; margin:0;">Choose up to 3 specimens from the dropdowns above to compare their archaeological specifications side by side.</p>`;
+    return;
+  }
+
+  const maxMeters = Math.max(0.01, ...slotSpecs.map((sp) => getSpecimenMaxDimMeters(sp)));
+  const rows = [
+    { label: "Sample No.", render: (sp) => `<strong>${sp.sampleNo}</strong>` },
+    { label: "Category", render: (sp) => sp.category },
+    { label: "Element / Type", render: (sp) => sp.element || sp.objectType || "—" },
+    {
+      label: "Dimensions (W×H×D)",
+      render: (sp) => {
+        const pct = Math.max(8, Math.round((getSpecimenMaxDimMeters(sp) / maxMeters) * 100));
+        return `
+          <div>${formatSpecimenDims(sp)}</div>
+          <div class="compare-scale-bar-track" title="Relative largest dimension compared across selected specimens">
+            <div class="compare-scale-bar-fill" style="width:${pct}%;"></div>
+          </div>
+        `;
+      }
+    },
+    { label: "Archaeological Site", render: (sp) => sp.site || "—" },
+    { label: "Period", render: (sp) => sp.period || "—" },
+    { label: "Material", render: (sp) => sp.material || "—" },
+    { label: "Scanned By", render: (sp) => sp.scannedBy || "—" },
+    { label: "Notes & Summary", render: (sp) => sp.summaryHtml || sp.summary || "—" }
+  ];
+
+  wrap.innerHTML = `
+    <table class="compare-specs-table">
+      <tbody>
+        ${rows
+          .map(
+            (row) => `
+          <tr>
+            <th>${row.label}</th>
+            ${slotSpecs
+              .map((sp) => `<td>${sp ? row.render(sp) : `<span style="color:var(--ink-gray);">—</span>`}</td>`)
+              .join("")}
+          </tr>
+        `
+          )
+          .join("")}
+      </tbody>
+    </table>
+  `;
+}
+
+async function mountCompareSlotViewer(slotIdx, sp) {
+  disposeCompareViewerSlot(slotIdx);
+  const host = document.getElementById(`cmp-canvas-host-${slotIdx}`);
+  const loadEl = document.getElementById(`cmp-loading-${slotIdx}`);
+  if (!host || !sp) return;
+
+  host.innerHTML = "";
+  if (loadEl) loadEl.classList.remove("hidden");
+
+  try {
+    const ArchaeologyViewer = await getViewerClass();
+    // Guard against slot changing while async import was in flight
+    if (getCompareSlots()[slotIdx] !== sp.id) return;
+
+    const v = new ArchaeologyViewer({
+      canvasWrap: host,
+      hotspotLayer: null,
+      initialAutoSpin: compareSpinAll
+    });
+    compareViewers[slotIdx] = v;
+
+    await v.loadSpecimen(sp, []);
+    if (v._disposed) return;
+
+    const isSiteModel = sp.categorySlug === "features" || sp.unit === "m";
+    v.setLightingPreset(isSiteModel ? "studio" : "all-lit");
+    v.setSurfaceMode(compareSurfaceMode);
+    v.setAutoSpin(compareSpinAll);
+    v.resize();
+    if (loadEl) loadEl.classList.add("hidden");
+  } catch (err) {
+    console.error(`Compare viewer slot ${slotIdx} error:`, err);
+    if (loadEl) {
+      loadEl.innerHTML = `<span>Unable to load 3D model</span>`;
+    }
+  }
+}
+
+function openComparePage() {
+  const available = getAvailableCompareSpecimens();
+  let slots = getCompareSlots();
+
+  // If user arrives at #/compare with empty slots, pre-populate an engaging default comparison
+  if (!slots.some(Boolean) && available.length >= 2) {
+    const humanDefaults = ["human_cuhk_mandible", "human_sdl24_mandible", "human_sdl25_mandible"].filter((id) =>
+      available.some((s) => s.id === id)
+    );
+    if (humanDefaults.length >= 2) {
+      slots = [humanDefaults[0] || "", humanDefaults[1] || "", humanDefaults[2] || ""];
+    } else {
+      const publicDefaults = ["faunal_cu542", "faunal_cu227_dolphin", "jar"].filter((id) =>
+        available.some((s) => s.id === id)
+      );
+      slots = [publicDefaults[0] || available[0]?.id || "", publicDefaults[1] || available[1]?.id || "", publicDefaults[2] || ""];
+    }
+    setCompareSlots(slots);
+  }
+
+  const grid = document.getElementById("compare-columns-grid");
+  if (!grid) return;
+
+  disposeCompareViewers();
+
+  const slotSpecs = slots.map((id) => available.find((s) => s.id === id) || null);
+
+  grid.innerHTML = slots
+    .map((id, idx) => {
+      const sp = slotSpecs[idx];
+      return `
+        <div class="compare-col" data-compare-slot="${idx}">
+          <div class="compare-col-head">
+            <div class="compare-col-label-row">
+              <span class="compare-slot-badge">Model ${idx + 1}</span>
+              ${sp ? `<button type="button" class="compare-slot-clear" data-clear-slot="${idx}">Remove &times;</button>` : ""}
+            </div>
+            <select class="compare-select" data-slot-select="${idx}" aria-label="Select 3D specimen for comparison slot ${idx + 1}">
+              ${buildCompareSelectOptions(id, available)}
+            </select>
+          </div>
+          <div class="compare-stage-box">
+            ${
+              sp
+                ? `
+              <div class="compare-canvas-host" id="cmp-canvas-host-${idx}"></div>
+              <div class="compare-stage-loading" id="cmp-loading-${idx}">
+                <div class="spinner"></div>
+                <span>Loading 3D model...</span>
+              </div>
+            `
+                : `
+              <div class="compare-empty-slot">
+                <strong>Empty Comparison Slot</strong>
+                <span>Select a specimen from the dropdown above to load its interactive 3D model here.</span>
+              </div>
+            `
+            }
+          </div>
+          <div class="compare-col-foot">
+            ${
+              sp
+                ? `
+              <button type="button" class="stage-btn" data-reset-slot="${idx}">Reset View</button>
+              <a href="#/specimen/${sp.id}" class="compare-open-link">Open Full 3D Lab &rarr;</a>
+            `
+                : `<span style="font-size:12px; color:var(--ink-gray);">Up to 3 models side by side</span>`
+            }
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  renderCompareSpecsTable(slotSpecs);
+
+  // Bind per-slot dropdowns, clear buttons, and reset buttons
+  grid.querySelectorAll("[data-slot-select]").forEach((sel) => {
+    sel.addEventListener("change", () => {
+      const idx = Number(sel.getAttribute("data-slot-select"));
+      const nextSlots = getCompareSlots();
+      nextSlots[idx] = sel.value;
+      setCompareSlots(nextSlots);
+      openComparePage();
+    });
+  });
+
+  grid.querySelectorAll("[data-clear-slot]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.getAttribute("data-clear-slot"));
+      const nextSlots = getCompareSlots();
+      nextSlots[idx] = "";
+      setCompareSlots(nextSlots);
+      openComparePage();
+    });
+  });
+
+  grid.querySelectorAll("[data-reset-slot]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.getAttribute("data-reset-slot"));
+      compareViewers[idx]?.resetView();
+    });
+  });
+
+  // Mount live 3D viewers for populated slots
+  slotSpecs.forEach((sp, idx) => {
+    if (sp) mountCompareSlotViewer(idx, sp);
+  });
+}
+
+function bindCompareControls() {
+  document.getElementById("btn-compare-specimen")?.addEventListener("click", () => {
+    if (!activeSpecimen) return;
+    toggleCompareSpecimen(activeSpecimen.id);
+  });
+
+  document.getElementById("btn-tray-open-compare")?.addEventListener("click", () => {
+    window.location.hash = "#/compare";
+  });
+
+  document.getElementById("btn-tray-clear")?.addEventListener("click", () => {
+    setCompareSlots(["", "", ""]);
+  });
+
+  document.querySelectorAll("[data-cmp-surface]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      compareSurfaceMode = btn.getAttribute("data-cmp-surface") || "textured";
+      document.querySelectorAll("[data-cmp-surface]").forEach((b) => b.classList.toggle("active", b === btn));
+      compareViewers.forEach((v) => v?.setSurfaceMode(compareSurfaceMode));
+    });
+  });
+
+  const spinBtn = document.getElementById("btn-cmp-spin-all");
+  spinBtn?.addEventListener("click", () => {
+    compareSpinAll = !compareSpinAll;
+    spinBtn.classList.toggle("active", compareSpinAll);
+    spinBtn.textContent = `Spin All: ${compareSpinAll ? "ON" : "OFF"}`;
+    compareViewers.forEach((v) => v?.setAutoSpin(compareSpinAll));
+  });
+
+  document.getElementById("btn-cmp-reset-all")?.addEventListener("click", () => {
+    compareViewers.forEach((v) => v?.resetView());
+  });
+
+  document.getElementById("btn-cmp-clear-all")?.addEventListener("click", () => {
+    setCompareSlots(["", "", ""]);
+    openComparePage();
+  });
+}
+
+// =========================================================================
 // Boot
 // =========================================================================
 initThemeState();
@@ -2646,6 +3104,7 @@ initHomeIntroReveal();
 bindDigCards(document);
 initTrowelDigCursor();
 bindNavSmoothScroll();
+bindCompareControls();
 renderAuthUI();
 renderPartnerMarquee();
 bindStageControls();
