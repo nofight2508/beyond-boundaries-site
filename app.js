@@ -700,7 +700,6 @@ function renderCategoryPage(slug) {
           <option value="all">All Sites (${sites.length})</option>
           ${sites.map((st) => `<option value="${st}">${st}</option>`).join("")}
         </select>
-        <div class="compare-inline-tray" id="cat-compare-inline" style="display:none;" aria-live="polite"></div>
       </div>
       <div style="font-size:12px; color:var(--ink-gray);" id="cat-count-label">
         Showing ${items.length} of ${items.length} 3D model${items.length === 1 ? "" : "s"}
@@ -809,12 +808,13 @@ function renderCategoryPage(slug) {
       });
     });
     bindDigCards(grid);
+    rebuildCompareRowSlots(grid);
+    renderCompareTray();
   };
 
   document.getElementById("cat-search-input").addEventListener("input", renderGrid);
   document.getElementById("cat-site-filter").addEventListener("change", renderGrid);
   renderGrid();
-  renderCompareTray();
 }
 
 function buildStudentGateHTML(title, body) {
@@ -2767,16 +2767,148 @@ function updateSpecimenCompareBtn() {
   btn.textContent = active ? "✓ In Compare" : "Compare";
 }
 
+let activeElasticCompareSlot = 0;
+let lastElasticSwitchMs = 0;
+let elasticScrollRaf = null;
+let elasticScrollBound = false;
+
+function getGridColumnCount(grid) {
+  if (!grid) return 4;
+  const tpl = window.getComputedStyle(grid).gridTemplateColumns || "";
+  const cols = tpl.split(/\s+/).filter((tok) => tok && tok !== "none").length;
+  return Math.max(1, cols || 4);
+}
+
+function rebuildCompareRowSlots(grid) {
+  if (!grid) return;
+  // Remove any existing row slots first
+  grid.querySelectorAll(".compare-row-slot").forEach((el) => el.remove());
+
+  const cards = Array.from(grid.querySelectorAll(":scope > .specimen-card"));
+  if (!cards.length) return;
+
+  const cols = getGridColumnCount(grid);
+  const numRows = Math.ceil(cards.length / cols);
+
+  const makeSlot = (slotIndex) => {
+    const slot = document.createElement("div");
+    slot.className = "compare-row-slot";
+    slot.setAttribute("data-row-slot", String(slotIndex));
+    slot.innerHTML = `<div class="compare-row-slot-inner"><div class="compare-elastic-bar"></div></div>`;
+    return slot;
+  };
+
+  // Insert slot 0 before Row 1, slot 1..numRows-1 between rows, and slot numRows after last row
+  for (let r = 0; r < numRows; r++) {
+    const firstCardOfRow = cards[r * cols];
+    if (firstCardOfRow) {
+      grid.insertBefore(makeSlot(r), firstCardOfRow);
+    }
+  }
+  grid.appendChild(makeSlot(numRows));
+
+  activeElasticCompareSlot = 0;
+  bindElasticCompareScroll();
+}
+
+function computeTargetElasticSlot(grid, totalSlots) {
+  if (!grid || totalSlots <= 1) return 0;
+  const maxSlot = totalSlots - 1;
+  const rect = grid.getBoundingClientRect();
+  const scrollY = window.scrollY;
+  const winH = window.innerHeight;
+  const docH = document.documentElement.scrollHeight;
+  const maxScroll = Math.max(1, docH - winH);
+
+  // Only jump below the final row when genuinely near the bottom of the page
+  if (scrollY >= maxScroll - 45) {
+    return maxSlot;
+  }
+
+  // Sit cleanly above Row 1 until the user starts scrolling into the specimen rows
+  if (rect.top >= 200) {
+    return 0;
+  }
+
+  // Map scroll progress through the remaining scrollable distance across slots 0 .. maxSlot
+  const gridStartScroll = Math.max(0, scrollY + rect.top - 200);
+  const remainingScroll = Math.max(80, (maxScroll - 45) - gridStartScroll);
+  const progress = Math.max(0, Math.min(1, (scrollY - gridStartScroll) / remainingScroll));
+  return Math.min(maxSlot, Math.max(0, Math.round(progress * maxSlot)));
+}
+
+function updateElasticCompareSlotPosition(force = false) {
+  const grid = document.getElementById("cat-specimen-grid");
+  const isOnCategoryPage = (window.location.hash || "").startsWith("#/category/");
+  const selectedIds = getCompareSlots().filter(Boolean);
+  if (!grid || !isOnCategoryPage) return;
+
+  const slots = Array.from(grid.querySelectorAll(":scope > .compare-row-slot"));
+  if (!slots.length) return;
+
+  if (selectedIds.length === 0) {
+    slots.forEach((s) => s.classList.remove("is-open"));
+    return;
+  }
+
+  const now = performance.now();
+  const target = computeTargetElasticSlot(grid, slots.length);
+  if (!force && target === activeElasticCompareSlot) return;
+  if (!force && now - lastElasticSwitchMs < 260) return;
+
+  activeElasticCompareSlot = target;
+  lastElasticSwitchMs = now;
+  slots.forEach((s, idx) => {
+    s.classList.toggle("is-open", idx === activeElasticCompareSlot);
+  });
+}
+
+function bindElasticCompareScroll() {
+  if (elasticScrollBound) return;
+  elasticScrollBound = true;
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (elasticScrollRaf !== null) return;
+      elasticScrollRaf = requestAnimationFrame(() => {
+        elasticScrollRaf = null;
+        updateElasticCompareSlotPosition(false);
+      });
+    },
+    { passive: true }
+  );
+
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const grid = document.getElementById("cat-specimen-grid");
+      if (grid && (window.location.hash || "").startsWith("#/category/")) {
+        rebuildCompareRowSlots(grid);
+        renderCompareTray();
+      }
+    }, 180);
+  });
+}
+
 function renderCompareTray() {
   const tray = document.getElementById("compare-tray");
-  const itemsEl = document.getElementById("compare-tray-items");
-  const openBtn = document.getElementById("btn-tray-open-compare");
-  const inlineTray = document.getElementById("cat-compare-inline");
+  if (tray) tray.style.display = "none";
 
   const hash = window.location.hash || "";
-  const isOnComparePage = hash.startsWith("#/compare");
   const isOnCategoryPage = hash.startsWith("#/category/");
   const selectedIds = getCompareSlots().filter(Boolean);
+  const grid = document.getElementById("cat-specimen-grid");
+  if (!grid || !isOnCategoryPage) return;
+
+  const slots = Array.from(grid.querySelectorAll(":scope > .compare-row-slot"));
+  if (!slots.length) return;
+
+  if (selectedIds.length === 0) {
+    slots.forEach((s) => s.classList.remove("is-open"));
+    return;
+  }
 
   const chipsHTML = selectedIds
     .map((id) => {
@@ -2792,38 +2924,35 @@ function renderCompareTray() {
     })
     .join("");
 
-  // On Category pages, dock the selected Compare window cleanly right after "All Sites"
-  if (inlineTray) {
-    if (isOnCategoryPage && selectedIds.length > 0) {
-      inlineTray.style.display = "flex";
-      inlineTray.innerHTML = `
-        <div class="compare-tray-items">${chipsHTML}</div>
-        <div class="compare-tray-actions">
-          <button type="button" class="btn btn-primary btn-sm" data-inline-open-compare>Compare (${selectedIds.length}/3)</button>
-          <button type="button" class="btn btn-gray btn-sm" data-inline-clear-compare>Clear</button>
-        </div>
-      `;
-      inlineTray.querySelectorAll("[data-tray-remove]").forEach((b) => {
-        b.addEventListener("click", () => {
-          toggleCompareSpecimen(b.getAttribute("data-tray-remove"));
-        });
-      });
-      inlineTray.querySelector("[data-inline-open-compare]")?.addEventListener("click", () => {
-        window.location.hash = "#/compare";
-      });
-      inlineTray.querySelector("[data-inline-clear-compare]")?.addEventListener("click", () => {
-        setCompareSlots(["", "", ""]);
-      });
-      if (tray) tray.style.display = "none";
-      return;
-    } else {
-      inlineTray.style.display = "none";
-      inlineTray.innerHTML = "";
-    }
-  }
+  const barHTML = `
+    <div class="compare-elastic-left">
+      <span class="compare-elastic-label">Compare Queue</span>
+      <div class="compare-tray-items">${chipsHTML}</div>
+    </div>
+    <div class="compare-tray-actions">
+      <button type="button" class="btn btn-primary btn-sm" data-inline-open-compare>Compare (${selectedIds.length}/3)</button>
+      <button type="button" class="btn btn-gray btn-sm" data-inline-clear-compare>Clear</button>
+    </div>
+  `;
 
-  // Never display the bottom floating compare bar when browsing The Project, Team, Contact, etc.
-  if (tray) tray.style.display = "none";
+  slots.forEach((slot) => {
+    const bar = slot.querySelector(".compare-elastic-bar");
+    if (!bar) return;
+    bar.innerHTML = barHTML;
+    bar.querySelectorAll("[data-tray-remove]").forEach((b) => {
+      b.addEventListener("click", () => {
+        toggleCompareSpecimen(b.getAttribute("data-tray-remove"));
+      });
+    });
+    bar.querySelector("[data-inline-open-compare]")?.addEventListener("click", () => {
+      window.location.hash = "#/compare";
+    });
+    bar.querySelector("[data-inline-clear-compare]")?.addEventListener("click", () => {
+      setCompareSlots(["", "", ""]);
+    });
+  });
+
+  updateElasticCompareSlotPosition(true);
 }
 
 function disposeCompareViewerSlot(slotIdx) {

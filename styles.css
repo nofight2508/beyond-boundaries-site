@@ -2698,36 +2698,72 @@ a:hover {
   background: linear-gradient(90deg, #b5823c, #9e4b35);
 }
 
-/* Inline Compare Tray docked right after "All Sites" in Category Toolbar */
-.compare-inline-tray {
+/* Elastic Inter-Row Compare Bar (smoothly parts specimen rows as user scrolls) */
+.compare-row-slot {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin: -9px 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease,
+    margin 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.compare-row-slot.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin: 4px 0;
+  pointer-events: auto;
+}
+
+.compare-row-slot-inner {
+  overflow: hidden;
+}
+
+.compare-elastic-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 10px 16px;
+  background: linear-gradient(135deg, rgba(255, 252, 247, 0.98), rgba(247, 240, 230, 0.96));
+  border: 1.5px solid rgba(158, 75, 53, 0.34);
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(38, 28, 18, 0.08);
+  transform: scaleY(0.92);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.compare-row-slot.is-open .compare-elastic-bar {
+  transform: scaleY(1);
+}
+
+.compare-elastic-left {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 10px;
-  padding: 5px 10px;
-  background: rgba(255, 252, 247, 0.96);
-  border: 1.5px solid rgba(158, 75, 53, 0.34);
-  border-radius: 10px;
-  box-shadow: 0 3px 12px rgba(38, 28, 18, 0.06);
 }
 
-.compare-inline-tray .compare-tray-items {
+.compare-elastic-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--key-blue, #9e4b35);
+  white-space: nowrap;
+}
+
+.compare-elastic-bar .compare-tray-items {
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
-.compare-inline-tray .compare-tray-chip {
-  max-width: 150px;
-  font-size: 11.5px;
-  padding: 3px 7px 3px 4px;
-}
-
-.compare-inline-tray .compare-tray-chip img {
-  width: 20px;
-  height: 20px;
-}
-
-/* Floating Bottom Compare Tray (for non-category pages) */
+/* Floating Bottom Compare Tray (kept hidden by default) */
 .compare-tray {
   position: fixed;
   left: 50%;
