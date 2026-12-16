@@ -9,6 +9,7 @@ export class ArchaeologyViewer {
     this._disposed = false;
     this._rafId = null;
     this._isUserOrbiting = false;
+    this._lastUserInteractMs = 0;
     this._suppressOrbitSync = false;
     this._defaultSpherical = new THREE.Spherical(2, Math.PI / 3, 0);
     this.onHotspotSelect = onHotspotSelect;
@@ -173,6 +174,7 @@ export class ArchaeologyViewer {
     // Cancel camera fly-to and pause turntable auto-spin if user interacts manually
     this.controls.addEventListener("start", () => {
       this._isUserOrbiting = true;
+      this._lastUserInteractMs = performance.now();
       this.anim = null;
       if (this.autoSpin) {
         this.setAutoSpin(false);
@@ -182,18 +184,26 @@ export class ArchaeologyViewer {
 
     this.controls.addEventListener("end", () => {
       this._isUserOrbiting = false;
+      this._lastUserInteractMs = performance.now();
     });
+
+    this.renderer.domElement.addEventListener("wheel", () => {
+      this._lastUserInteractMs = performance.now();
+    }, { passive: true });
 
     // Prevent archaeological site / feature models from panning or dipping underground
     this.controls.addEventListener("change", () => {
       this._enforceGroundLock();
-      if (this._isUserOrbiting && !this._suppressOrbitSync && this.onCameraOrbit) {
+      const recentlyInteracted = this._isUserOrbiting || (performance.now() - this._lastUserInteractMs < 900);
+      if (recentlyInteracted && !this._suppressOrbitSync && this.onCameraOrbit) {
         const cur = new THREE.Spherical().setFromVector3(
           this.camera.position.clone().sub(this.controls.target)
         );
+        const baseR = Math.max(this._defaultSpherical.radius, 1e-4);
         this.onCameraOrbit({
           dTheta: cur.theta - this._defaultSpherical.theta,
-          dPhi: cur.phi - this._defaultSpherical.phi
+          dPhi: cur.phi - this._defaultSpherical.phi,
+          zoomRatio: cur.radius / baseR
         });
       }
     });
@@ -924,12 +934,23 @@ export class ArchaeologyViewer {
     return this.brightness;
   }
 
-  applySyncedOrbit({ dTheta, dPhi }) {
-    if (this._disposed) return;
+  applySyncedOrbit({ dTheta, dPhi, zoomRatio, syncRotate = true, syncResize = false }) {
+    if (this._disposed || (!syncRotate && !syncResize)) return;
     this._suppressOrbitSync = true;
-    const r = Math.max(this.camera.position.distanceTo(this.controls.target), this.modelRadius * 0.25);
-    const phi = THREE.MathUtils.clamp(this._defaultSpherical.phi + dPhi, 0.08, Math.PI - 0.08);
-    const theta = this._defaultSpherical.theta + dTheta;
+    const cur = new THREE.Spherical().setFromVector3(
+      this.camera.position.clone().sub(this.controls.target)
+    );
+    const r = syncResize && typeof zoomRatio === "number"
+      ? THREE.MathUtils.clamp(
+          this._defaultSpherical.radius * zoomRatio,
+          this.controls.minDistance || this.modelRadius * 0.14,
+          this.controls.maxDistance || this.modelRadius * 8.0
+        )
+      : Math.max(cur.radius, this.modelRadius * 0.25);
+    const phi = syncRotate
+      ? THREE.MathUtils.clamp(this._defaultSpherical.phi + dPhi, 0.08, Math.PI - 0.08)
+      : cur.phi;
+    const theta = syncRotate ? this._defaultSpherical.theta + dTheta : cur.theta;
     const offset = new THREE.Vector3().setFromSpherical(new THREE.Spherical(r, phi, theta));
     this.camera.position.copy(this.controls.target).add(offset);
     this.camera.lookAt(this.controls.target);

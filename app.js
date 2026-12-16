@@ -392,7 +392,7 @@ let viewerPromise = null;
 async function ensureViewer() {
   if (viewer) return viewer;
   if (!viewerPromise) {
-    viewerPromise = import("./viewer.js?v=11").then(({ ArchaeologyViewer }) => {
+    viewerPromise = import("./viewer.js?v=12").then(({ ArchaeologyViewer }) => {
       viewer = new ArchaeologyViewer({
         canvasWrap: document.getElementById("three-canvas-wrap"),
         hotspotLayer: document.getElementById("hotspot-layer"),
@@ -2678,6 +2678,7 @@ let compareViewers = [null, null, null];
 let compareSurfaceMode = "textured";
 let compareSpinAll = false;
 let compareSyncRotate = true;
+let compareSyncResize = true;
 let compareAnnotationsOn = false;
 let compareBrightnessAuto = true;
 let compareBrightnessVal = 1.3;
@@ -2856,7 +2857,7 @@ function disposeCompareViewers() {
 
 async function getViewerClass() {
   if (!compareViewerModPromise) {
-    compareViewerModPromise = import("./viewer.js?v=11");
+    compareViewerModPromise = import("./viewer.js?v=12");
   }
   const mod = await compareViewerModPromise;
   return mod.ArchaeologyViewer;
@@ -2986,10 +2987,14 @@ async function mountCompareSlotViewer(slotIdx, sp) {
       onHotspotSelect: (hs) => showCompareSlotHotspotTip(slotIdx, hs),
       onHotspotHover: (hs) => showCompareSlotHotspotTip(slotIdx, hs),
       onCameraOrbit: (delta) => {
-        if (!compareSyncRotate) return;
+        if (!compareSyncRotate && !compareSyncResize) return;
         compareViewers.forEach((other, oIdx) => {
           if (other && oIdx !== slotIdx) {
-            other.applySyncedOrbit(delta);
+            other.applySyncedOrbit({
+              ...delta,
+              syncRotate: compareSyncRotate,
+              syncResize: compareSyncResize
+            });
           }
         });
       }
@@ -3211,6 +3216,14 @@ function bindCompareControls() {
     compareSyncRotate = !compareSyncRotate;
     syncBtn.classList.toggle("active", compareSyncRotate);
     syncBtn.textContent = `Sync Rotate: ${compareSyncRotate ? "ON" : "OFF"}`;
+  });
+
+  // Sync Manual Resize / Zoom Toggle (scroll/pinch 1 model -> all models zoom together!)
+  const syncResizeBtn = document.getElementById("btn-cmp-sync-resize");
+  syncResizeBtn?.addEventListener("click", () => {
+    compareSyncResize = !compareSyncResize;
+    syncResizeBtn.classList.toggle("active", compareSyncResize);
+    syncResizeBtn.textContent = `Sync Resize: ${compareSyncResize ? "ON" : "OFF"}`;
   });
 
   // Spin All Turntable Toggle
