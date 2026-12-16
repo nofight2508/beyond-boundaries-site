@@ -700,6 +700,7 @@ function renderCategoryPage(slug) {
           <option value="all">All Sites (${sites.length})</option>
           ${sites.map((st) => `<option value="${st}">${st}</option>`).join("")}
         </select>
+        <div class="compare-inline-tray" id="cat-compare-inline" style="display:none;" aria-live="polite"></div>
       </div>
       <div style="font-size:12px; color:var(--ink-gray);" id="cat-count-label">
         Showing ${items.length} of ${items.length} 3D model${items.length === 1 ? "" : "s"}
@@ -813,6 +814,7 @@ function renderCategoryPage(slug) {
   document.getElementById("cat-search-input").addEventListener("input", renderGrid);
   document.getElementById("cat-site-filter").addEventListener("change", renderGrid);
   renderGrid();
+  renderCompareTray();
 }
 
 function buildStudentGateHTML(title, body) {
@@ -2768,19 +2770,14 @@ function renderCompareTray() {
   const tray = document.getElementById("compare-tray");
   const itemsEl = document.getElementById("compare-tray-items");
   const openBtn = document.getElementById("btn-tray-open-compare");
-  if (!tray || !itemsEl || !openBtn) return;
+  const inlineTray = document.getElementById("cat-compare-inline");
 
-  const isOnComparePage = (window.location.hash || "").startsWith("#/compare");
+  const hash = window.location.hash || "";
+  const isOnComparePage = hash.startsWith("#/compare");
+  const isOnCategoryPage = hash.startsWith("#/category/");
   const selectedIds = getCompareSlots().filter(Boolean);
 
-  if (isOnComparePage || selectedIds.length === 0) {
-    tray.style.display = "none";
-    return;
-  }
-
-  tray.style.display = "flex";
-  openBtn.textContent = `Compare (${selectedIds.length}/3)`;
-  itemsEl.innerHTML = selectedIds
+  const chipsHTML = selectedIds
     .map((id) => {
       const sp = getSpecimenData(SPECIMENS.find((s) => s.id === id));
       if (!sp) return "";
@@ -2793,6 +2790,47 @@ function renderCompareTray() {
       `;
     })
     .join("");
+
+  // On Category pages, dock the selected Compare window cleanly right after "All Sites"
+  if (inlineTray) {
+    if (isOnCategoryPage && selectedIds.length > 0) {
+      inlineTray.style.display = "flex";
+      inlineTray.innerHTML = `
+        <div class="compare-tray-items">${chipsHTML}</div>
+        <div class="compare-tray-actions">
+          <button type="button" class="btn btn-primary btn-sm" data-inline-open-compare>Compare (${selectedIds.length}/3)</button>
+          <button type="button" class="btn btn-gray btn-sm" data-inline-clear-compare>Clear</button>
+        </div>
+      `;
+      inlineTray.querySelectorAll("[data-tray-remove]").forEach((b) => {
+        b.addEventListener("click", () => {
+          toggleCompareSpecimen(b.getAttribute("data-tray-remove"));
+        });
+      });
+      inlineTray.querySelector("[data-inline-open-compare]")?.addEventListener("click", () => {
+        window.location.hash = "#/compare";
+      });
+      inlineTray.querySelector("[data-inline-clear-compare]")?.addEventListener("click", () => {
+        setCompareSlots(["", "", ""]);
+      });
+      if (tray) tray.style.display = "none";
+      return;
+    } else {
+      inlineTray.style.display = "none";
+      inlineTray.innerHTML = "";
+    }
+  }
+
+  if (!tray || !itemsEl || !openBtn) return;
+
+  if (isOnComparePage || selectedIds.length === 0) {
+    tray.style.display = "none";
+    return;
+  }
+
+  tray.style.display = "flex";
+  openBtn.textContent = `Compare (${selectedIds.length}/3)`;
+  itemsEl.innerHTML = chipsHTML;
 
   itemsEl.querySelectorAll("[data-tray-remove]").forEach((b) => {
     b.addEventListener("click", () => {

@@ -2698,7 +2698,36 @@ a:hover {
   background: linear-gradient(90deg, #b5823c, #9e4b35);
 }
 
-/* Floating Bottom Compare Tray */
+/* Inline Compare Tray docked right after "All Sites" in Category Toolbar */
+.compare-inline-tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 5px 10px;
+  background: rgba(255, 252, 247, 0.96);
+  border: 1.5px solid rgba(158, 75, 53, 0.34);
+  border-radius: 10px;
+  box-shadow: 0 3px 12px rgba(38, 28, 18, 0.06);
+}
+
+.compare-inline-tray .compare-tray-items {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.compare-inline-tray .compare-tray-chip {
+  max-width: 150px;
+  font-size: 11.5px;
+  padding: 3px 7px 3px 4px;
+}
+
+.compare-inline-tray .compare-tray-chip img {
+  width: 20px;
+  height: 20px;
+}
+
+/* Floating Bottom Compare Tray (for non-category pages) */
 .compare-tray {
   position: fixed;
   left: 50%;
