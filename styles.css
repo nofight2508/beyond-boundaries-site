@@ -2763,6 +2763,17 @@ a:hover {
   gap: 8px;
 }
 
+.compare-elastic-bar .compare-tray-chip {
+  max-width: none;
+  padding: 4px 10px 4px 5px;
+}
+
+.compare-elastic-bar .compare-tray-chip span {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
 /* Floating Bottom Compare Tray (kept hidden by default) */
 .compare-tray {
   position: fixed;
