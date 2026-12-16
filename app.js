@@ -2822,22 +2822,8 @@ function renderCompareTray() {
     }
   }
 
-  if (!tray || !itemsEl || !openBtn) return;
-
-  if (isOnComparePage || selectedIds.length === 0) {
-    tray.style.display = "none";
-    return;
-  }
-
-  tray.style.display = "flex";
-  openBtn.textContent = `Compare (${selectedIds.length}/3)`;
-  itemsEl.innerHTML = chipsHTML;
-
-  itemsEl.querySelectorAll("[data-tray-remove]").forEach((b) => {
-    b.addEventListener("click", () => {
-      toggleCompareSpecimen(b.getAttribute("data-tray-remove"));
-    });
-  });
+  // Never display the bottom floating compare bar when browsing The Project, Team, Contact, etc.
+  if (tray) tray.style.display = "none";
 }
 
 function disposeCompareViewerSlot(slotIdx) {
