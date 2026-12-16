@@ -2773,10 +2773,13 @@ let elasticScrollRaf = null;
 let elasticScrollBound = false;
 
 function getGridColumnCount(grid) {
+  if (window.innerWidth <= 820) return 1;
   if (!grid) return 4;
-  const tpl = window.getComputedStyle(grid).gridTemplateColumns || "";
-  const cols = tpl.split(/\s+/).filter((tok) => tok && tok !== "none").length;
-  return Math.max(1, cols || 4);
+  const tpl = (window.getComputedStyle(grid).gridTemplateColumns || "").trim();
+  const repeatMatch = tpl.match(/^repeat\(\s*(\d+)/i);
+  if (repeatMatch) return Math.max(1, parseInt(repeatMatch[1], 10));
+  const pxCols = tpl.split(/\s+/).filter((tok) => /^\d+(\.\d+)?px$/i.test(tok)).length;
+  return pxCols > 0 ? pxCols : 4;
 }
 
 function rebuildCompareRowSlots(grid) {
