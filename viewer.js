@@ -417,7 +417,7 @@ export class ArchaeologyViewer {
       });
       this.modelGroup = null;
     }
-    this.overlayMeshes.forEach((m) => this.scene.remove(m));
+    this.overlayMeshes.forEach((m) => m.parent?.remove(m));
     this.overlayMeshes = [];
     this.modelMeshes = [];
     this.originalMaterials.clear();
@@ -790,26 +790,43 @@ export class ArchaeologyViewer {
 
   setSurfaceMode(mode) {
     this.surfaceMode = mode;
-    // Remove existing wireframe overlays
-    this.overlayMeshes.forEach((m) => this.scene.remove(m));
+    // Remove existing wireframe overlays from their actual parent node (not just scene root!)
+    this.overlayMeshes.forEach((m) => m.parent?.remove(m));
     this.overlayMeshes = [];
 
     this.modelMeshes.forEach((mesh) => {
       const orig = this.originalMaterials.get(mesh);
       if (mode === "textured") {
-        mesh.material = orig;
+        if (orig) {
+          mesh.material = orig;
+          if (Array.isArray(orig)) {
+            orig.forEach((mat) => { if (mat) mat.needsUpdate = true; });
+          } else {
+            orig.needsUpdate = true;
+          }
+        }
       } else if (mode === "clay") {
         mesh.material = this.clayMaterial;
       } else if (mode === "wireframe") {
         mesh.material = this.wireMaterial;
       } else if (mode === "overlay") {
-        mesh.material = orig;
-        const wireClone = new THREE.Mesh(mesh.geometry, this.overlayWireMaterial);
-        wireClone.position.copy(mesh.position);
-        wireClone.rotation.copy(mesh.rotation);
-        wireClone.scale.copy(mesh.scale);
-        mesh.parent.add(wireClone);
-        this.overlayMeshes.push(wireClone);
+        if (orig) {
+          mesh.material = orig;
+          if (Array.isArray(orig)) {
+            orig.forEach((mat) => { if (mat) mat.needsUpdate = true; });
+          } else {
+            orig.needsUpdate = true;
+          }
+        }
+        if (mesh.parent) {
+          const wireClone = new THREE.Mesh(mesh.geometry, this.overlayWireMaterial);
+          wireClone.position.copy(mesh.position);
+          wireClone.rotation.copy(mesh.rotation);
+          wireClone.scale.copy(mesh.scale);
+          wireClone.raycast = () => {};
+          mesh.parent.add(wireClone);
+          this.overlayMeshes.push(wireClone);
+        }
       }
     });
   }

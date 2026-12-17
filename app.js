@@ -392,7 +392,7 @@ let viewerPromise = null;
 async function ensureViewer() {
   if (viewer) return viewer;
   if (!viewerPromise) {
-    viewerPromise = import("./viewer.js?v=12").then(({ ArchaeologyViewer }) => {
+    viewerPromise = import("./viewer.js?v=13").then(({ ArchaeologyViewer }) => {
       viewer = new ArchaeologyViewer({
         canvasWrap: document.getElementById("three-canvas-wrap"),
         hotspotLayer: document.getElementById("hotspot-layer"),
@@ -2976,7 +2976,7 @@ function disposeCompareViewers() {
 
 async function getViewerClass() {
   if (!compareViewerModPromise) {
-    compareViewerModPromise = import("./viewer.js?v=12");
+    compareViewerModPromise = import("./viewer.js?v=13");
   }
   const mod = await compareViewerModPromise;
   return mod.ArchaeologyViewer;
