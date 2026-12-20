@@ -55,11 +55,11 @@ export const SPECIMENS = [
     objectType: "Jar",
     material: "Painted Ceramic",
     scannedBy: "CUHK Archaeology Field Team (Polycam)",
-    modelPath: "assets/models/artefact_jar.glb",
+    modelPath: "assets/models/artefact_jar.glb?v=scale2",
     thumbnail: "assets/thumbnails/artefact_jar.png?v=3",
     defaultCameraDir: [0.12, 0.28, 0.95],
     unit: "cm",
-    dimsMeters: { x: 0.73, y: 0.59, z: 0.35 },
+    dimsMeters: { x: 0.183, y: 0.0879, z: 0.1479 },
     summary:
       "A hand-formed Early Minoan ceramic vessel recovered from Koumasa, Crete, preserving traces of mineral-based surface slip and painted decorative bands.",
     professorDefaultNote:
@@ -70,9 +70,9 @@ export const SPECIMENS = [
         id: "jar-rim",
         label: "Rim & Mouth Profile",
         tag: "Morphology",
-        rayOrigin: [0.0, 0.9, 0.3],
-        rayTarget: [0.0, 0.2, 0.0],
-        cameraOffset: [0.55, 0.45, 0.75],
+        rayOrigin: [0.0, 0.226, 0.075],
+        rayTarget: [0.0, 0.05, 0.0],
+        cameraOffset: [0.138, 0.113, 0.188],
         description:
           "Slightly everted vessel rim showing wheel-free hand-building irregularities typical of Early Minoan domestic and funerary storage wares."
       },
@@ -80,9 +80,9 @@ export const SPECIMENS = [
         id: "jar-paint",
         label: "Painted Surface Slip",
         tag: "Decoration",
-        rayOrigin: [0.7, 0.1, 0.7],
+        rayOrigin: [0.175, 0.025, 0.175],
         rayTarget: [0.0, 0.0, 0.0],
-        cameraOffset: [0.75, 0.15, 0.75],
+        cameraOffset: [0.188, 0.038, 0.188],
         description:
           "Remnants of dark iron-oxide painted slip across the vessel shoulder. Switch to Raking Left lighting or Clay mode to inspect underlying burnishing marks."
       },
@@ -90,9 +90,9 @@ export const SPECIMENS = [
         id: "jar-base",
         label: "Lower Body & Base Wear",
         tag: "Use-Wear",
-        rayOrigin: [-0.5, -0.7, 0.6],
-        rayTarget: [0.0, -0.2, 0.0],
-        cameraOffset: [-0.65, -0.25, 0.85],
+        rayOrigin: [-0.125, -0.175, 0.15],
+        rayTarget: [0.0, -0.05, 0.0],
+        cameraOffset: [-0.163, -0.063, 0.213],
         description:
           "Abrasion and mineral encrustation along the lower wall consistent with long-term contact with calcareous Cretan soil."
       }
@@ -278,11 +278,11 @@ export const SPECIMENS = [
     objectType: "Vertebra",
     material: "Faunal Bone",
     scannedBy: "Mandy So (Abound)",
-    modelPath: "assets/models/faunal_cu227_dolphin.glb",
+    modelPath: "assets/models/faunal_cu227_dolphin.glb?v=scale2",
     thumbnail: "assets/thumbnails/faunal_cu227_dolphin.png?v=3",
     defaultCameraDir: [0.12, 0.34, 0.93],
     unit: "cm",
-    dimsMeters: { x: 0.5896, y: 0.2612, z: 0.5242 },
+    dimsMeters: { x: 0.065, y: 0.0288, z: 0.0578 },
     summary:
       "Six Dynasties dolphin vertebra (HKAS-F033 / CU227) excavated from Sha Po Tsuen, Lamma Island, preserving distinct cutmarks indicative of coastal marine mammal processing.",
     professorDefaultNote:
@@ -398,11 +398,11 @@ export const SPECIMENS = [
     objectType: "Mandible",
     material: "Human Osteological Specimen",
     scannedBy: "Victoria & Selena (Polycam)",
-    modelPath: "assets/models/human_cuhk_mandible.glb",
+    modelPath: "assets/models/human_cuhk_mandible.glb?v=scale2",
     thumbnail: "assets/thumbnails/human_cuhk_mandible.png?v=3",
     defaultCameraDir: [0.42, 0.38, 0.82],
     unit: "cm",
-    dimsMeters: { x: 0.6859, y: 0.437, z: 0.6811 },
+    dimsMeters: { x: 0.114, y: 0.0726, z: 0.1132 },
     summary:
       "Modern human mandible showing antemortem loss of one incisor, congenital or antemortem absence of the left third molar (M3), and severe dental caries on the right first molar (M1).",
     professorDefaultNote:
@@ -446,15 +446,87 @@ export const SPECIMENS = [
     objectType: "Fragmented Left Mandible",
     material: "Human Osteological Specimen",
     scannedBy: "Victoria (Abound)",
-    modelPath: "assets/models/human_sdl25_mandible.glb",
+    modelPath: "assets/models/human_sdl25_mandible.glb?v=scale2",
     thumbnail: "assets/thumbnails/human_sdl25_mandible.png?v=3",
     defaultCameraDir: [0.96, 0.26, 0.12],
     unit: "cm",
-    dimsMeters: { x: 0.4614, y: 0.3701, z: 0.7158 },
+    dimsMeters: { x: 0.0619, y: 0.0496, z: 0.096 },
     summary:
       "Fragmented Medieval left human mandible from San Donato de Lamon, with the canine and premolar still retained within their alveoli.",
     professorDefaultNote:
       "Bioarchaeology Teaching Notes (SDL25 T27 US973):\n• Note: Fragmented left mandible; canine and premolar still seated in alveoli.\n• Inspect dental wear and fracture edges using Raking lighting and Wireframe Overlay.",
+    restricted: true,
+    hotspots: []
+  },
+  {
+    id: "human_gresop_r_pelvis",
+    category: "Human Bones",
+    categorySlug: "human-bones",
+    title: "Medieval Human Right Pelvis (15 GRESOP TB12 US82)",
+    sampleNo: "15 GRESOP TB12 US82",
+    site: "Grezzana, Italy",
+    period: "Medieval",
+    element: "Right pelvis",
+    objectType: "Right Os Coxae (Pelvis)",
+    material: "Human Osteological Specimen",
+    scannedBy: "Marie & Lindsay (Abound)",
+    modelPath: "assets/models/human_gresop_r_pelvis.glb",
+    thumbnail: "assets/thumbnails/human_gresop_r_pelvis.png",
+    defaultCameraDir: [0.0, 0.12, 1.0],
+    unit: "cm",
+    dimsMeters: { x: 0.2059, y: 0.1471, z: 0.0972 },
+    summary:
+      "Medieval human right os coxae (pelvis) excavated from Grezzana, Italy (15 GRESOP TB12 US82), preserving the iliac blade, greater sciatic notch, and acetabular region for bioarchaeological sex and age-at-death assessment.",
+    professorDefaultNote:
+      "Bioarchaeology Teaching Notes (15 GRESOP TB12 US82 — Right Pelvis):\n• Examine the greater sciatic notch contour, auricular surface, and iliac blade morphology for biological sex and age-at-death estimation.\n• Compare alongside the associated right femur and right ischium from the same Grezzana burial context (TB12 US82).",
+    restricted: true,
+    hotspots: []
+  },
+  {
+    id: "human_gresop_r_ischium",
+    category: "Human Bones",
+    categorySlug: "human-bones",
+    title: "Medieval Human Right Ischium (15 GRESOP TB12 US82)",
+    sampleNo: "15 GRESOP TB12 US82",
+    site: "Grezzana, Italy",
+    period: "Medieval",
+    element: "Right ischium",
+    objectType: "Right Ischium",
+    material: "Human Osteological Specimen",
+    scannedBy: "Andrew & Cheukwing (Abound)",
+    modelPath: "assets/models/human_gresop_r_ischium.glb",
+    thumbnail: "assets/thumbnails/human_gresop_r_ischium.png",
+    defaultCameraDir: [0.0, 0.12, 1.0],
+    unit: "cm",
+    dimsMeters: { x: 0.0889, y: 0.0724, z: 0.0509 },
+    summary:
+      "Medieval human right ischium excavated from Grezzana, Italy (15 GRESOP TB12 US82), showing the ischial tuberosity, ischial body, and ramus fragment for comparative pelvic osteology instruction.",
+    professorDefaultNote:
+      "Bioarchaeology Teaching Notes (15 GRESOP TB12 US82 — Right Ischium):\n• Inspect the ischial tuberosity surface and acetabular margin using Raking lighting or Clay Relief mode.\n• Can be paired in Side-by-Side Compare with the right pelvis (15 GRESOP TB12 US82) to demonstrate os coxae articulation and fragmentation.",
+    restricted: true,
+    hotspots: []
+  },
+  {
+    id: "human_sdl25_us1008_mandible",
+    category: "Human Bones",
+    categorySlug: "human-bones",
+    title: "Medieval Human Mandible (SDL25 T33 US1008)",
+    sampleNo: "SDL25 T33 US1008",
+    site: "San Donato de Lamon, Italy",
+    period: "Medieval",
+    element: "Mandible",
+    objectType: "Fragmented Mandible",
+    material: "Human Osteological Specimen",
+    scannedBy: "CUHK Bioarchaeology Team (Abound)",
+    modelPath: "assets/models/human_sdl25_us1008_mandible.glb",
+    thumbnail: "assets/thumbnails/human_sdl25_us1008_mandible.png",
+    defaultCameraDir: [0.05, 0.45, 1.0],
+    unit: "cm",
+    dimsMeters: { x: 0.0947, y: 0.0418, z: 0.0596 },
+    summary:
+      "Fragmented Medieval human mandible from San Donato de Lamon (SDL25 T33 US1008), retaining a single molar with extensive alveolar resorption and no adjacent alveoli nearby.",
+    professorDefaultNote:
+      "Bioarchaeology Teaching Notes (SDL25 T33 US1008 — Mandible):\n• Note: Fragmented mandible; one molar remaining with no alveoli near it (antemortem tooth loss and alveolar remodelling).\n• Contrast the resorbed posterior alveolar ridge against the open postmortem anterior tooth sockets.",
     restricted: true,
     hotspots: []
   }
@@ -538,7 +610,7 @@ export const TEAM_DATA = {
       name: "Andrew Cai",
       role: "Student Researcher · Osteological Scanning",
       affiliation: "Department of Anthropology, CUHK",
-      contribution: "Co-digitized Medieval human right femur (15 GRESOP TB12 US82) from Grezzana, Italy, and Modern human left pelvis (CUHK-human) using Abound.",
+      contribution: "Co-digitized Medieval human right femur and right ischium (15 GRESOP TB12 US82) from Grezzana, Italy, and Modern human left pelvis (CUHK-human) using Abound.",
       specimenId: "human_femur"
     },
     {
@@ -559,7 +631,7 @@ export const TEAM_DATA = {
       name: "Cheukwing",
       role: "Student Researcher · Osteological Scanning",
       affiliation: "Department of Anthropology, CUHK",
-      contribution: "Co-digitized Modern human left pelvis (CUHK-human) from the CUHK teaching collection with Andrew Cai using Abound.",
+      contribution: "Co-digitized Modern human left pelvis (CUHK-human) and Medieval human right ischium (15 GRESOP TB12 US82) from Grezzana, Italy, with Andrew Cai using Abound.",
       specimenId: "human_cuhk_l_pelvis"
     },
     {
@@ -594,14 +666,14 @@ export const TEAM_DATA = {
       name: "Marie",
       role: "Student Researcher · Osteological Scanning",
       affiliation: "Department of Anthropology, CUHK",
-      contribution: "Co-digitized Modern human right scapula (CUHK-human) from the CUHK teaching collection with Lindsay using Abound.",
+      contribution: "Co-digitized Modern human right scapula (CUHK-human) and Medieval human right pelvis (15 GRESOP TB12 US82) from Grezzana, Italy, with Lindsay using Abound.",
       specimenId: "human_cuhk_r_scapula"
     },
     {
       name: "Lindsay",
       role: "Student Researcher · Osteological Scanning",
       affiliation: "Department of Anthropology, CUHK",
-      contribution: "Co-digitized Modern human right scapula (CUHK-human) from the CUHK teaching collection with Marie using Abound.",
+      contribution: "Co-digitized Modern human right scapula (CUHK-human) and Medieval human right pelvis (15 GRESOP TB12 US82) from Grezzana, Italy, with Marie using Abound.",
       specimenId: "human_cuhk_r_scapula"
     }
   ]

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=nav30" />
+  <link rel="stylesheet" href="styles.css?v=nav37" />
   <link rel="stylesheet" href="themes-motion.css?v=28" />
   <script type="importmap">
     {
@@ -121,10 +121,14 @@
           <p style="font-size:14px; color:var(--ink-gray); margin:0 0 18px; text-align:center;">
             Select a collection to browse its 3D specimens, or compare up to 3 models side by side.
           </p>
-          <div style="display:flex; justify-content:center; margin-bottom:28px;">
+          <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:12px; margin-bottom:28px;">
             <a href="#/compare" class="btn btn-compare-launch" id="btn-launch-compare">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.5"></rect><rect x="14" y="4" width="7" height="16" rx="1.5"></rect></svg>
               <span>Compare 3D Models (Up to 3)</span>
+            </a>
+            <a href="#/exam" class="btn btn-exam-launch" id="btn-launch-exam" style="display:none;">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+              <span>Exam / Test Mode</span>
             </a>
           </div>
           <div class="cat-bar-21" id="models-hub-grid"></div>
@@ -350,6 +354,39 @@
     </section>
 
     <!-- ==================================================================
+         VIEW 4C: BLIND EXAM / TEST MODE (#/exam & #/exam/:pkgId)
+         ================================================================== -->
+    <section id="view-exam" class="view-panel">
+      <div class="main-area">
+        <article class="clm-area wide-card">
+          <div class="exam-top-strip" id="exam-top-strip">
+            <div class="breadcrumb" id="exam-breadcrumb" style="margin-bottom:0;">
+              <a href="#/">Home</a> <span>&gt;</span> <a href="#/models">Digital Archives</a> <span>&gt;</span> <span>Exam Mode</span>
+            </div>
+            <div class="exam-top-actions">
+              <span class="exam-lock-pill" id="exam-lock-pill" style="display:none;">Exam Lock Active</span>
+              <button type="button" class="stage-btn" id="btn-exam-prof-toggle">Professor Setup</button>
+              <button type="button" class="stage-btn" id="btn-exam-exit">Exit Exam Mode</button>
+            </div>
+          </div>
+
+          <div class="cnt-ttl" style="margin-top:16px; margin-bottom:8px;">
+            <h2 id="exam-heading">EXAM / TEST MODE</h2>
+          </div>
+          <p class="compare-subtitle" id="exam-subtitle">
+            Blind archaeological practical packages — all specimen metadata, IDs, annotations, and teaching notes are hidden.
+          </p>
+
+          <!-- Professor Exam Manager (Password-Protected: Up to 10 Packages + Exam Lock) -->
+          <div class="exam-prof-panel" id="exam-prof-panel" style="display:none;"></div>
+
+          <!-- Student Shared Passcode Gate / Package List / Blind Package Workspace -->
+          <div id="exam-main-content"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================================================================
          VIEW 5: STUDENT PORTFOLIOS PAGE (#/portfolios)
          ================================================================== -->
     <section id="view-portfolios" class="view-panel">
@@ -516,7 +553,10 @@
     </div>
     <div class="footer-copyright">
       <span>&copy; Beyond Boundaries — Department of Anthropology, CUHK.</span>
-      <a href="#/contact">Contact &amp; Ethics Policy</a>
+      <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+        <a href="#/contact">Contact &amp; Ethics Policy</a>
+        <button type="button" class="footer-instructor-btn" id="btn-footer-instructor">Instructor</button>
+      </div>
     </div>
   </footer>
 
@@ -726,6 +766,43 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=tl56"></script>
+  <!-- Professor Visual 3D Model Picker Modal for Exam Packages -->
+  <div class="modal-backdrop" id="exam-picker-modal" aria-hidden="true">
+    <div class="modal-card exam-picker-modal-card">
+      <button class="modal-close" id="close-exam-picker-modal" aria-label="Close">&times;</button>
+      <div style="font-size:11px; font-weight:700; color:var(--key-blue); text-transform:uppercase; letter-spacing:0.06em;">Exam Package Builder</div>
+      <h3 style="font-size:20px; font-weight:700; margin:4px 0 4px;" id="exam-picker-title">Select 3D Models</h3>
+      <p style="font-size:13px; color:var(--ink-gray); margin:0 0 14px;" id="exam-picker-sub">
+        Click specimen cards below to add or remove them. Selected models are shown anonymously to students as Specimen A, B, C...
+      </p>
+
+      <div class="exam-picker-toolbar">
+        <div class="exam-picker-cats" id="exam-picker-cats"></div>
+        <input type="search" id="exam-picker-search" class="arch-input" placeholder="Search specimen, sample no., site..." style="min-width:210px; flex:1; max-width:280px;" />
+      </div>
+
+      <div class="exam-picker-grid" id="exam-picker-grid"></div>
+
+      <div class="exam-picker-footer">
+        <div id="exam-picker-count" style="font-size:13px; font-weight:600; color:var(--ink-nav);">0 models selected</div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-gray btn-sm" id="btn-exam-picker-cancel">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-exam-picker-apply">Apply Selection</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Discreet Instructor Unlock Modal (Reveals Exam Mode & Package Manager) -->
+  <div class="modal-backdrop" id="instructor-modal" aria-hidden="true">
+    <div class="modal-card" style="max-width:420px;">
+      <button class="modal-close" id="close-instructor-modal" aria-label="Close">&times;</button>
+      <div style="font-size:11px; font-weight:700; color:var(--key-blue); text-transform:uppercase; letter-spacing:0.06em;">CUHK Teaching Staff</div>
+      <h3 style="font-size:20px; font-weight:700; margin:4px 0 6px;">Instructor Portal</h3>
+      <div id="instructor-modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js?v=tl66"></script>
 </body>
 </html>

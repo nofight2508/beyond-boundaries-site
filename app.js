@@ -1,4 +1,4 @@
-import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js?v=7";
+import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js?v=9";
 import { initHeroTimeLapse } from "./timelapse.js?v=12";
 import { getSupabase } from "./supabase-client.js?v=1";
 
@@ -392,7 +392,7 @@ let viewerPromise = null;
 async function ensureViewer() {
   if (viewer) return viewer;
   if (!viewerPromise) {
-    viewerPromise = import("./viewer.js?v=13").then(({ ArchaeologyViewer }) => {
+    viewerPromise = import("./viewer.js?v=16").then(({ ArchaeologyViewer }) => {
       viewer = new ArchaeologyViewer({
         canvasWrap: document.getElementById("three-canvas-wrap"),
         hotspotLayer: document.getElementById("hotspot-layer"),
@@ -507,8 +507,19 @@ function handleRoute() {
   const hash = window.location.hash || "#/";
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
 
+  // If Professor has enabled Exam Lock, keep students strictly inside Blind Exam Mode
+  const examCfg = loadExamState();
+  document.body.classList.toggle("exam-locked", Boolean(examCfg.examLock));
+  if (examCfg.examLock && parts[0] !== "exam") {
+    window.location.hash = "#/exam";
+    return;
+  }
+
   if (parts[0] !== "compare") {
     disposeCompareViewers();
+  }
+  if (parts[0] !== "exam") {
+    disposeExamViewers();
   }
 
   if (parts.length === 0) {
@@ -526,6 +537,13 @@ function handleRoute() {
   if (parts[0] === "compare") {
     setActiveSubView("view-compare", "models");
     openComparePage();
+    renderCompareTray();
+    return;
+  }
+
+  if (parts[0] === "exam") {
+    setActiveSubView("view-exam", "models");
+    openExamPage(parts[1] || null);
     renderCompareTray();
     return;
   }
@@ -727,32 +745,35 @@ function renderCategoryPage(slug) {
 
     grid.innerHTML = filtered
       .map((sp) => {
+        const sortedDims = [sp.dimsMeters.x, sp.dimsMeters.y, sp.dimsMeters.z].sort((a, b) => b - a);
         const dimText =
           sp.unit === "m"
-            ? `${sp.dimsMeters.x.toFixed(1)} × ${sp.dimsMeters.y.toFixed(1)} m`
-            : `${(sp.dimsMeters.x * 100).toFixed(1)} × ${(sp.dimsMeters.y * 100).toFixed(1)} cm`;
+            ? `${sortedDims[0].toFixed(1)} × ${sortedDims[1].toFixed(1)} m`
+            : `${(sortedDims[0] * 100).toFixed(1)} × ${(sortedDims[1] * 100).toFixed(1)} cm`;
         const signedIn = Boolean(getCurrentUser());
         const fav = signedIn && isSpecimenFavorited(sp.id);
         const compared = isSpecimenCompared(sp.id);
       return `
         <article class="specimen-card dig-card" data-go-specimen="${sp.id}" aria-expanded="false">
           <div class="specimen-card-visual">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:11px; font-weight:600;">
-              <span style="color:var(--key-blue);">${sp.sampleNo}</span>
-              <div style="display:flex; align-items:center; gap:5px;">
-                <span style="color:var(--ink-gray);">3D GLB · ${dimText}</span>
-                <button type="button" class="card-compare-btn ${compared ? "is-compared" : ""}" data-compare-specimen="${sp.id}" aria-pressed="${compared ? "true" : "false"}" title="${compared ? "Remove from 3D comparison" : "Add to 3D comparison (up to 3)"}">${compared ? "✓ Compare" : "+ Compare"}</button>
-                ${
-                  signedIn
-                    ? `<button type="button" class="card-fav-btn ${fav ? "is-fav" : ""}" data-fav-specimen="${sp.id}" aria-pressed="${fav ? "true" : "false"}" title="${fav ? "Remove from My Favourites" : "Add to My Favourites"}" aria-label="${fav ? "Remove from favourites" : "Add to favourites"}">${fav ? HEART_FILLED_SVG : HEART_OUTLINE_SVG}</button>`
-                    : ""
-                }
+            <div class="specimen-card-head-block">
+              <div class="specimen-card-top-row">
+                <span class="specimen-sample-id" title="${sp.sampleNo}">${sp.sampleNo}</span>
+                <div class="specimen-top-actions">
+                  <button type="button" class="card-compare-btn ${compared ? "is-compared" : ""}" data-compare-specimen="${sp.id}" aria-pressed="${compared ? "true" : "false"}" title="${compared ? "Remove from 3D comparison" : "Add to 3D comparison (up to 3)"}">${compared ? "✓ Compare" : "+ Compare"}</button>
+                  ${
+                    signedIn
+                      ? `<button type="button" class="card-fav-btn ${fav ? "is-fav" : ""}" data-fav-specimen="${sp.id}" aria-pressed="${fav ? "true" : "false"}" title="${fav ? "Remove from My Favourites" : "Add to My Favourites"}" aria-label="${fav ? "Remove from favourites" : "Add to favourites"}">${fav ? HEART_FILLED_SVG : HEART_OUTLINE_SVG}</button>`
+                      : ""
+                  }
+                </div>
               </div>
+              <div class="specimen-card-dim-row">3D GLB · ${dimText}</div>
             </div>
             <div class="specimen-thumb-wrap">
               <img src="${sp.thumbnail}" alt="${sp.title}" class="specimen-thumb-img" />
             </div>
-            <div style="font-size:11px; color:var(--ink-gray); text-align:center;">${sp.site} · ${sp.period}</div>
+            <div class="specimen-card-site" title="${sp.site} · ${sp.period}">${sp.site} · ${sp.period}</div>
           </div>
           <div class="specimen-card-body">
             <div class="dig-head">
@@ -1069,6 +1090,8 @@ function renderProfessorNotesBox() {
       e.preventDefault();
       if (document.getElementById("prof-pass-input").value.trim() === PROFESSOR_PASSWORD) {
         profUnlocked = true;
+        examProfUnlocked = true;
+        syncInstructorVisibility();
         renderProfessorNotesBox();
         renderSidebarHotspots();
         updatePopupDeleteButton();
@@ -2976,7 +2999,7 @@ function disposeCompareViewers() {
 
 async function getViewerClass() {
   if (!compareViewerModPromise) {
-    compareViewerModPromise = import("./viewer.js?v=13");
+    compareViewerModPromise = import("./viewer.js?v=16");
   }
   const mod = await compareViewerModPromise;
   return mod.ArchaeologyViewer;
@@ -3390,6 +3413,1092 @@ function bindCompareControls() {
 }
 
 // =========================================================================
+// Blind Exam / Test Mode (Up to 10 Packages, Zero Spoilers, Professor Setup)
+// =========================================================================
+const EXAM_STATE_KEY = "bb_cuhk_exam_state_v1";
+const EXAM_STUDENT_SESSION_KEY = "bb_cuhk_exam_student_ok_v1";
+const EXAM_MAX_PACKAGES = 10;
+
+const DEFAULT_EXAM_STATE = {
+  passcode: "exam2026",
+  examLock: false,
+  packages: [
+    {
+      id: "pkg-1",
+      title: "Package 1 — Context A",
+      prompt:
+        "Here are the bones recovered from Context A. Determine the minimum number of individuals (MNI), whether human and/or non-human remains are present, and describe any diagnostic morphology, cutmarks, or pathology you observe.",
+      specimenIds: ["human_cuhk_mandible", "faunal_cu227_dolphin", "human_cuhk_l_pelvis"]
+    },
+    {
+      id: "pkg-2",
+      title: "Package 2 — Context B",
+      prompt:
+        "Here are the bones recovered from Context B. Assess the minimum number of individuals (MNI), possible biological profile indicators, and any evidence of trauma or pathological bone changes.",
+      specimenIds: ["human_femur", "human_cuhk_cranium", "human_cuhk_r_pelvis"]
+    },
+    {
+      id: "pkg-3",
+      title: "Package 3 — Context C",
+      prompt:
+        "Here are the bones recovered from Context C. Determine MNI and compare dental preservation, antemortem vs. postmortem tooth loss, and any signs of dental pathology.",
+      specimenIds: ["human_cuhk_mandible", "human_sdl24_mandible", "human_sdl25_mandible"]
+    }
+  ]
+};
+
+let examProfUnlocked = false;
+let examProfPanelOpen = false;
+let examCurrentPkgId = null;
+let examViewMode = "compare"; // Default to Side-by-Side Compare for multi-specimen packages
+let examSelectedIdx = 0;
+let examSingleViewer = null;
+let examCompareViewers = [];
+let examSurfaceMode = "textured";
+let examLightPreset = "all-lit";
+let examSyncRotate = true;
+let examSyncResize = true;
+let examRulerOn = false;
+let examPanOn = false;
+let examMeasureOn = false;
+
+function loadExamState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(EXAM_STATE_KEY) || "null");
+    if (raw && Array.isArray(raw.packages)) {
+      return {
+        passcode: String(raw.passcode || "exam2026").trim() || "exam2026",
+        examLock: Boolean(raw.examLock),
+        packages: raw.packages.slice(0, EXAM_MAX_PACKAGES)
+      };
+    }
+  } catch {}
+  return JSON.parse(JSON.stringify(DEFAULT_EXAM_STATE));
+}
+
+function saveExamState(state) {
+  try {
+    localStorage.setItem(EXAM_STATE_KEY, JSON.stringify(state));
+  } catch {}
+  document.body.classList.toggle("exam-locked", Boolean(state.examLock));
+}
+
+function isExamStudentUnlocked() {
+  if (examProfUnlocked) return true;
+  try {
+    return sessionStorage.getItem(EXAM_STUDENT_SESSION_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function setExamStudentUnlocked(val) {
+  try {
+    if (val) sessionStorage.setItem(EXAM_STUDENT_SESSION_KEY, "1");
+    else sessionStorage.removeItem(EXAM_STUDENT_SESSION_KEY);
+  } catch {}
+}
+
+function disposeExamViewers() {
+  if (examSingleViewer) {
+    try {
+      examSingleViewer.dispose();
+    } catch {}
+    examSingleViewer = null;
+  }
+  examCompareViewers.forEach((v) => {
+    try {
+      v?.dispose();
+    } catch {}
+  });
+  examCompareViewers = [];
+}
+
+function examSpecimenLetter(idx) {
+  return String.fromCharCode(65 + (idx % 26));
+}
+
+function renderExamProfPanel() {
+  const panel = document.getElementById("exam-prof-panel");
+  if (!panel) return;
+  if (!examProfPanelOpen) {
+    panel.style.display = "none";
+    return;
+  }
+  panel.style.display = "block";
+
+  if (!examProfUnlocked) {
+    panel.innerHTML = `
+      <div class="exam-prof-head">
+        <div>
+          <strong style="font-size:15px;">Professor Exam Manager (Locked)</strong>
+          <div style="font-size:12.5px; color:var(--ink-gray);">Enter the professor password to configure up to 10 blind exam packages, edit prompts, or toggle Exam Lock.</div>
+        </div>
+        <button type="button" class="stage-btn" id="btn-exam-prof-close">Close</button>
+      </div>
+      <form id="exam-prof-unlock-form" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <input type="password" id="exam-prof-pass" class="arch-input" placeholder="Professor password" style="max-width:220px;" required />
+        <button type="submit" class="btn btn-primary btn-sm">Unlock Manager</button>
+        <span id="exam-prof-err" style="font-size:12px; color:#b42318; display:none;">Incorrect password.</span>
+      </form>
+    `;
+    document.getElementById("btn-exam-prof-close")?.addEventListener("click", () => {
+      examProfPanelOpen = false;
+      renderExamProfPanel();
+    });
+    document.getElementById("exam-prof-unlock-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = (document.getElementById("exam-prof-pass")?.value || "").trim();
+      if (val === PROFESSOR_PASSWORD) {
+        examProfUnlocked = true;
+        profUnlocked = true;
+        syncInstructorVisibility();
+        renderExamProfPanel();
+        openExamPage(examCurrentPkgId);
+      } else {
+        const err = document.getElementById("exam-prof-err");
+        if (err) err.style.display = "inline";
+      }
+    });
+    return;
+  }
+
+  const state = loadExamState();
+  const canAddMore = state.packages.length < EXAM_MAX_PACKAGES;
+
+  panel.innerHTML = `
+    <div class="exam-prof-head">
+      <div>
+        <strong style="font-size:16px; color:var(--ink-black);">Professor Exam Manager</strong>
+        <div style="font-size:12.5px; color:var(--ink-gray);">Manage up to ${EXAM_MAX_PACKAGES} blind practical packages (${state.packages.length}/${EXAM_MAX_PACKAGES} active). Models can be reused across packages.</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-exam-add-pkg" ${canAddMore ? "" : "disabled"}>+ Add Package (${state.packages.length}/${EXAM_MAX_PACKAGES})</button>
+        <button type="button" class="btn btn-gray btn-sm" id="btn-exam-reset-demo">Reset Demo Packages</button>
+        <button type="button" class="stage-btn" id="btn-exam-prof-close">Done</button>
+      </div>
+    </div>
+
+    <div class="exam-prof-settings-row">
+      <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600;">
+        <span>Student Exam Passcode:</span>
+        <input type="text" id="exam-cfg-passcode" class="arch-input" value="${state.passcode}" style="width:140px; padding:6px 10px;" />
+      </label>
+      <button type="button" class="btn btn-sm" id="btn-exam-save-passcode">Save Passcode</button>
+      <button type="button" class="stage-btn ${state.examLock ? "active" : ""}" id="btn-exam-toggle-lock" title="When ON, students cannot navigate back to labelled Digital Archives">
+        Exam Lock: ${state.examLock ? "ON (Archives Hidden)" : "OFF"}
+      </button>
+      <button type="button" class="btn btn-sm" id="btn-exam-copy-link" title="Copy the blind student exam URL to share on Blackboard or in class">Copy Student Exam Link</button>
+    </div>
+
+    <div class="exam-prof-pkg-list">
+      ${state.packages
+        .map((pkg) => {
+          const selectedSpecs = (pkg.specimenIds || [])
+            .map((id) => SPECIMENS.find((s) => s.id === id))
+            .filter(Boolean);
+          return `
+        <div class="exam-prof-pkg-item" data-prof-pkg="${pkg.id}">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+            <input type="text" class="arch-input" data-pkg-title="${pkg.id}" value="${pkg.title}" style="font-weight:700; flex:1; min-width:200px;" />
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="stage-btn" data-pkg-pick="${pkg.id}">Select Models (${selectedSpecs.length})</button>
+              <button type="button" class="btn btn-primary btn-sm" data-pkg-save="${pkg.id}">Save</button>
+              <button type="button" class="btn btn-gray btn-sm" data-pkg-del="${pkg.id}">Delete</button>
+            </div>
+          </div>
+          <textarea class="arch-textarea" rows="2" data-pkg-prompt="${pkg.id}" placeholder="Scenario question shown to students...">${pkg.prompt || ""}</textarea>
+          <div class="exam-selected-strip">
+            ${
+              selectedSpecs.length
+                ? selectedSpecs
+                    .map(
+                      (sp, idx) => `
+              <div class="exam-mini-card" title="${sp.title} (${sp.sampleNo})">
+                <img src="${sp.thumbnail}" alt="" />
+                <div class="exam-mini-card-info">
+                  <span class="exam-mini-letter">Specimen ${examSpecimenLetter(idx)}</span>
+                  <span class="exam-mini-name">${sp.title}</span>
+                </div>
+                <button type="button" class="exam-mini-remove" data-pkg-remove-model="${pkg.id}" data-model-id="${sp.id}" aria-label="Remove ${sp.title}">&times;</button>
+              </div>
+            `
+                    )
+                    .join("")
+                : `<span style="font-size:12.5px; color:var(--ink-gray); align-self:center;">No 3D models selected yet.</span>`
+            }
+            <button type="button" class="exam-pick-more-btn" data-pkg-pick="${pkg.id}">+ Select / Change Models</button>
+          </div>
+        </div>
+      `;
+        })
+        .join("")}
+    </div>
+  `;
+
+  document.getElementById("btn-exam-prof-close")?.addEventListener("click", () => {
+    examProfPanelOpen = false;
+    renderExamProfPanel();
+  });
+
+  document.getElementById("btn-exam-save-passcode")?.addEventListener("click", () => {
+    const st = loadExamState();
+    const nextCode = (document.getElementById("exam-cfg-passcode")?.value || "").trim();
+    if (!nextCode) return;
+    st.passcode = nextCode;
+    saveExamState(st);
+    alert(`Exam passcode updated to "${nextCode}".`);
+  });
+
+  document.getElementById("btn-exam-toggle-lock")?.addEventListener("click", () => {
+    const st = loadExamState();
+    st.examLock = !st.examLock;
+    saveExamState(st);
+    renderExamProfPanel();
+    syncExamHeaderState();
+  });
+
+  document.getElementById("btn-exam-copy-link")?.addEventListener("click", (e) => {
+    const btn = e.currentTarget;
+    const examUrl = `${window.location.origin}/#/exam`;
+    navigator.clipboard?.writeText(examUrl).catch(() => {});
+    btn.textContent = "Copied Link ✓";
+    setTimeout(() => { btn.textContent = "Copy Student Exam Link"; }, 1800);
+  });
+
+  document.getElementById("btn-exam-add-pkg")?.addEventListener("click", () => {
+    const st = loadExamState();
+    if (st.packages.length >= EXAM_MAX_PACKAGES) return;
+    const nextNum = st.packages.length + 1;
+    st.packages.push({
+      id: `pkg-${Date.now().toString(36)}`,
+      title: `Package ${nextNum} — Context ${examSpecimenLetter(nextNum - 1)}`,
+      prompt: "Here are the bones found in this context. What can you tell us about the situation?",
+      specimenIds: []
+    });
+    saveExamState(st);
+    renderExamProfPanel();
+    openExamPage(examCurrentPkgId);
+  });
+
+  document.getElementById("btn-exam-reset-demo")?.addEventListener("click", () => {
+    saveExamState(JSON.parse(JSON.stringify(DEFAULT_EXAM_STATE)));
+    renderExamProfPanel();
+    openExamPage(null);
+  });
+
+  panel.querySelectorAll("[data-pkg-pick]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pid = btn.getAttribute("data-pkg-pick");
+      // Persist any unsaved title/prompt edits before opening picker
+      const st = loadExamState();
+      const target = st.packages.find((p) => p.id === pid);
+      if (target) {
+        const titleEl = panel.querySelector(`[data-pkg-title="${pid}"]`);
+        const promptEl = panel.querySelector(`[data-pkg-prompt="${pid}"]`);
+        if (titleEl && titleEl.value.trim()) target.title = titleEl.value.trim();
+        if (promptEl) target.prompt = promptEl.value.trim();
+        saveExamState(st);
+      }
+      openExamModelPickerModal(pid);
+    });
+  });
+
+  panel.querySelectorAll("[data-pkg-remove-model]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pid = btn.getAttribute("data-pkg-remove-model");
+      const mid = btn.getAttribute("data-model-id");
+      const st = loadExamState();
+      const target = st.packages.find((p) => p.id === pid);
+      if (!target) return;
+      if (target.specimenIds.length <= 1) {
+        alert("Each package must keep at least 1 3D model. Click 'Select Models' to swap it instead.");
+        return;
+      }
+      target.specimenIds = target.specimenIds.filter((id) => id !== mid);
+      saveExamState(st);
+      renderExamProfPanel();
+      openExamPage(examCurrentPkgId);
+    });
+  });
+
+  panel.querySelectorAll("[data-pkg-save]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pid = btn.getAttribute("data-pkg-save");
+      const st = loadExamState();
+      const target = st.packages.find((p) => p.id === pid);
+      if (!target) return;
+      const titleEl = panel.querySelector(`[data-pkg-title="${pid}"]`);
+      const promptEl = panel.querySelector(`[data-pkg-prompt="${pid}"]`);
+      target.title = (titleEl?.value || "").trim() || target.title;
+      target.prompt = (promptEl?.value || "").trim();
+      saveExamState(st);
+      btn.textContent = "Saved ✓";
+      setTimeout(() => { btn.textContent = "Save"; }, 1200);
+      openExamPage(examCurrentPkgId);
+    });
+  });
+
+  panel.querySelectorAll("[data-pkg-del]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pid = btn.getAttribute("data-pkg-del");
+      const st = loadExamState();
+      st.packages = st.packages.filter((p) => p.id !== pid);
+      // Auto-renumber remaining packages sequentially (Package 1, Package 2, ...)
+      st.packages.forEach((p, idx) => {
+        const newNum = idx + 1;
+        const newLetter = examSpecimenLetter(idx);
+        if (typeof p.title === "string") {
+          if (/^Package\s+\d+\s*[—–-]\s*Context\s+[A-Z]$/i.test(p.title.trim())) {
+            p.title = `Package ${newNum} — Context ${newLetter}`;
+          } else if (/^Package\s+\d+\b/i.test(p.title.trim())) {
+            p.title = p.title.trim().replace(/^Package\s+\d+\b/i, `Package ${newNum}`);
+          }
+        }
+        if (typeof p.prompt === "string") {
+          p.prompt = p.prompt.replace(
+            /(recovered from Context\s+)[A-Z]\b/i,
+            `$1${newLetter}`
+          );
+        }
+      });
+      saveExamState(st);
+      renderExamProfPanel();
+      if (examCurrentPkgId === pid) {
+        window.location.hash = "#/exam";
+      } else {
+        openExamPage(examCurrentPkgId);
+      }
+    });
+  });
+}
+
+function syncExamHeaderState() {
+  const st = loadExamState();
+  const lockPill = document.getElementById("exam-lock-pill");
+  const exitBtn = document.getElementById("btn-exam-exit");
+  if (lockPill) lockPill.style.display = st.examLock ? "inline-flex" : "none";
+  if (exitBtn) exitBtn.style.display = st.examLock ? "none" : "inline-flex";
+  document.body.classList.toggle("exam-locked", Boolean(st.examLock));
+}
+
+async function mountExamSingleViewer(sp) {
+  disposeExamViewers();
+  const host = document.getElementById("exam-single-host");
+  const loadEl = document.getElementById("exam-single-loading");
+  const readout = document.getElementById("exam-ruler-readout");
+  if (!host || !sp) return;
+
+  host.innerHTML = "";
+  if (loadEl) loadEl.classList.remove("hidden");
+
+  try {
+    const ArchaeologyViewer = await getViewerClass();
+    const v = new ArchaeologyViewer({
+      canvasWrap: host,
+      hotspotLayer: null,
+      initialAutoSpin: false,
+      onMeasureUpdate: (info) => {
+        if (!readout) return;
+        if (info.status === "first-point") {
+          readout.textContent = "Caliper: Click second point on the specimen surface...";
+        } else if (info.status === "measured") {
+          readout.textContent = `Caliper Distance: ${info.formatted}`;
+        } else {
+          readout.textContent = "Blind Analysis Tools Ready (Scale Ruler & Caliper available)";
+        }
+      }
+    });
+    examSingleViewer = v;
+
+    // Pass empty hotspots [] so ZERO annotations or hints are ever displayed!
+    const blindSp = { ...sp, hotspots: [] };
+    await v.loadSpecimen(blindSp, []);
+    if (v._disposed) return;
+
+    v.setLightingPreset(examLightPreset);
+    v.setSurfaceMode(examSurfaceMode);
+    v.setRulerVisible(examRulerOn);
+    v.setPanMode(examPanOn);
+    v.setInteractionMode(examMeasureOn ? "measure" : "orbit");
+    v.setAutoBrightness(true);
+    v.resize();
+    if (loadEl) loadEl.classList.add("hidden");
+  } catch (err) {
+    console.error("Exam single viewer error:", err);
+    if (loadEl) loadEl.innerHTML = `<span>Unable to load 3D model</span>`;
+  }
+}
+
+async function mountExamCompareViewers(specs) {
+  disposeExamViewers();
+  const list = specs.slice(0, 3);
+  examCompareViewers = list.map(() => null);
+
+  for (let idx = 0; idx < list.length; idx++) {
+    const sp = list[idx];
+    const host = document.getElementById(`exam-cmp-host-${idx}`);
+    const loadEl = document.getElementById(`exam-cmp-loading-${idx}`);
+    if (!host || !sp) continue;
+
+    host.innerHTML = "";
+    if (loadEl) loadEl.classList.remove("hidden");
+
+    (async (slotIdx, specObj, hostEl, loadBox) => {
+      try {
+        const ArchaeologyViewer = await getViewerClass();
+        const v = new ArchaeologyViewer({
+          canvasWrap: hostEl,
+          hotspotLayer: null,
+          initialAutoSpin: false,
+          onCameraOrbit: (delta) => {
+            if (!examSyncRotate && !examSyncResize) return;
+            examCompareViewers.forEach((other, oIdx) => {
+              if (other && oIdx !== slotIdx) {
+                other.applySyncedOrbit({
+                  ...delta,
+                  syncRotate: examSyncRotate,
+                  syncResize: examSyncResize
+                });
+              }
+            });
+          }
+        });
+        examCompareViewers[slotIdx] = v;
+        await v.loadSpecimen({ ...specObj, hotspots: [] }, []);
+        if (v._disposed) return;
+        v.setLightingPreset(examLightPreset);
+        v.setSurfaceMode(examSurfaceMode);
+        v.setRulerVisible(examRulerOn);
+        v.setAutoBrightness(true);
+        v.resize();
+        if (loadBox) loadBox.classList.add("hidden");
+      } catch (err) {
+        console.error(`Exam compare slot ${slotIdx} error:`, err);
+        if (loadBox) loadBox.innerHTML = `<span>Unable to load 3D model</span>`;
+      }
+    })(idx, sp, host, loadEl);
+  }
+}
+
+function renderBlindPackageWorkspace(pkg) {
+  const container = document.getElementById("exam-main-content");
+  const bc = document.getElementById("exam-breadcrumb");
+  const heading = document.getElementById("exam-heading");
+  const sub = document.getElementById("exam-subtitle");
+  if (!container) return;
+
+  const pkgSpecs = (pkg.specimenIds || [])
+    .map((id) => SPECIMENS.find((s) => s.id === id))
+    .filter(Boolean);
+
+  if (bc) {
+    bc.innerHTML = `<a href="#/exam">Exam Packages</a> <span>&gt;</span> <span>${pkg.title}</span>`;
+  }
+  if (heading) heading.textContent = pkg.title.toUpperCase();
+  if (sub) sub.textContent = "Blind Practical Session — Record this package name on your group answer sheet.";
+
+  if (!pkgSpecs.length) {
+    container.innerHTML = `<p style="text-align:center; color:var(--ink-gray);">This package currently has no 3D models assigned.</p>`;
+    return;
+  }
+
+  if (examSelectedIdx >= pkgSpecs.length) examSelectedIdx = 0;
+  if (pkgSpecs.length < 2) examViewMode = "single";
+
+  container.innerHTML = `
+    <div class="exam-scenario-box">
+      <div class="exam-scenario-top">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span class="exam-task-tag">Exam Task · Scenario Question</span>
+          <span class="exam-sheet-reminder">Write "${pkg.title}" on your answer sheet</span>
+        </div>
+        <a href="#/exam" class="stage-btn" style="text-decoration:none;">&larr; All Packages</a>
+      </div>
+      <p>${pkg.prompt || "Examine the blind 3D specimens below and record your analysis on your answer sheet."}</p>
+    </div>
+
+    <div class="exam-spec-tabs-bar">
+      <div class="exam-mode-switcher" role="tablist" aria-label="Exam view mode">
+        ${
+          pkgSpecs.length >= 2
+            ? `<button type="button" class="exam-mode-btn ${examViewMode === "compare" ? "active" : ""}" id="btn-exam-mode-compare">Side-by-Side Compare (${Math.min(3, pkgSpecs.length)})</button>`
+            : ""
+        }
+        <button type="button" class="exam-mode-btn ${examViewMode === "single" ? "active" : ""}" id="btn-exam-mode-single">Single Inspector (Caliper &amp; Ruler)</button>
+      </div>
+      <div class="exam-spec-tabs">
+        ${pkgSpecs
+          .map(
+            (_, idx) => `
+          <button type="button" class="exam-spec-tab ${examViewMode === "single" && idx === examSelectedIdx ? "active" : ""}" data-exam-spec-idx="${idx}">
+            Specimen ${examSpecimenLetter(idx)}
+          </button>
+        `
+          )
+          .join("")}
+      </div>
+    </div>
+
+    <div class="compare-global-bar">
+      <div class="compare-global-left">
+        <div class="tool-group">
+          <span class="tool-label">Surface</span>
+          <button type="button" class="seg-btn ${examSurfaceMode === "textured" ? "active" : ""}" data-exam-surface="textured">Textured</button>
+          <button type="button" class="seg-btn ${examSurfaceMode === "clay" ? "active" : ""}" data-exam-surface="clay">Clay Relief</button>
+          <button type="button" class="seg-btn ${examSurfaceMode === "wireframe" ? "active" : ""}" data-exam-surface="wireframe">Wireframe</button>
+        </div>
+        <div class="tool-group">
+          <span class="tool-label">Lighting</span>
+          <button type="button" class="seg-btn ${examLightPreset === "all-lit" ? "active" : ""}" data-exam-light="all-lit">360° All-Lit</button>
+          <button type="button" class="seg-btn ${examLightPreset === "raking-left" ? "active" : ""}" data-exam-light="raking-left">Raking L</button>
+          <button type="button" class="seg-btn ${examLightPreset === "raking-right" ? "active" : ""}" data-exam-light="raking-right">Raking R</button>
+        </div>
+      </div>
+      <div class="compare-global-actions">
+        <button type="button" class="stage-btn ${examRulerOn ? "active" : ""}" id="btn-exam-ruler">Ruler: ${examRulerOn ? "ON" : "OFF"}</button>
+        ${
+          examViewMode === "single"
+            ? `
+          <button type="button" class="stage-btn ${examMeasureOn ? "active" : ""}" id="btn-exam-caliper">Caliper: ${examMeasureOn ? "ON" : "OFF"}</button>
+          <button type="button" class="stage-btn ${examPanOn ? "active" : ""}" id="btn-exam-pan">Pan: ${examPanOn ? "ON" : "OFF"}</button>
+          <button type="button" class="stage-btn" id="btn-exam-reset">Reset View</button>
+        `
+            : `
+          <button type="button" class="stage-btn ${examSyncRotate ? "active" : ""}" id="btn-exam-sync-rot">Sync Rotate: ${examSyncRotate ? "ON" : "OFF"}</button>
+          <button type="button" class="stage-btn ${examSyncResize ? "active" : ""}" id="btn-exam-sync-res">Sync Resize: ${examSyncResize ? "ON" : "OFF"}</button>
+          <button type="button" class="stage-btn" id="btn-exam-reset">Reset All</button>
+        `
+        }
+      </div>
+    </div>
+
+    ${
+      examViewMode === "single"
+        ? `
+      <div class="exam-single-shell">
+        <div class="exam-single-stage">
+          <div id="exam-single-host" style="width:100%; height:100%;"></div>
+          <div class="compare-stage-loading" id="exam-single-loading">
+            <div class="spinner"></div>
+            <span>Loading Specimen ${examSpecimenLetter(examSelectedIdx)}...</span>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 16px; background:rgba(246,241,234,0.65); border-top:1px dotted var(--border-dot); font-size:12.5px;">
+          <strong>${pkg.title} · Specimen ${examSpecimenLetter(examSelectedIdx)}</strong>
+          <span id="exam-ruler-readout" style="color:var(--ink-gray);">Blind Analysis Tools Ready (Scale Ruler &amp; Caliper available)</span>
+        </div>
+      </div>
+    `
+        : `
+      <div class="compare-columns-grid cols-${Math.min(3, pkgSpecs.length)}">
+        ${pkgSpecs
+          .slice(0, 3)
+          .map(
+            (_, idx) => `
+          <div class="compare-col">
+            <div class="compare-col-head">
+              <div class="compare-col-label-row" style="margin-bottom:0;">
+                <span class="compare-slot-badge">${pkg.title}</span>
+                <strong style="font-size:14px;">Specimen ${examSpecimenLetter(idx)}</strong>
+              </div>
+            </div>
+            <div class="compare-stage-box">
+              <div class="compare-canvas-host" id="exam-cmp-host-${idx}"></div>
+              <div class="compare-stage-loading" id="exam-cmp-loading-${idx}">
+                <div class="spinner"></div>
+                <span>Loading Specimen ${examSpecimenLetter(idx)}...</span>
+              </div>
+            </div>
+            <div class="compare-col-foot">
+              <button type="button" class="stage-btn" data-exam-cmp-reset="${idx}">Reset View</button>
+              <button type="button" class="compare-open-link" style="background:none; border:none; cursor:pointer;" data-exam-open-single="${idx}">Inspect Full Size &rarr;</button>
+            </div>
+          </div>
+        `
+          )
+          .join("")}
+      </div>
+    `
+    }
+  `;
+
+  // Bind specimen letter tabs
+  container.querySelectorAll("[data-exam-spec-idx]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      examSelectedIdx = Number(btn.getAttribute("data-exam-spec-idx"));
+      examViewMode = "single";
+      renderBlindPackageWorkspace(pkg);
+    });
+  });
+
+  document.getElementById("btn-exam-mode-single")?.addEventListener("click", () => {
+    examViewMode = "single";
+    renderBlindPackageWorkspace(pkg);
+  });
+  document.getElementById("btn-exam-mode-compare")?.addEventListener("click", () => {
+    examViewMode = "compare";
+    renderBlindPackageWorkspace(pkg);
+  });
+
+  container.querySelectorAll("[data-exam-surface]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      examSurfaceMode = btn.getAttribute("data-exam-surface") || "textured";
+      container.querySelectorAll("[data-exam-surface]").forEach((b) => b.classList.toggle("active", b === btn));
+      examSingleViewer?.setSurfaceMode(examSurfaceMode);
+      examCompareViewers.forEach((v) => v?.setSurfaceMode(examSurfaceMode));
+    });
+  });
+
+  container.querySelectorAll("[data-exam-light]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      examLightPreset = btn.getAttribute("data-exam-light") || "all-lit";
+      container.querySelectorAll("[data-exam-light]").forEach((b) => b.classList.toggle("active", b === btn));
+      examSingleViewer?.setLightingPreset(examLightPreset);
+      examCompareViewers.forEach((v) => v?.setLightingPreset(examLightPreset));
+    });
+  });
+
+  document.getElementById("btn-exam-ruler")?.addEventListener("click", (e) => {
+    examRulerOn = !examRulerOn;
+    e.currentTarget.classList.toggle("active", examRulerOn);
+    e.currentTarget.textContent = `Ruler: ${examRulerOn ? "ON" : "OFF"}`;
+    examSingleViewer?.setRulerVisible(examRulerOn);
+    examCompareViewers.forEach((v) => v?.setRulerVisible(examRulerOn));
+  });
+
+  document.getElementById("btn-exam-caliper")?.addEventListener("click", (e) => {
+    examMeasureOn = !examMeasureOn;
+    if (examMeasureOn) {
+      examPanOn = false;
+      const panBtn = document.getElementById("btn-exam-pan");
+      if (panBtn) { panBtn.classList.remove("active"); panBtn.textContent = "Pan: OFF"; }
+      examSingleViewer?.setPanMode(false);
+    } else {
+      examSingleViewer?.clearMeasure();
+    }
+    e.currentTarget.classList.toggle("active", examMeasureOn);
+    e.currentTarget.textContent = `Caliper: ${examMeasureOn ? "ON" : "OFF"}`;
+    examSingleViewer?.setInteractionMode(examMeasureOn ? "measure" : "orbit");
+  });
+
+  document.getElementById("btn-exam-pan")?.addEventListener("click", (e) => {
+    examPanOn = !examPanOn;
+    if (examPanOn) {
+      examMeasureOn = false;
+      const calBtn = document.getElementById("btn-exam-caliper");
+      if (calBtn) { calBtn.classList.remove("active"); calBtn.textContent = "Caliper: OFF"; }
+      examSingleViewer?.setInteractionMode("orbit");
+    }
+    e.currentTarget.classList.toggle("active", examPanOn);
+    e.currentTarget.textContent = `Pan: ${examPanOn ? "ON" : "OFF"}`;
+    examSingleViewer?.setPanMode(examPanOn);
+  });
+
+  document.getElementById("btn-exam-sync-rot")?.addEventListener("click", (e) => {
+    examSyncRotate = !examSyncRotate;
+    e.currentTarget.classList.toggle("active", examSyncRotate);
+    e.currentTarget.textContent = `Sync Rotate: ${examSyncRotate ? "ON" : "OFF"}`;
+  });
+
+  document.getElementById("btn-exam-sync-res")?.addEventListener("click", (e) => {
+    examSyncResize = !examSyncResize;
+    e.currentTarget.classList.toggle("active", examSyncResize);
+    e.currentTarget.textContent = `Sync Resize: ${examSyncResize ? "ON" : "OFF"}`;
+  });
+
+  document.getElementById("btn-exam-reset")?.addEventListener("click", () => {
+    examSingleViewer?.resetView();
+    examCompareViewers.forEach((v) => v?.resetView());
+  });
+
+  container.querySelectorAll("[data-exam-cmp-reset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const i = Number(btn.getAttribute("data-exam-cmp-reset"));
+      examCompareViewers[i]?.resetView();
+    });
+  });
+
+  container.querySelectorAll("[data-exam-open-single]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      examSelectedIdx = Number(btn.getAttribute("data-exam-open-single"));
+      examViewMode = "single";
+      renderBlindPackageWorkspace(pkg);
+    });
+  });
+
+  if (examViewMode === "single") {
+    mountExamSingleViewer(pkgSpecs[examSelectedIdx]);
+  } else {
+    mountExamCompareViewers(pkgSpecs);
+  }
+}
+
+function openExamPage(pkgId = null) {
+  examCurrentPkgId = pkgId;
+  syncExamHeaderState();
+  renderExamProfPanel();
+  disposeExamViewers();
+
+  const container = document.getElementById("exam-main-content");
+  const bc = document.getElementById("exam-breadcrumb");
+  const heading = document.getElementById("exam-heading");
+  const sub = document.getElementById("exam-subtitle");
+  if (!container) return;
+
+  const state = loadExamState();
+
+  // 1. Shared Classroom Passcode Gate
+  if (!isExamStudentUnlocked()) {
+    if (bc) bc.innerHTML = `<a href="#/">Home</a> <span>&gt;</span> <span>Exam Mode</span>`;
+    if (heading) heading.textContent = "EXAM / TEST MODE";
+    if (sub) sub.textContent = "Enter the classroom exam passcode provided by your instructor to access your assigned blind practical package.";
+
+    container.innerHTML = `
+      <div class="exam-gate-card">
+        <span class="restricted-badge" style="margin-bottom:10px; display:inline-block;">Blind Practical Session</span>
+        <h3 style="margin:0 0 8px; font-size:19px;">Enter Exam Passcode</h3>
+        <p style="font-size:13.5px; color:var(--ink-nav); line-height:1.6; margin:0 0 14px;">
+          One shared passcode unlocks all group packages (Package 1–${state.packages.length}). Please select your group's assigned package and specify the package number on your answer sheet.
+        </p>
+        ${
+          !state.examLock
+            ? `<div class="demo-hint" style="margin-bottom:14px;">
+                <span>Preview Passcode: <code>${state.passcode}</code></span>
+                <button type="button" class="btn btn-sm" id="btn-exam-autofill">Auto-fill</button>
+              </div>`
+            : ""
+        }
+        <form id="exam-passcode-form" style="display:flex; gap:10px; flex-wrap:wrap;">
+          <input type="password" id="exam-passcode-input" class="arch-input" placeholder="Enter exam passcode" style="flex:1; min-width:180px;" required />
+          <button type="submit" class="btn btn-primary">Enter Exam</button>
+        </form>
+        <div id="exam-passcode-err" style="display:none; color:#b42318; font-size:12.5px; margin-top:8px;">Incorrect exam passcode. Please check with your instructor.</div>
+      </div>
+    `;
+
+    document.getElementById("btn-exam-autofill")?.addEventListener("click", () => {
+      const inp = document.getElementById("exam-passcode-input");
+      if (inp) inp.value = state.passcode;
+    });
+
+    document.getElementById("exam-passcode-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = (document.getElementById("exam-passcode-input")?.value || "").trim();
+      if (val === state.passcode || val === PROFESSOR_PASSWORD) {
+        if (val === PROFESSOR_PASSWORD) examProfUnlocked = true;
+        setExamStudentUnlocked(true);
+        openExamPage(pkgId);
+      } else {
+        const err = document.getElementById("exam-passcode-err");
+        if (err) err.style.display = "block";
+      }
+    });
+    return;
+  }
+
+  // 2. Specific Package Workspace (#/exam/pkg-1)
+  if (pkgId) {
+    const pkg = state.packages.find((p) => p.id === pkgId);
+    if (pkg) {
+      renderBlindPackageWorkspace(pkg);
+      return;
+    }
+  }
+
+  // 3. Blind Package Selection Hub (#/exam)
+  if (bc) {
+    bc.innerHTML = state.examLock
+      ? `<span>Exam Mode</span> <span>&gt;</span> <span>Select Package</span>`
+      : `<a href="#/">Home</a> <span>&gt;</span> <a href="#/models">Digital Archives</a> <span>&gt;</span> <span>Exam Mode</span>`;
+  }
+  if (heading) heading.textContent = "SELECT YOUR EXAM PACKAGE";
+  if (sub) sub.textContent = "Choose the package assigned to your group (e.g., Group 1 → Package 1). All specimen identities and notes are hidden.";
+
+  container.innerHTML = `
+    <div class="exam-packages-grid">
+      ${state.packages
+        .map((pkg, i) => {
+          const count = (pkg.specimenIds || []).length;
+          const letters = Array.from({ length: count }, (_, idx) => `Specimen ${examSpecimenLetter(idx)}`);
+          return `
+            <article class="exam-pkg-card" data-open-exam-pkg="${pkg.id}">
+              <div>
+                <div class="exam-pkg-badge">Group Package ${i + 1} · ${count} Blind Specimen${count === 1 ? "" : "s"}</div>
+                <h3>${pkg.title}</h3>
+              </div>
+              <p class="exam-pkg-prompt">${pkg.prompt || ""}</p>
+              <div class="exam-pkg-letters">
+                ${letters.map((l) => `<span class="exam-letter-pill">${l}</span>`).join("")}
+              </div>
+              <div style="display:flex; justify-content:flex-end;">
+                <span class="compare-open-link">Open Blind Package &rarr;</span>
+              </div>
+            </article>
+          `;
+        })
+        .join("")}
+    </div>
+  `;
+
+  container.querySelectorAll("[data-open-exam-pkg]").forEach((card) => {
+    card.addEventListener("click", () => {
+      examSelectedIdx = 0;
+      examViewMode = "compare";
+      window.location.hash = `#/exam/${card.getAttribute("data-open-exam-pkg")}`;
+    });
+  });
+}
+
+let examPickerPkgId = null;
+let examPickerSelected = [];
+let examPickerCat = "all";
+
+function closeExamModelPickerModal() {
+  const modal = document.getElementById("exam-picker-modal");
+  if (!modal) return;
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+  examPickerPkgId = null;
+}
+
+function renderExamPickerGrid() {
+  const grid = document.getElementById("exam-picker-grid");
+  const countEl = document.getElementById("exam-picker-count");
+  const applyBtn = document.getElementById("btn-exam-picker-apply");
+  const searchVal = (document.getElementById("exam-picker-search")?.value || "").trim().toLowerCase();
+  if (!grid) return;
+
+  const filtered = SPECIMENS.map((s) => getSpecimenData(s)).filter((sp) => {
+    const matchCat = examPickerCat === "all" || sp.categorySlug === examPickerCat;
+    const hay = `${sp.title} ${sp.sampleNo} ${sp.site} ${sp.period} ${sp.category} ${sp.element || ""}`.toLowerCase();
+    return matchCat && (!searchVal || hay.includes(searchVal));
+  });
+
+  if (countEl) {
+    const letters = examPickerSelected.length
+      ? ` (Specimen A${examPickerSelected.length > 1 ? `–${examSpecimenLetter(examPickerSelected.length - 1)}` : ""})`
+      : "";
+    countEl.textContent = `${examPickerSelected.length} model${examPickerSelected.length === 1 ? "" : "s"} selected${letters}`;
+  }
+  if (applyBtn) {
+    applyBtn.disabled = examPickerSelected.length === 0;
+    applyBtn.textContent = `Apply Selection (${examPickerSelected.length})`;
+  }
+
+  if (!filtered.length) {
+    grid.innerHTML = `<p style="grid-column:1/-1; text-align:center; color:var(--ink-gray); padding:28px 0;">No 3D models match your filter.</p>`;
+    return;
+  }
+
+  grid.innerHTML = filtered
+    .map((sp) => {
+      const selIdx = examPickerSelected.indexOf(sp.id);
+      const isSel = selIdx !== -1;
+      return `
+        <button type="button" class="exam-picker-card ${isSel ? "is-selected" : ""}" data-picker-model="${sp.id}" aria-pressed="${isSel ? "true" : "false"}">
+          ${isSel ? `<span class="exam-picker-badge">Specimen ${examSpecimenLetter(selIdx)}</span>` : ""}
+          <div class="exam-picker-thumb">
+            <img src="${sp.thumbnail}" alt="${sp.title}" />
+          </div>
+          <div class="exam-picker-meta">
+            <span class="exam-picker-cat-tag">${sp.category}</span>
+            <span class="exam-picker-name">${sp.title}</span>
+            <span class="exam-picker-id">${sp.sampleNo}</span>
+          </div>
+        </button>
+      `;
+    })
+    .join("");
+
+  grid.querySelectorAll("[data-picker-model]").forEach((card) => {
+    card.addEventListener("click", () => {
+      const id = card.getAttribute("data-picker-model");
+      const i = examPickerSelected.indexOf(id);
+      if (i !== -1) {
+        examPickerSelected.splice(i, 1);
+      } else {
+        examPickerSelected.push(id);
+      }
+      renderExamPickerGrid();
+    });
+  });
+}
+
+function openExamModelPickerModal(pkgId) {
+  const modal = document.getElementById("exam-picker-modal");
+  const titleEl = document.getElementById("exam-picker-title");
+  const catsEl = document.getElementById("exam-picker-cats");
+  const searchEl = document.getElementById("exam-picker-search");
+  if (!modal) return;
+
+  const st = loadExamState();
+  const pkg = st.packages.find((p) => p.id === pkgId);
+  if (!pkg) return;
+
+  examPickerPkgId = pkgId;
+  examPickerSelected = [...(pkg.specimenIds || [])];
+  examPickerCat = "all";
+  if (searchEl) searchEl.value = "";
+  if (titleEl) titleEl.textContent = `Select 3D Models — ${pkg.title}`;
+
+  if (catsEl) {
+    const catTabs = [
+      { slug: "all", label: `All (${SPECIMENS.length})` },
+      ...CATEGORIES.map((c) => ({
+        slug: c.slug,
+        label: `${c.name} (${SPECIMENS.filter((s) => s.categorySlug === c.slug).length})`
+      }))
+    ];
+    catsEl.innerHTML = catTabs
+      .map(
+        (t) =>
+          `<button type="button" class="exam-picker-cat-btn ${t.slug === examPickerCat ? "active" : ""}" data-picker-cat="${t.slug}">${t.label}</button>`
+      )
+      .join("");
+    catsEl.querySelectorAll("[data-picker-cat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        examPickerCat = btn.getAttribute("data-picker-cat") || "all";
+        catsEl.querySelectorAll("[data-picker-cat]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderExamPickerGrid();
+      });
+    });
+  }
+
+  renderExamPickerGrid();
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+}
+
+function syncInstructorVisibility() {
+  const unlocked = Boolean(profUnlocked || examProfUnlocked);
+  const examBtn = document.getElementById("btn-launch-exam");
+  if (examBtn) {
+    examBtn.style.display = unlocked ? "inline-flex" : "none";
+  }
+}
+
+function renderInstructorModalBody() {
+  const body = document.getElementById("instructor-modal-body");
+  if (!body) return;
+  const unlocked = Boolean(profUnlocked || examProfUnlocked);
+
+  if (!unlocked) {
+    body.innerHTML = `
+      <p style="font-size:13px; color:var(--ink-gray); margin:0 0 14px; line-height:1.55;">
+        Enter the professor password to unlock Exam / Test Mode controls, Package Manager, and Teaching Notes editing.
+      </p>
+      <form id="instructor-unlock-form" style="display:flex; flex-direction:column; gap:10px;">
+        <input type="password" id="instructor-pass-input" class="arch-input" placeholder="Professor password" required />
+        <div id="instructor-pass-err" style="display:none; color:#b42318; font-size:12.5px;">Incorrect password.</div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Unlock Instructor Tools</button>
+      </form>
+    `;
+    document.getElementById("instructor-unlock-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = (document.getElementById("instructor-pass-input")?.value || "").trim();
+      if (val === PROFESSOR_PASSWORD) {
+        profUnlocked = true;
+        examProfUnlocked = true;
+        syncInstructorVisibility();
+        renderProfessorNotesBox();
+        renderInstructorModalBody();
+      } else {
+        const err = document.getElementById("instructor-pass-err");
+        if (err) err.style.display = "block";
+      }
+    });
+    return;
+  }
+
+  body.innerHTML = `
+    <p style="font-size:13px; color:#235c2c; background:#eef6ef; border:1px solid #b7d8bc; padding:9px 12px; border-radius:6px; margin:0 0 14px;">
+      Instructor tools unlocked. The <strong>Exam / Test Mode</strong> button is now visible in Digital Archives.
+    </p>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <button type="button" class="btn btn-primary" id="btn-inst-open-exam" style="width:100%;">Open Exam Mode &amp; Package Manager</button>
+      <button type="button" class="btn" id="btn-inst-copy-exam-link" style="width:100%;">Copy Student Exam Link</button>
+      <button type="button" class="btn btn-gray btn-sm" id="btn-inst-lock" style="width:100%;">Lock Instructor Tools</button>
+    </div>
+  `;
+
+  document.getElementById("btn-inst-open-exam")?.addEventListener("click", () => {
+    closeInstructorModal();
+    examProfPanelOpen = true;
+    window.location.hash = "#/exam";
+  });
+  document.getElementById("btn-inst-copy-exam-link")?.addEventListener("click", (e) => {
+    const btn = e.currentTarget;
+    navigator.clipboard?.writeText(`${window.location.origin}/#/exam`).catch(() => {});
+    btn.textContent = "Copied Student Exam Link ✓";
+    setTimeout(() => { btn.textContent = "Copy Student Exam Link"; }, 1800);
+  });
+  document.getElementById("btn-inst-lock")?.addEventListener("click", () => {
+    profUnlocked = false;
+    examProfUnlocked = false;
+    examProfPanelOpen = false;
+    syncInstructorVisibility();
+    renderProfessorNotesBox();
+    closeInstructorModal();
+  });
+}
+
+function openInstructorModal() {
+  const modal = document.getElementById("instructor-modal");
+  if (!modal) return;
+  renderInstructorModalBody();
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+}
+
+function closeInstructorModal() {
+  const modal = document.getElementById("instructor-modal");
+  if (!modal) return;
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+}
+
+function bindExamControls() {
+  syncInstructorVisibility();
+  document.getElementById("btn-footer-instructor")?.addEventListener("click", openInstructorModal);
+  document.getElementById("close-instructor-modal")?.addEventListener("click", closeInstructorModal);
+  document.getElementById("instructor-modal")?.addEventListener("click", (e) => {
+    if (e.target.id === "instructor-modal") closeInstructorModal();
+  });
+
+  document.getElementById("btn-exam-prof-toggle")?.addEventListener("click", () => {
+    examProfPanelOpen = !examProfPanelOpen;
+    renderExamProfPanel();
+  });
+
+  document.getElementById("btn-exam-exit")?.addEventListener("click", () => {
+    const st = loadExamState();
+    if (st.examLock) return;
+    disposeExamViewers();
+    window.location.hash = "#/models";
+  });
+
+  document.getElementById("close-exam-picker-modal")?.addEventListener("click", closeExamModelPickerModal);
+  document.getElementById("btn-exam-picker-cancel")?.addEventListener("click", closeExamModelPickerModal);
+  document.getElementById("exam-picker-search")?.addEventListener("input", renderExamPickerGrid);
+  document.getElementById("exam-picker-modal")?.addEventListener("click", (e) => {
+    if (e.target.id === "exam-picker-modal") closeExamModelPickerModal();
+  });
+  document.getElementById("btn-exam-picker-apply")?.addEventListener("click", () => {
+    if (!examPickerPkgId || examPickerSelected.length === 0) return;
+    const st = loadExamState();
+    const target = st.packages.find((p) => p.id === examPickerPkgId);
+    if (target) {
+      target.specimenIds = [...examPickerSelected];
+      saveExamState(st);
+    }
+    closeExamModelPickerModal();
+    renderExamProfPanel();
+    openExamPage(examCurrentPkgId);
+  });
+}
+
+// =========================================================================
 // Boot
 // =========================================================================
 initThemeState();
@@ -3400,6 +4509,7 @@ bindDigCards(document);
 initTrowelDigCursor();
 bindNavSmoothScroll();
 bindCompareControls();
+bindExamControls();
 renderAuthUI();
 renderPartnerMarquee();
 bindStageControls();

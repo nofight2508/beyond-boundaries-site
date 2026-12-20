@@ -8,6 +8,7 @@ export class ArchaeologyViewer {
     this.hotspotLayer = hotspotLayer;
     this._disposed = false;
     this._rafId = null;
+    this._loadToken = 0;
     this._isUserOrbiting = false;
     this._lastUserInteractMs = 0;
     this._suppressOrbitSync = false;
@@ -289,6 +290,7 @@ export class ArchaeologyViewer {
   }
 
   loadSpecimen(specimen, customHotspots = []) {
+    const loadToken = ++this._loadToken;
     this.currentSpecimen = specimen;
     this.clearMeasure();
     this._clearCurrentModel();
@@ -297,6 +299,10 @@ export class ArchaeologyViewer {
       this.loader.load(
         specimen.modelPath,
         (gltf) => {
+          if (loadToken !== this._loadToken || this._disposed) {
+            return;
+          }
+          this._clearCurrentModel();
           const root = gltf.scene;
 
           // Compute bounding box & center precisely at origin
@@ -376,8 +382,8 @@ export class ArchaeologyViewer {
           this._enforceGroundLock();
           this.controls.update();
 
-          // Build calibrated 3D ruler
-          this._buildScaleRuler(box, size, specimen.unit);
+          // Build calibrated 3D ruler aligned cleanly with the specimen's default camera side
+          this._buildScaleRuler(box, size, specimen.unit, this.defaultCamPos);
 
           // Apply current surface & lighting modes + auto-calibrate optimal brightness
           this.setSurfaceMode(this.surfaceMode);
@@ -425,7 +431,7 @@ export class ArchaeologyViewer {
     if (this.hotspotLayer) this.hotspotLayer.innerHTML = "";
   }
 
-  _buildScaleRuler(box, size, unit) {
+  _buildScaleRuler(box, size, unit, camPos = null) {
     // Clear previous ruler meshes
     while (this.rulerGroup.children.length > 0) {
       const child = this.rulerGroup.children[0];
@@ -452,41 +458,114 @@ export class ArchaeologyViewer {
     };
 
     const rulerLen = pickLength(maxSpan);
-    const barThickness = Math.max(rulerLen * 0.072, this.modelRadius * 0.06);
+    const barThickness = Math.max(rulerLen * 0.082, this.modelRadius * 0.062);
 
-    // Build ONE crisp calibrated scale bar strictly parallel to the model's longest axis
+    // Exact canvas-padding compensation so the 0 -> rulerLen tick marks span EXACTLY rulerLen meters in 3D space!
+    const LONG_PX = 1200;
+    const PAD_H = 76;
+    const PAD_V = 44;
+    const horizPlaneLen = rulerLen * (LONG_PX / (LONG_PX - PAD_H * 2));
+    const vertPlaneLen = rulerLen * (LONG_PX / (LONG_PX - PAD_V * 2));
+
+    // Determine horizontal camera forward direction so the ruler always sits in the EXACT same
+    // camera-depth plane as the model center (ZERO perspective foreshortening error!)
+    const camDirH = new THREE.Vector3(camPos ? camPos.x : 0, 0, camPos ? camPos.z : 1);
+    if (camDirH.lengthSq() < 1e-6) camDirH.set(0, 0, 1);
+    camDirH.normalize();
+
+    const guideMat = new THREE.LineBasicMaterial({ color: 0x9e4b35, transparent: true, opacity: 0.72 });
+    const addGuideLine = (a, b) => {
+      const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
+      this.rulerGroup.add(new THREE.Line(geo, guideMat));
+    };
+
+    // Build ONE crisp 1:1 calibrated scale bar strictly parallel to the model's longest axis,
+    // starting at 0 aligned with the specimen's min edge + subtle hairline reference guides!
     if (longestAxis === "y") {
-      // Tall/upright specimen: ruler runs parallel to Y on the right side
+      // Upright specimen (e.g. Headgrunt Skull, 25.8 cm tall):
+      // Vertical ruler sits to the RIGHT of the model at the EXACT same depth plane as center,
+      // 0-mark strictly aligned to box.min.y, with hairline guides at box.min.y (0) and box.max.y (exact height)!
+      const camRight = new THREE.Vector3(0, 1, 0).cross(camDirH).normalize();
+      const halfProjW = Math.abs(camRight.x) * (size.x * 0.5) + Math.abs(camRight.z) * (size.z * 0.5);
+      const offsetDist = halfProjW + barThickness * 1.1;
+
       const vTex = this._createRulerTexture(rulerLen, isMeters, true);
       const vMat = new THREE.MeshBasicMaterial({ map: vTex, side: THREE.DoubleSide });
-      const vMesh = new THREE.Mesh(new THREE.PlaneGeometry(barThickness, rulerLen), vMat);
-      vMesh.position.set(box.max.x + barThickness * 1.2, 0, 0);
+      const vMesh = new THREE.Mesh(new THREE.PlaneGeometry(barThickness * 1.15, vertPlaneLen), vMat);
+
+      const yaw = Math.atan2(camDirH.x, camDirH.z);
+      vMesh.rotation.y = yaw;
+      const centerY = box.min.y + rulerLen * 0.5;
+      vMesh.position.set(camRight.x * offsetDist, centerY, camRight.z * offsetDist);
       this.rulerGroup.add(vMesh);
+
+      // Crisp horizontal hairline reference guides from model bottom (0) and top (exact size.y) to ruler left edge
+      const rulerInnerDist = offsetDist - barThickness * 0.58;
+      const modelEdgeDist = halfProjW * 0.55;
+      addGuideLine(
+        new THREE.Vector3(camRight.x * modelEdgeDist, box.min.y, camRight.z * modelEdgeDist),
+        new THREE.Vector3(camRight.x * rulerInnerDist, box.min.y, camRight.z * rulerInnerDist)
+      );
+      addGuideLine(
+        new THREE.Vector3(camRight.x * modelEdgeDist, box.max.y, camRight.z * modelEdgeDist),
+        new THREE.Vector3(camRight.x * rulerInnerDist, box.max.y, camRight.z * rulerInnerDist)
+      );
     } else if (longestAxis === "z") {
-      // Specimen longest along Z (e.g. human femur): ruler runs strictly parallel to Z beside it
+      // Specimen longest along Z (e.g. human femur 41.9 cm, right pelvis 19.0 cm, SDL25 mandible 9.6 cm):
+      // Place strictly at x = 0 (EXACT same camera depth plane as model center -> ZERO perspective enlargement!),
+      // directly below box.min.y, with 0 aligned to the camera-left end of the specimen!
+      const sideSign = camDirH.x >= 0 ? 1 : -1;
       const zTex = this._createRulerTexture(rulerLen, isMeters, false);
       const zMat = new THREE.MeshBasicMaterial({ map: zTex, side: THREE.DoubleSide });
-      const zMesh = new THREE.Mesh(new THREE.PlaneGeometry(rulerLen, barThickness), zMat);
+      const zMesh = new THREE.Mesh(new THREE.PlaneGeometry(horizPlaneLen, barThickness), zMat);
       zMesh.rotation.order = "YXZ";
-      zMesh.rotation.y = Math.PI / 2;
-      zMesh.rotation.x = -Math.PI / 3.2;
-      zMesh.position.set(box.max.x + barThickness * 1.25, box.min.y + barThickness * 0.15, 0);
+      zMesh.rotation.y = sideSign > 0 ? Math.PI / 2 : -Math.PI / 2;
+      zMesh.rotation.x = -Math.PI / 10;
+
+      // When viewing from +X (sideSign > 0), screen-left is +Z (box.max.z) and screen-right is -Z (box.min.z).
+      // Align 0-mark strictly to screen-left edge of specimen!
+      const startZ = sideSign > 0 ? box.max.z : box.min.z;
+      const endZ = sideSign > 0 ? box.min.z : box.max.z;
+      const centerZ = sideSign > 0 ? startZ - rulerLen * 0.5 : startZ + rulerLen * 0.5;
+      const barY = box.min.y - barThickness * 1.35;
+      zMesh.position.set(0, barY, centerZ);
       this.rulerGroup.add(zMesh);
+
+      // Vertical drop-lines from specimen left (0) and right (exact size.z) edges straight down to ruler top
+      const tickTopY = barY + barThickness * 0.52;
+      addGuideLine(new THREE.Vector3(0, box.min.y, startZ), new THREE.Vector3(0, tickTopY, startZ));
+      addGuideLine(new THREE.Vector3(0, box.min.y, endZ), new THREE.Vector3(0, tickTopY, endZ));
     } else {
-      // Specimen longest along X (e.g. ceramic jar, Koumasa Tholos A): ruler runs parallel to X in front
+      // Specimen longest along X (e.g. ceramic jar 18.3 cm, dolphin vertebra 6.5 cm, left pelvis 17.8 cm, Tholos A 10.8 m):
+      // Place strictly at z = 0 (EXACT same camera depth plane as model center -> ZERO perspective enlargement!),
+      // directly below box.min.y, with 0 aligned to the camera-left end of the specimen!
+      const sideSign = camDirH.z >= 0 ? 1 : -1;
       const xTex = this._createRulerTexture(rulerLen, isMeters, false);
       const xMat = new THREE.MeshBasicMaterial({ map: xTex, side: THREE.DoubleSide });
-      const xMesh = new THREE.Mesh(new THREE.PlaneGeometry(rulerLen, barThickness), xMat);
-      xMesh.rotation.x = isMeters ? -Math.PI / 2.4 : -Math.PI / 3.2;
-      xMesh.position.set(0, box.min.y + barThickness * 0.15, box.max.z + barThickness * 1.25);
+      const xMesh = new THREE.Mesh(new THREE.PlaneGeometry(horizPlaneLen, barThickness), xMat);
+      xMesh.rotation.order = "YXZ";
+      xMesh.rotation.y = sideSign > 0 ? 0 : Math.PI;
+      xMesh.rotation.x = isMeters ? -Math.PI / 6 : -Math.PI / 10;
+
+      // When viewing from +Z (sideSign > 0), screen-left is -X (box.min.x); from -Z, screen-left is +X (box.max.x).
+      const startX = sideSign > 0 ? box.min.x : box.max.x;
+      const endX = sideSign > 0 ? box.max.x : box.min.x;
+      const centerX = sideSign > 0 ? startX + rulerLen * 0.5 : startX - rulerLen * 0.5;
+      const barY = box.min.y - barThickness * 1.35;
+      xMesh.position.set(centerX, barY, 0);
       this.rulerGroup.add(xMesh);
+
+      // Vertical drop-lines from specimen left (0) and right (exact size.x) edges straight down to ruler top
+      const tickTopY = barY + barThickness * 0.52;
+      addGuideLine(new THREE.Vector3(startX, box.min.y, 0), new THREE.Vector3(startX, tickTopY, 0));
+      addGuideLine(new THREE.Vector3(endX, box.min.y, 0), new THREE.Vector3(endX, tickTopY, 0));
     }
 
     // Subtle ground reference grid beneath specimen
     const gridSpan = Math.max(rulerLen, size.x, size.z) * 1.2;
     const grid = new THREE.GridHelper(gridSpan, 10, 0x857451, 0xc7bfb2);
     grid.position.set(0, box.min.y - 0.002, 0);
-    grid.material.opacity = 0.25;
+    grid.material.opacity = 0.22;
     grid.material.transparent = true;
     this.rulerGroup.add(grid);
 
@@ -546,7 +625,7 @@ export class ArchaeologyViewer {
         ctx.fillText(label, x, barTop + barH + 14);
       }
     } else {
-      const padY = 36;
+      const padY = 44;
       const usableH = longPx - padY * 2;
       const barLeft = 14;
       const barW = 34;
