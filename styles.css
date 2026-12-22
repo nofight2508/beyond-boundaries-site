@@ -747,7 +747,7 @@ a:hover {
   background: var(--bg-white);
   border-top: 1px solid var(--border-light);
   border-bottom: 1px solid var(--border-light);
-  padding: 14px 0 16px;
+  padding: 12px 0 10px;
   overflow: hidden;
   width: 100%;
 }
@@ -759,7 +759,7 @@ a:hover {
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ink-gray);
-  margin-bottom: 10px;
+  margin-bottom: 4px;
   line-height: 1;
 }
 
@@ -767,6 +767,7 @@ a:hover {
   position: relative;
   overflow: hidden;
   width: 100%;
+  padding: 8px 0;
   mask-image: linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%);
   -webkit-mask-image: linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%);
 }
