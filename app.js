@@ -3462,6 +3462,20 @@ let examSyncResize = true;
 let examRulerOn = false;
 let examPanOn = false;
 let examMeasureOn = false;
+let examCloudSynced = false;
+let examCloudSyncStatus = "idle"; // "idle" | "saving" | "synced" | "error"
+let examCloudFetchPromise = null;
+
+function sanitizeExamState(raw) {
+  if (raw && Array.isArray(raw.packages)) {
+    return {
+      passcode: String(raw.passcode || "exam2026").trim() || "exam2026",
+      examLock: Boolean(raw.examLock),
+      packages: raw.packages.slice(0, EXAM_MAX_PACKAGES)
+    };
+  }
+  return JSON.parse(JSON.stringify(DEFAULT_EXAM_STATE));
+}
 
 function loadExamState() {
   try {
@@ -3476,21 +3490,94 @@ function loadExamState() {
       raw.packages.forEach((p) => {
         if (OLD_DEMO[p.id] && (p.specimenIds || []).join(",") === OLD_DEMO[p.id]) p.specimenIds = [];
       });
-      return {
-        passcode: String(raw.passcode || "exam2026").trim() || "exam2026",
-        examLock: Boolean(raw.examLock),
-        packages: raw.packages.slice(0, EXAM_MAX_PACKAGES)
-      };
+      return sanitizeExamState(raw);
     }
   } catch {}
   return JSON.parse(JSON.stringify(DEFAULT_EXAM_STATE));
 }
 
-function saveExamState(state) {
+function updateExamCloudBadge() {
+  const el = document.getElementById("xc-cloud-chip");
+  if (!el) return;
+  if (examCloudSyncStatus === "saving") {
+    el.textContent = "Saving to Cloud...";
+    el.className = "xc-chip";
+  } else if (examCloudSyncStatus === "synced") {
+    el.textContent = "Cloud Synced ✓";
+    el.className = "xc-chip";
+  } else if (examCloudSyncStatus === "error") {
+    el.textContent = "Cloud Sync Error";
+    el.className = "xc-chip xc-chip-alert";
+  } else {
+    el.textContent = "Cloud Ready";
+    el.className = "xc-chip";
+  }
+}
+
+async function fetchCloudExamState(force = false) {
+  if (examCloudSynced && !force) return loadExamState();
+  if (examCloudFetchPromise && !force) return examCloudFetchPromise;
+  examCloudFetchPromise = (async () => {
+    try {
+      const sb = await getSupabase();
+      const { data, error } = await sb
+        .from("exam_configs")
+        .select("config")
+        .eq("id", "default")
+        .maybeSingle();
+      if (!error && data && data.config && Array.isArray(data.config.packages)) {
+        const clean = sanitizeExamState(data.config);
+        try {
+          localStorage.setItem(EXAM_STATE_KEY, JSON.stringify(clean));
+        } catch {}
+        document.body.classList.toggle("exam-locked", Boolean(clean.examLock));
+        examCloudSynced = true;
+        examCloudSyncStatus = "synced";
+        updateExamCloudBadge();
+        return clean;
+      }
+      examCloudSynced = true;
+      return loadExamState();
+    } catch (err) {
+      console.warn("Could not load cloud exam config:", err);
+      examCloudSynced = true;
+      return loadExamState();
+    } finally {
+      examCloudFetchPromise = null;
+    }
+  })();
+  return examCloudFetchPromise;
+}
+
+async function pushCloudExamState(state) {
+  examCloudSyncStatus = "saving";
+  updateExamCloudBadge();
   try {
-    localStorage.setItem(EXAM_STATE_KEY, JSON.stringify(state));
+    const sb = await getSupabase();
+    const { error } = await sb.rpc("save_exam_config", {
+      p_password: PROFESSOR_PASSWORD,
+      p_config: state
+    });
+    if (error) throw error;
+    examCloudSynced = true;
+    examCloudSyncStatus = "synced";
+    updateExamCloudBadge();
+  } catch (err) {
+    console.error("Failed to save exam config to cloud:", err);
+    examCloudSyncStatus = "error";
+    updateExamCloudBadge();
+  }
+}
+
+function saveExamState(state) {
+  const clean = sanitizeExamState(state);
+  try {
+    localStorage.setItem(EXAM_STATE_KEY, JSON.stringify(clean));
   } catch {}
-  document.body.classList.toggle("exam-locked", Boolean(state.examLock));
+  document.body.classList.toggle("exam-locked", Boolean(clean.examLock));
+  if (examProfUnlocked) {
+    pushCloudExamState(clean);
+  }
 }
 
 function isExamStudentUnlocked() {
@@ -3808,6 +3895,7 @@ function renderExamCommandBar() {
           <span class="xc-chip">${st.packages.length}/${EXAM_MAX_PACKAGES} packages</span>
           <span class="xc-chip ${st.examLock ? "xc-chip-alert" : ""}">Exam Lock: ${st.examLock ? "ON" : "OFF"}</span>
           <span class="xc-chip">Passcode: <strong>${st.passcode}</strong></span>
+          <span class="xc-chip" id="xc-cloud-chip">${examCloudSyncStatus === "saving" ? "Saving to Cloud..." : examCloudSyncStatus === "synced" ? "Cloud Synced ✓" : examCloudSyncStatus === "error" ? "Cloud Sync Error" : "Cloud Ready"}</span>
         </div>
       </div>
       <button type="button" class="xc-exit-btn" id="btn-xc-exit">&larr; Exit Exam Mode</button>
@@ -4228,7 +4316,7 @@ function renderBlindPackageWorkspace(pkg) {
   }
 }
 
-function openExamPage(pkgId = null) {
+function openExamPage(pkgId = null, skipCloudFetch = false) {
   examCurrentPkgId = pkgId;
   syncExamHeaderState();
   renderExamProfPanel();
@@ -4239,6 +4327,18 @@ function openExamPage(pkgId = null) {
   const heading = document.getElementById("exam-heading");
   const sub = document.getElementById("exam-subtitle");
   if (!container) return;
+
+  // Always pull the latest professor-configured packages from Supabase cloud on first visit
+  // so Incognito browsers and all student devices see the exact packages the professor saved.
+  if (!skipCloudFetch && !examCloudSynced) {
+    container.innerHTML = `<p style="text-align:center; padding:36px 16px; color:var(--ink-gray);">Loading exam packages...</p>`;
+    fetchCloudExamState(true).then(() => {
+      if (window.location.hash.startsWith("#/exam")) {
+        openExamPage(examCurrentPkgId, true);
+      }
+    });
+    return;
+  }
 
   const state = loadExamState();
 
