@@ -520,6 +520,7 @@ function handleRoute() {
   }
   if (parts[0] !== "exam") {
     disposeExamViewers();
+    document.body.classList.remove("exam-instructor");
   }
 
   if (parts.length === 0) {
@@ -3428,21 +3429,21 @@ const DEFAULT_EXAM_STATE = {
       title: "Package 1 — Context A",
       prompt:
         "Here are the bones recovered from Context A. Determine the minimum number of individuals (MNI), whether human and/or non-human remains are present, and describe any diagnostic morphology, cutmarks, or pathology you observe.",
-      specimenIds: ["human_cuhk_mandible", "faunal_cu227_dolphin", "human_cuhk_l_pelvis"]
+      specimenIds: []
     },
     {
       id: "pkg-2",
       title: "Package 2 — Context B",
       prompt:
         "Here are the bones recovered from Context B. Assess the minimum number of individuals (MNI), possible biological profile indicators, and any evidence of trauma or pathological bone changes.",
-      specimenIds: ["human_femur", "human_cuhk_cranium", "human_cuhk_r_pelvis"]
+      specimenIds: []
     },
     {
       id: "pkg-3",
       title: "Package 3 — Context C",
       prompt:
         "Here are the bones recovered from Context C. Determine MNI and compare dental preservation, antemortem vs. postmortem tooth loss, and any signs of dental pathology.",
-      specimenIds: ["human_cuhk_mandible", "human_sdl24_mandible", "human_sdl25_mandible"]
+      specimenIds: []
     }
   ]
 };
@@ -3466,6 +3467,15 @@ function loadExamState() {
   try {
     const raw = JSON.parse(localStorage.getItem(EXAM_STATE_KEY) || "null");
     if (raw && Array.isArray(raw.packages)) {
+      // Migrate: clear the old auto-selected demo models so the professor starts with empty packages
+      const OLD_DEMO = {
+        "pkg-1": "human_cuhk_mandible,faunal_cu227_dolphin,human_cuhk_l_pelvis",
+        "pkg-2": "human_femur,human_cuhk_cranium,human_cuhk_r_pelvis",
+        "pkg-3": "human_cuhk_mandible,human_sdl24_mandible,human_sdl25_mandible"
+      };
+      raw.packages.forEach((p) => {
+        if (OLD_DEMO[p.id] && (p.specimenIds || []).join(",") === OLD_DEMO[p.id]) p.specimenIds = [];
+      });
       return {
         passcode: String(raw.passcode || "exam2026").trim() || "exam2026",
         examLock: Boolean(raw.examLock),
@@ -3569,26 +3579,14 @@ function renderExamProfPanel() {
   panel.innerHTML = `
     <div class="exam-prof-head">
       <div>
-        <strong style="font-size:16px; color:var(--ink-black);">Professor Exam Manager</strong>
-        <div style="font-size:12.5px; color:var(--ink-gray);">Manage up to ${EXAM_MAX_PACKAGES} blind practical packages (${state.packages.length}/${EXAM_MAX_PACKAGES} active). Models can be reused across packages.</div>
+        <strong style="font-size:16px; color:var(--ink-black);">Package Set-up</strong>
+        <div style="font-size:12.5px; color:var(--ink-gray);">Manage up to ${EXAM_MAX_PACKAGES} blind practical packages (${state.packages.length}/${EXAM_MAX_PACKAGES} active). Models can be reused across packages. Passcode, share link and Exam Lock are in the Exam Manager bar above.</div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button type="button" class="btn btn-primary btn-sm" id="btn-exam-add-pkg" ${canAddMore ? "" : "disabled"}>+ Add Package (${state.packages.length}/${EXAM_MAX_PACKAGES})</button>
         <button type="button" class="btn btn-gray btn-sm" id="btn-exam-reset-demo">Reset Demo Packages</button>
         <button type="button" class="stage-btn" id="btn-exam-prof-close">Done</button>
       </div>
-    </div>
-
-    <div class="exam-prof-settings-row">
-      <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600;">
-        <span>Student Exam Passcode:</span>
-        <input type="text" id="exam-cfg-passcode" class="arch-input" value="${state.passcode}" style="width:140px; padding:6px 10px;" />
-      </label>
-      <button type="button" class="btn btn-sm" id="btn-exam-save-passcode">Save Passcode</button>
-      <button type="button" class="stage-btn ${state.examLock ? "active" : ""}" id="btn-exam-toggle-lock" title="When ON, students cannot navigate back to labelled Digital Archives">
-        Exam Lock: ${state.examLock ? "ON (Archives Hidden)" : "OFF"}
-      </button>
-      <button type="button" class="btn btn-sm" id="btn-exam-copy-link" title="Copy the blind student exam URL to share on Blackboard or in class">Copy Student Exam Link</button>
     </div>
 
     <div class="exam-prof-pkg-list">
@@ -3639,6 +3637,7 @@ function renderExamProfPanel() {
   document.getElementById("btn-exam-prof-close")?.addEventListener("click", () => {
     examProfPanelOpen = false;
     renderExamProfPanel();
+    renderExamCommandBar();
   });
 
   document.getElementById("btn-exam-save-passcode")?.addEventListener("click", () => {
@@ -3780,6 +3779,101 @@ function syncExamHeaderState() {
   if (lockPill) lockPill.style.display = st.examLock ? "inline-flex" : "none";
   if (exitBtn) exitBtn.style.display = st.examLock ? "none" : "inline-flex";
   document.body.classList.toggle("exam-locked", Boolean(st.examLock));
+
+  // Instructor view: collapse the public site navigation and show the big Professor Exam Manager command bar
+  const instructorView = Boolean(examProfUnlocked) && window.location.hash.startsWith("#/exam");
+  document.body.classList.toggle("exam-instructor", instructorView);
+  const strip = document.getElementById("exam-top-strip");
+  if (strip) strip.style.display = instructorView ? "none" : "";
+  renderExamCommandBar();
+}
+
+function renderExamCommandBar() {
+  const bar = document.getElementById("exam-command-bar");
+  if (!bar) return;
+  const instructorView = Boolean(examProfUnlocked) && window.location.hash.startsWith("#/exam");
+  if (!instructorView) {
+    bar.style.display = "none";
+    bar.innerHTML = "";
+    return;
+  }
+  const st = loadExamState();
+  bar.style.display = "block";
+  bar.innerHTML = `
+    <div class="xc-top">
+      <div class="xc-title-block">
+        <span class="xc-kicker">Instructor Mode · CUHK Teaching Staff</span>
+        <h2 class="xc-title">Professor Exam Manager</h2>
+        <div class="xc-chips">
+          <span class="xc-chip">${st.packages.length}/${EXAM_MAX_PACKAGES} packages</span>
+          <span class="xc-chip ${st.examLock ? "xc-chip-alert" : ""}">Exam Lock: ${st.examLock ? "ON" : "OFF"}</span>
+          <span class="xc-chip">Passcode: <strong>${st.passcode}</strong></span>
+        </div>
+      </div>
+      <button type="button" class="xc-exit-btn" id="btn-xc-exit">&larr; Exit Exam Mode</button>
+    </div>
+    <div class="xc-groups">
+      <div class="xc-group">
+        <div class="xc-group-label">1 · Set Up</div>
+        <div class="xc-group-body">
+          <button type="button" class="xc-btn xc-btn-primary" id="btn-xc-setup">${examProfPanelOpen ? "Hide Package Set-up" : "Open Package Set-up"}</button>
+        </div>
+      </div>
+      <div class="xc-group">
+        <div class="xc-group-label">2 · Share with Students</div>
+        <div class="xc-group-body">
+          <button type="button" class="xc-btn" id="btn-xc-copy">Copy Student Exam Link</button>
+          <input type="text" id="xc-passcode" class="xc-input" value="${st.passcode}" aria-label="Student exam passcode" />
+          <button type="button" class="xc-btn" id="btn-xc-save-pass">Save Passcode</button>
+        </div>
+      </div>
+      <div class="xc-group">
+        <div class="xc-group-label">3 · Exam Control</div>
+        <div class="xc-group-body">
+          <button type="button" class="xc-btn ${st.examLock ? "xc-btn-on" : ""}" id="btn-xc-lock" title="When ON, students cannot navigate to the labelled Digital Archives">
+            Exam Lock: ${st.examLock ? "ON (Archives Hidden)" : "OFF"}
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("btn-xc-setup")?.addEventListener("click", () => {
+    examProfPanelOpen = !examProfPanelOpen;
+    renderExamProfPanel();
+    renderExamCommandBar();
+  });
+  document.getElementById("btn-xc-copy")?.addEventListener("click", (e) => {
+    const btn = e.currentTarget;
+    navigator.clipboard?.writeText(`${window.location.origin}/#/exam`).catch(() => {});
+    btn.textContent = "Link Copied ✓";
+    setTimeout(() => { btn.textContent = "Copy Student Exam Link"; }, 1800);
+  });
+  document.getElementById("btn-xc-save-pass")?.addEventListener("click", () => {
+    const next = (document.getElementById("xc-passcode")?.value || "").trim();
+    if (!next) return;
+    const s = loadExamState();
+    s.passcode = next;
+    saveExamState(s);
+    renderExamCommandBar();
+  });
+  document.getElementById("btn-xc-lock")?.addEventListener("click", () => {
+    const s = loadExamState();
+    s.examLock = !s.examLock;
+    saveExamState(s);
+    syncExamHeaderState();
+  });
+  document.getElementById("btn-xc-exit")?.addEventListener("click", () => {
+    const s = loadExamState();
+    if (s.examLock) {
+      if (!confirm("Exam Lock is ON. Exiting will turn Exam Lock OFF and return to Digital Archives. Continue?")) return;
+      s.examLock = false;
+      saveExamState(s);
+    }
+    disposeExamViewers();
+    document.body.classList.remove("exam-instructor");
+    window.location.hash = "#/models";
+  });
 }
 
 async function mountExamSingleViewer(sp) {
@@ -4440,6 +4534,7 @@ function renderInstructorModalBody() {
     syncInstructorVisibility();
     renderProfessorNotesBox();
     closeInstructorModal();
+    if (window.location.hash.startsWith("#/exam")) openExamPage(examCurrentPkgId);
   });
 }
 

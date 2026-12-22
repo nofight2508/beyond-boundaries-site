@@ -3593,3 +3593,174 @@ body.exam-locked .site-footer {
     height: 360px;
   }
 }
+
+/* =========================================================================
+   Instructor Exam Manager Command Bar (replaces site nav in instructor Exam Mode)
+   ========================================================================= */
+body.exam-instructor .category-nav-bar,
+body.exam-instructor .site-search-wrap,
+body.exam-instructor .header-search-divider {
+  display: none !important;
+}
+
+.exam-command-bar {
+  margin: 0 0 22px;
+  padding: 22px 26px 20px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #7d3a29 0%, #9e4b35 55%, #b5823c 120%);
+  color: #fff;
+  box-shadow: 0 10px 28px rgba(110, 50, 30, 0.28);
+}
+
+.xc-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.xc-kicker {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.82;
+  margin-bottom: 4px;
+}
+
+.xc-title {
+  margin: 0 0 10px;
+  font-size: clamp(26px, 4.2vw, 40px);
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #fff;
+}
+
+.xc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.xc-chip {
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.xc-chip-alert {
+  background: #fff;
+  color: #9e4b35;
+  border-color: #fff;
+}
+
+.xc-exit-btn {
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 10px;
+  border: 2px solid #fff;
+  background: transparent;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s;
+}
+
+.xc-exit-btn:hover {
+  background: #fff;
+  color: #9e4b35;
+}
+
+.xc-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, auto));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.xc-group {
+  padding: 12px 14px 14px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+}
+
+.xc-group-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.9;
+  margin-bottom: 9px;
+}
+
+.xc-group-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.xc-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s;
+}
+
+.xc-btn:hover {
+  background: #fff;
+  color: #9e4b35;
+}
+
+.xc-btn-primary {
+  background: #fff;
+  color: #9e4b35;
+  border-color: #fff;
+}
+
+.xc-btn-primary:hover {
+  background: #f6f1ea;
+}
+
+.xc-btn-on {
+  background: #fff;
+  color: #9e4b35;
+  border-color: #fff;
+}
+
+.xc-input {
+  height: 44px;
+  width: 130px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.95);
+  color: #3a2a22;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 980px) {
+  .xc-groups {
+    grid-template-columns: 1fr;
+  }
+  .exam-command-bar {
+    padding: 18px 16px;
+  }
+}
