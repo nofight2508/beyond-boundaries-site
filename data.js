@@ -619,62 +619,6 @@ export const TEAM_DATA = {
       affiliation: "Department of Anthropology, CUHK",
       contribution: "Co-digitized Medieval human right femur (15 GRESOP TB12 US82) and Modern human cranium with vault removed (CUHK-human) using Abound and Blender post-processing.",
       specimenId: "human_cuhk_cranium"
-    },
-    {
-      name: "Minnie",
-      role: "Student Researcher · Osteological Scanning & 3D Editing",
-      affiliation: "Department of Anthropology, CUHK",
-      contribution: "Co-digitized Modern human cranium with vault removed (CUHK-human) with Roland Tsang using Abound and Blender post-processing.",
-      specimenId: "human_cuhk_cranium"
-    },
-    {
-      name: "Cheukwing",
-      role: "Student Researcher · Osteological Scanning",
-      affiliation: "Department of Anthropology, CUHK",
-      contribution: "Co-digitized Modern human left pelvis (CUHK-human) and Medieval human right ischium (15 GRESOP TB12 US82) from Grezzana, Italy, with Andrew Cai using Abound.",
-      specimenId: "human_cuhk_l_pelvis"
-    },
-    {
-      name: "Victoria",
-      role: "Student Researcher · Osteological Scanning",
-      affiliation: "Department of Anthropology, CUHK",
-      contribution: "Co-digitized Modern human mandible (CUHK-human) with Selena using Polycam, and digitized fragmented Medieval left mandible (SDL25 T27 US973) from San Donato de Lamon using Abound.",
-      specimenId: "human_cuhk_mandible"
-    },
-    {
-      name: "Selena",
-      role: "Student Researcher · Osteological Scanning",
-      affiliation: "Department of Anthropology, CUHK",
-      contribution: "Co-digitized Modern human mandible with dental pathology (CUHK-human) with Victoria using Polycam.",
-      specimenId: "human_cuhk_mandible"
-    },
-    {
-      name: "Susan",
-      role: "Student Researcher · Osteological Scanning",
-      affiliation: "Department of Anthropology, CUHK",
-      contribution: "Co-digitized Modern human right pelvis (CUHK-human) from the CUHK teaching collection with Luna using Abound.",
-      specimenId: "human_cuhk_r_pelvis"
-    },
-    {
-      name: "Luna",
-      role: "Student Researcher · Osteological Scanning",
-      affiliation: "Department of Anthropology, CUHK",
-      contribution: "Co-digitized Modern human right pelvis (CUHK-human) with Susan and digitized Medieval human mandible (SDL24 TB18 US934) from San Donato de Lamon using Abound.",
-      specimenId: "human_sdl24_mandible"
-    },
-    {
-      name: "Marie",
-      role: "Student Researcher · Osteological Scanning",
-      affiliation: "Department of Anthropology, CUHK",
-      contribution: "Co-digitized Modern human right scapula (CUHK-human) and Medieval human right pelvis (15 GRESOP TB12 US82) from Grezzana, Italy, with Lindsay using Abound.",
-      specimenId: "human_cuhk_r_scapula"
-    },
-    {
-      name: "Lindsay",
-      role: "Student Researcher · Osteological Scanning",
-      affiliation: "Department of Anthropology, CUHK",
-      contribution: "Co-digitized Modern human right scapula (CUHK-human) and Medieval human right pelvis (15 GRESOP TB12 US82) from Grezzana, Italy, with Marie using Abound.",
-      specimenId: "human_cuhk_r_scapula"
     }
   ]
 };
