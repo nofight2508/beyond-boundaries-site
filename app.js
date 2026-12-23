@@ -1,6 +1,6 @@
 import { CATEGORIES, SPECIMENS, STUDENT_PORTFOLIOS, TEAM_DATA, PARTNER_LOGOS } from "./data.js?v=9";
 import { initHeroTimeLapse } from "./timelapse.js?v=12";
-import { getSupabase } from "./supabase-client.js?v=1";
+import { getSupabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./supabase-client.js?v=1";
 
 const DIG_STRATA_PULSE_SVG = `<svg class="dig-svg ico-strata-pulse" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle class="sp-ring sp-ring-1" cx="16" cy="11.6" r="4.8" stroke="var(--beacon-ring, #b5492e)" stroke-width="1.4"/><circle class="sp-ring sp-ring-2" cx="16" cy="11.6" r="4.8" stroke="var(--beacon-halo, #d68524)" stroke-width="1.2"/><circle class="sp-halo" cx="16" cy="11.6" r="6.8" fill="var(--beacon-halo, #d68524)" opacity="0.52"/><g class="sp-core"><path d="M12.6 5.8C8.5 5.8 8.2 11.6 11.3 12.3M19.4 5.8C23.5 5.8 23.8 11.6 20.7 12.3" stroke="var(--beacon-core, #9e4b35)" stroke-width="1.6" stroke-linecap="round"/><path d="M11.8 3.2H20.2M13.1 3.2L13.6 6.2C10.5 7.5 10.1 11.8 11.9 15.0C12.9 16.5 14.3 17.2 16 17.2C17.7 17.2 19.1 16.5 20.1 15.0C21.9 11.8 21.5 7.5 18.4 6.2L18.9 3.2" stroke="var(--beacon-core, #9e4b35)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="11.8" r="2.5" fill="var(--beacon-core, #9e4b35)"/><circle cx="16" cy="11.8" r="1.2" fill="#ffffff" opacity="0.92"/></g><path class="strata-top" d="M5.2 20.4c3.2-1.7 6.9-2.1 10.8-.9 3.8 1.2 7.4.8 10.8-.9" stroke="var(--strata-1, #9e4b35)" stroke-width="2.1" stroke-linecap="round"/><path class="strata-mid" d="M5.2 23.9c3.4-1.3 7.1-1.5 10.8-.3 3.7 1.2 7.3 1 10.8-.6" stroke="var(--strata-2, #b5823c)" stroke-width="2.1" stroke-linecap="round"/><path class="strata-bot" d="M6.8 27.1c3.1-.9 6.2-1 9.2-.2 3 .8 6.1.7 9.2-.3" stroke="var(--strata-3, #857451)" stroke-width="2" stroke-linecap="round"/></svg>`;
 
@@ -3471,6 +3471,9 @@ let examMeasureOn = false;
 let examCloudSynced = false;
 let examCloudSyncStatus = "idle"; // "idle" | "saving" | "synced" | "error"
 let examCloudFetchPromise = null;
+let examMemoryState = null;
+let examLastCloudFetchAt = 0;
+let examStudentUnlockedMem = false;
 
 function sanitizeExamState(raw) {
   if (raw && Array.isArray(raw.packages)) {
@@ -3484,19 +3487,15 @@ function sanitizeExamState(raw) {
 }
 
 function loadExamState() {
+  if (examMemoryState && Array.isArray(examMemoryState.packages)) {
+    return JSON.parse(JSON.stringify(examMemoryState));
+  }
   try {
     const raw = JSON.parse(localStorage.getItem(EXAM_STATE_KEY) || "null");
     if (raw && Array.isArray(raw.packages)) {
-      // Migrate: clear the old auto-selected demo models so the professor starts with empty packages
-      const OLD_DEMO = {
-        "pkg-1": "human_cuhk_mandible,faunal_cu227_dolphin,human_cuhk_l_pelvis",
-        "pkg-2": "human_femur,human_cuhk_cranium,human_cuhk_r_pelvis",
-        "pkg-3": "human_cuhk_mandible,human_sdl24_mandible,human_sdl25_mandible"
-      };
-      raw.packages.forEach((p) => {
-        if (OLD_DEMO[p.id] && (p.specimenIds || []).join(",") === OLD_DEMO[p.id]) p.specimenIds = [];
-      });
-      return sanitizeExamState(raw);
+      const clean = sanitizeExamState(raw);
+      examMemoryState = clean;
+      return JSON.parse(JSON.stringify(clean));
     }
   } catch {}
   return JSON.parse(JSON.stringify(DEFAULT_EXAM_STATE));
@@ -3521,28 +3520,39 @@ function updateExamCloudBadge() {
 }
 
 async function fetchCloudExamState(force = false) {
-  if (examCloudSynced && !force) return loadExamState();
+  const ageMs = Date.now() - examLastCloudFetchAt;
+  if (examCloudSynced && !force && ageMs < 1500) return loadExamState();
   if (examCloudFetchPromise && !force) return examCloudFetchPromise;
   examCloudFetchPromise = (async () => {
     try {
-      const sb = await getSupabase();
-      const { data, error } = await sb
-        .from("exam_configs")
-        .select("config")
-        .eq("id", "default")
-        .maybeSingle();
-      if (!error && data && data.config && Array.isArray(data.config.packages)) {
-        const clean = sanitizeExamState(data.config);
+      const url = `${SUPABASE_URL}/rest/v1/exam_configs?id=eq.default&select=config`;
+      const res = await fetch(url, {
+        method: "GET",
+        cache: "no-store",
+        headers: {
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+          Accept: "application/json"
+        }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rows = await res.json();
+      const row = Array.isArray(rows) ? rows[0] : null;
+      if (row && row.config && Array.isArray(row.config.packages)) {
+        const clean = sanitizeExamState(row.config);
+        examMemoryState = clean;
         try {
           localStorage.setItem(EXAM_STATE_KEY, JSON.stringify(clean));
         } catch {}
         document.body.classList.toggle("exam-locked", Boolean(clean.examLock));
         examCloudSynced = true;
+        examLastCloudFetchAt = Date.now();
         examCloudSyncStatus = "synced";
         updateExamCloudBadge();
-        return clean;
+        return JSON.parse(JSON.stringify(clean));
       }
       examCloudSynced = true;
+      examLastCloudFetchAt = Date.now();
       return loadExamState();
     } catch (err) {
       console.warn("Could not load cloud exam config:", err);
@@ -3559,13 +3569,25 @@ async function pushCloudExamState(state) {
   examCloudSyncStatus = "saving";
   updateExamCloudBadge();
   try {
-    const sb = await getSupabase();
-    const { error } = await sb.rpc("save_exam_config", {
-      p_password: PROFESSOR_PASSWORD,
-      p_config: state
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/save_exam_config`, {
+      method: "POST",
+      cache: "no-store",
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        p_password: PROFESSOR_PASSWORD,
+        p_config: state
+      })
     });
-    if (error) throw error;
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      throw new Error(`HTTP ${res.status} ${errText}`);
+    }
     examCloudSynced = true;
+    examLastCloudFetchAt = Date.now();
     examCloudSyncStatus = "synced";
     updateExamCloudBadge();
   } catch (err) {
@@ -3577,6 +3599,7 @@ async function pushCloudExamState(state) {
 
 function saveExamState(state) {
   const clean = sanitizeExamState(state);
+  examMemoryState = clean;
   try {
     localStorage.setItem(EXAM_STATE_KEY, JSON.stringify(clean));
   } catch {}
@@ -3587,7 +3610,7 @@ function saveExamState(state) {
 }
 
 function isExamStudentUnlocked() {
-  if (examProfUnlocked) return true;
+  if (examProfUnlocked || examStudentUnlockedMem) return true;
   try {
     return sessionStorage.getItem(EXAM_STUDENT_SESSION_KEY) === "1";
   } catch {
@@ -3596,6 +3619,7 @@ function isExamStudentUnlocked() {
 }
 
 function setExamStudentUnlocked(val) {
+  examStudentUnlockedMem = Boolean(val);
   try {
     if (val) sessionStorage.setItem(EXAM_STUDENT_SESSION_KEY, "1");
     else sessionStorage.removeItem(EXAM_STUDENT_SESSION_KEY);
@@ -4334,10 +4358,21 @@ function openExamPage(pkgId = null, skipCloudFetch = false) {
   const sub = document.getElementById("exam-subtitle");
   if (!container) return;
 
-  // Always pull the latest professor-configured packages from Supabase cloud on first visit
-  // so Incognito browsers and all student devices see the exact packages the professor saved.
-  if (!skipCloudFetch && !examCloudSynced) {
+  // Always pull the latest professor-configured packages from Supabase cloud whenever entering
+  // #/exam or a package (unless fetched < 1.5s ago), so Incognito tabs and all student devices
+  // ALWAYS see the professor's latest saved packages even without reloading.
+  const isStale = !examCloudSynced || (Date.now() - examLastCloudFetchAt) >= 1500;
+  if (!skipCloudFetch && isStale && !examProfUnlocked) {
     container.innerHTML = `<p style="text-align:center; padding:36px 16px; color:var(--ink-gray);">Loading exam packages...</p>`;
+    fetchCloudExamState(true).then(() => {
+      if (window.location.hash.startsWith("#/exam")) {
+        openExamPage(examCurrentPkgId, true);
+      }
+    });
+    return;
+  }
+  if (!skipCloudFetch && !examCloudSynced && examProfUnlocked) {
+    container.innerHTML = `<p style="text-align:center; padding:36px 16px; color:var(--ink-gray);">Syncing exam packages...</p>`;
     fetchCloudExamState(true).then(() => {
       if (window.location.hash.startsWith("#/exam")) {
         openExamPage(examCurrentPkgId, true);
