@@ -2432,6 +2432,40 @@ a:hover {
   gap: 8px;
 }
 
+.compare-global-exit {
+  margin-left: auto;
+  padding-left: 14px;
+  border-left: 1px solid var(--border-dot);
+  display: flex;
+  align-items: center;
+}
+
+.cmp-exit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 16px;
+  border-radius: 8px;
+  border: 1.5px solid #9e4b35;
+  background: #9e4b35;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
+  box-shadow: 0 2px 8px rgba(158, 75, 53, 0.22);
+}
+
+.cmp-exit-btn:hover {
+  background: #7f3a27;
+  border-color: #7f3a27;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(158, 75, 53, 0.3);
+}
+
 .compare-columns-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2902,6 +2936,18 @@ a:hover {
   .compare-global-bar {
     padding: 10px 12px;
     gap: 10px;
+  }
+  .compare-global-exit {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: none;
+    width: 100%;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-dot);
+  }
+  .cmp-exit-btn {
+    width: 100%;
+    justify-content: center;
   }
   .compare-elastic-bar {
     padding: 10px 12px;

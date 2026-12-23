@@ -3411,6 +3411,11 @@ function bindCompareControls() {
   document.getElementById("btn-cmp-clear-all")?.addEventListener("click", () => {
     exitCompareToArchives();
   });
+
+  document.getElementById("btn-cmp-exit")?.addEventListener("click", () => {
+    disposeCompareViewers();
+    window.location.hash = "#/models";
+  });
 }
 
 // =========================================================================
