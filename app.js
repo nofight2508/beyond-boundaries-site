@@ -518,6 +518,7 @@ function handleRoute() {
   if (parts[0] !== "compare") {
     disposeCompareViewers();
   }
+  document.body.classList.toggle("compare-mode", parts[0] === "compare");
   if (parts[0] !== "exam") {
     disposeExamViewers();
     document.body.classList.remove("exam-instructor");
