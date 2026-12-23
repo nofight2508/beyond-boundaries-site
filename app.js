@@ -3073,23 +3073,30 @@ function renderCompareSpecsTable(slotSpecs) {
     { label: "Notes & Summary", render: (sp) => sp.summaryHtml || sp.summary || "—" }
   ];
 
+  const colClass = `cols-${Math.max(1, Math.min(3, slotSpecs.length))}`;
   wrap.innerHTML = `
-    <table class="compare-specs-table">
-      <tbody>
-        ${rows
-          .map(
-            (row) => `
-          <tr>
-            <th>${row.label}</th>
+    <div class="compare-specs-aligned">
+      ${rows
+        .map(
+          (row) => `
+        <div class="compare-spec-band">
+          <div class="compare-spec-band-cols ${colClass}">
             ${slotSpecs
-              .map((sp) => `<td>${sp ? row.render(sp) : `<span style="color:var(--ink-gray);">—</span>`}</td>`)
+              .map(
+                (sp) => `
+              <div class="compare-spec-cell">
+                <div class="compare-spec-cell-label">${row.label}</div>
+                <div class="compare-spec-cell-val">${sp ? row.render(sp) : `<span style="color:var(--ink-gray);">—</span>`}</div>
+              </div>
+            `
+              )
               .join("")}
-          </tr>
-        `
-          )
-          .join("")}
-      </tbody>
-    </table>
+          </div>
+        </div>
+      `
+        )
+        .join("")}
+    </div>
   `;
 }
 
